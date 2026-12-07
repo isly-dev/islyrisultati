@@ -61,5 +61,5 @@ supabase/migrations/       schema, trigger, RLS
 
 ## Note
 
-- Gli stemmi delle squadre sono badge generici con la sigla. I loghi ufficiali di club e leghe sono marchi registrati: per usarli serve una licenza.
+- Accanto ai nomi delle squadre c'è una striscia con i colori sociali (`lib/kits.ts`), non i loghi: quelli ufficiali sono marchi registrati.
 - Per aggiungere altre competizioni (Champions, Serie B…) basta chiamare `syncCompetition('CL')` e creare il gruppo con un altro `competition`. Il campo esiste già nello schema.

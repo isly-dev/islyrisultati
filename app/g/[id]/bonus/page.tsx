@@ -22,8 +22,8 @@ export default async function Bonus({ params }: { params: Promise<{ id: string }
           return (
             <div key={q.id} className="card space-y-3">
               <div className="flex items-start gap-2">
-                <p className="flex-1 font-bold">{q.question}</p>
-                <span className="rounded-lg bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">+{q.points}</span>
+                <p className="flex-1 font-semibold">{q.question}</p>
+                <span className="font-cond text-2xl font-bold text-accent">+{q.points}</span>
               </div>
               <p className="text-xs text-muted">{open ? `Risposte entro ${fmtKickoff(q.deadline)}` : 'Risposte chiuse'}{q.correct_answer && ` · Soluzione: ${q.correct_answer.split('|')[0]}`}</p>
 
@@ -41,7 +41,7 @@ export default async function Bonus({ params }: { params: Promise<{ id: string }
                       <div key={a.user_id} className="flex items-center gap-2 text-sm">
                         <Avatar name={m?.username ?? '?'} size={22} />
                         <span className="flex-1 truncate text-muted">{m?.username}</span>
-                        <span className={ok ? 'font-bold text-accent' : ''}>{a.answer}{ok && ' ✓'}</span>
+                        <span className={ok ? 'font-bold text-accent' : ''}>{a.answer}{ok && ' · giusta'}</span>
                       </div>
                     );
                   })}
@@ -56,7 +56,7 @@ export default async function Bonus({ params }: { params: Promise<{ id: string }
                     <button className="btn-ghost py-2 text-sm">OK</button>
                   </form>
                   <form action={deleteBonusQuestion.bind(null, id, q.id)}>
-                    <button className="btn-ghost py-2 text-sm text-danger" aria-label="Elimina">✕</button>
+                    <button className="btn-ghost py-2 text-sm text-danger" aria-label="Elimina">Elimina</button>
                   </form>
                 </div>
               )}

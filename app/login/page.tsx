@@ -37,14 +37,12 @@ function LoginForm() {
   return (
     <main className="flex min-h-[90dvh] flex-col justify-center gap-8">
       <div className="text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="" className="mx-auto mb-4 h-20 w-20" />
-        <h1 className="text-3xl font-extrabold">Isly Risultati</h1>
-        <p className="mt-1 text-muted">Giochi di pronostici di calcio con gli amici</p>
+        <h1 className="display text-[56px]">Isly <span className="text-accent">Risultati</span></h1>
+        <p className="mt-2 text-muted">Giochi di pronostici di calcio con gli amici</p>
       </div>
 
       {!sent ? (
-        <form onSubmit={send} className="card space-y-3">
+        <form onSubmit={send} className="ticket space-y-3">
           <label className="label" htmlFor="email">La tua email</label>
           <input id="email" className="input" type="email" required autoComplete="email"
             value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@email.com" />
@@ -52,9 +50,9 @@ function LoginForm() {
           <p className="text-center text-xs text-muted">Ti mandiamo un link e un codice. Niente password.</p>
         </form>
       ) : (
-        <form onSubmit={verify} className="card space-y-3">
+        <form onSubmit={verify} className="ticket space-y-3">
           <p className="text-sm">Controlla la posta di <b>{email}</b>: apri il link oppure inserisci il codice.</p>
-          <input className="input text-center text-2xl tracking-[.4em]" inputMode="numeric" maxLength={10}
+          <input className="input text-center font-cond text-3xl tracking-[.4em]" inputMode="numeric" maxLength={10}
             value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" />
           <button className="btn-primary w-full" disabled={busy || code.length < 6}>Conferma codice</button>
           <button type="button" className="w-full text-sm text-muted" onClick={() => setSent(false)}>Cambia email</button>

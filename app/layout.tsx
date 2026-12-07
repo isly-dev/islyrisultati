@@ -1,23 +1,32 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Barlow, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+const text = Barlow({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-text' });
+const cond = Barlow_Condensed({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--font-cond' });
 
 export const metadata: Metadata = {
   title: 'Isly Risultati',
   description: 'Giochi di pronostici di calcio con gli amici',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Isly Risultati', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Isly Risultati', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { themeColor: '#060a0c', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fbf8f1' },
+    { media: '(prefers-color-scheme: dark)', color: '#1c1b18' },
+  ],
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it">
-      <body className={`${inter.className} text-white antialiased`}>
-        <div className="mx-auto max-w-md px-4 pb-28">{children}</div>
+    <html lang="it" className={`${text.variable} ${cond.variable}`}>
+      <body className="font-sans text-ink antialiased">
+        <div className="sheet">{children}</div>
       </body>
     </html>
   );

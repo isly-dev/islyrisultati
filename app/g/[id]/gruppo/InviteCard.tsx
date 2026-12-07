@@ -20,9 +20,9 @@ export function InviteCard({ code, groupName }: { code: string; groupName: strin
     <div className="card mb-3 flex items-center gap-3">
       <div className="flex-1">
         <p className="label">Codice invito</p>
-        <p className="font-mono text-lg font-bold tracking-widest">{code}</p>
+        <p className="font-cond text-3xl font-extrabold tracking-[.08em]">{code}</p>
       </div>
-      <button onClick={share} className="btn-primary">{copied ? 'Copiato ✓' : 'Invita amici'}</button>
+      <button onClick={share} className="btn-primary">{copied ? 'Copiato' : 'Invita'}</button>
     </div>
   );
 }

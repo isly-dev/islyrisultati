@@ -29,19 +29,19 @@ export default async function Statistiche({ params }: { params: Promise<{ id: st
       <div className="card mb-3 flex items-center gap-4">
         <div className="relative h-32 w-32 shrink-0">
           <svg viewBox="0 0 128 128" className="-rotate-90">
-            <circle cx="64" cy="64" r={r} stroke="#1d2b30" strokeWidth="12" fill="none" />
-            <circle cx="64" cy="64" r={r} stroke="#3ddc5a" strokeWidth="12" fill="none" strokeLinecap="round"
+            <circle cx="64" cy="64" r={r} stroke="rgb(var(--rule))" strokeWidth="12" fill="none" />
+            <circle cx="64" cy="64" r={r} stroke="rgb(var(--red))" strokeWidth="12" fill="none" strokeLinecap="round"
               strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
-            <div><p className="text-2xl font-extrabold">{pct}%</p><p className="text-[10px] text-muted">a punti</p></div>
+            <div><p className="font-cond text-4xl font-extrabold">{pct}%</p><p className="text-[10px] text-muted">a punti</p></div>
           </div>
         </div>
         <div className="flex-1 space-y-2 text-sm">
           <Line color="bg-accent" label="Esatti" v={s.exact} />
-          <Line color="bg-sky-400" label="Differenza" v={s.diff} />
-          <Line color="bg-gold" label="Esito" v={s.tendency} />
-          <Line color="bg-danger" label="Sbagliati" v={s.miss} />
+          <Line color="bg-ink" label="Differenza" v={s.diff} />
+          <Line color="bg-muted" label="Esito" v={s.tendency} />
+          <Line color="bg-line" label="Sbagliati" v={s.miss} />
         </div>
       </div>
 
@@ -51,7 +51,7 @@ export default async function Statistiche({ params }: { params: Promise<{ id: st
         <Tile v={best} l="Miglior giornata" />
         <Tile v={wins} l="Giornate vinte" />
         <Tile v={s.jokerHits} l="Jolly a segno" />
-        <Tile v={s.contrarian} l="Controcorrente 🔥" />
+        <Tile v={s.contrarian} l="Controcorrente" />
       </div>
 
       <div className="card">
@@ -66,7 +66,7 @@ export default async function Statistiche({ params }: { params: Promise<{ id: st
 function Line({ color, label, v }: { color: string; label: string; v: number }) {
   return (
     <div className="flex items-center gap-2">
-      <span className={`h-2.5 w-2.5 rounded-full ${color}`} />
+      <span className={`h-2.5 w-2.5 ${color}`} />
       <span className="flex-1 text-muted">{label}</span>
       <span className="font-bold">{v}</span>
     </div>
@@ -75,8 +75,8 @@ function Line({ color, label, v }: { color: string; label: string; v: number }) 
 
 function Tile({ v, l }: { v: number | string; l: string }) {
   return (
-    <div className="card px-2 py-3">
-      <p className="text-xl font-extrabold">{v}</p>
+    <div className="card px-2 py-3 text-center">
+      <p className="font-cond text-3xl font-bold tabular-nums">{v}</p>
       <p className="text-[11px] text-muted">{l}</p>
     </div>
   );
@@ -94,16 +94,16 @@ function Chart({ series, avg, labels }: { series: number[]; avg: number[]; label
     <svg viewBox={`0 0 ${W} ${H + 14}`} className="w-full">
       <defs>
         <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#3ddc5a" stopOpacity=".35" />
-          <stop offset="1" stopColor="#3ddc5a" stopOpacity="0" />
+          <stop offset="0" stopColor="rgb(var(--red))" stopOpacity=".18" />
+          <stop offset="1" stopColor="rgb(var(--red))" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#g)" />
-      <path d={path(avg)} stroke="#8a9aa0" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-      <path d={path(series)} stroke="#3ddc5a" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-      {series.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3" fill="#3ddc5a" />)}
+      <path d={path(avg)} stroke="rgb(var(--mut))" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+      <path d={path(series)} stroke="rgb(var(--red))" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+      {series.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3" fill="rgb(var(--red))" />)}
       {labels.map((l, i) => (series.length <= 12 || i % 3 === 0) && (
-        <text key={l} x={x(i)} y={H + 10} fontSize="9" fill="#8a9aa0" textAnchor="middle">{l}</text>
+        <text key={l} x={x(i)} y={H + 10} fontSize="9" fill="rgb(var(--mut))" textAnchor="middle">{l}</text>
       ))}
     </svg>
   );

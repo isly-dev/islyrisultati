@@ -2,23 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
-
-body {
-  background:
-    radial-gradient(1200px 500px at 50% -200px, rgba(61, 220, 90, 0.10), transparent 60%),
-    #060a0c;
-  min-height: 100dvh;
+/* Stile "schedina": carta, inchiostro, un solo rosso. Profondità con ombre nette, niente bagliori. */
+:root {
+  color-scheme: light;
+  --table: 216 209 193;
+  --paper: 251 248 241;
+  --tint: 239 229 210;
+  --ink: 20 20 20;
+  --mut: 109 103 92;
+  --rule: 217 210 195;
+  --red: 200 35 27;
+  --green: 43 138 62;
+  --shadow: 60 45 20;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --table: 11 10 9;
+    --paper: 28 27 24;
+    --tint: 42 38 32;
+    --ink: 239 233 220;
+    --mut: 163 156 142;
+    --rule: 52 49 43;
+    --red: 255 91 77;
+    --green: 94 200 120;
+    --shadow: 0 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+body { background: rgb(var(--table)); color: rgb(var(--ink)); min-height: 100dvh; }
+
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-card p-4; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[.98] disabled:opacity-50; }
-  .btn-primary { @apply btn bg-accent text-black shadow-glow hover:bg-accent-glow; }
-  .btn-ghost { @apply btn border border-line bg-card2 text-white; }
-  .input { @apply w-full rounded-xl border border-line bg-card2 px-4 py-3 text-white outline-none placeholder:text-muted focus:border-accent; }
-  .chip { @apply rounded-lg border border-line bg-card2 px-2.5 py-1 text-xs font-semibold text-muted; }
-  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted; }
+  .sheet { @apply mx-auto min-h-[100dvh] max-w-md bg-paper px-[18px] pb-28 shadow-sheet; }
+  .card { @apply border border-line bg-paper p-4 shadow-lift; }
+  .ticket { @apply relative border border-line bg-paper py-3 pl-5 pr-3.5 shadow-lift; }
+  .ticket::before {
+    content: ''; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 4px;
+    background: radial-gradient(circle, rgb(var(--table)) 1.6px, transparent 2px) 0 0 / 4px 9px repeat-y;
+  }
+  .lift { @apply transition active:translate-y-0.5 active:shadow-none; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-4 font-cond text-lg font-bold uppercase tracking-wide transition disabled:opacity-50; }
+  .btn-primary { @apply btn bg-ink text-paper shadow-press active:translate-y-[5px] active:shadow-none disabled:shadow-none; }
+  .btn-ghost { @apply btn border border-line bg-paper text-ink shadow-key active:translate-y-1 active:shadow-none; }
+  .input { @apply w-full border border-line bg-paper px-4 py-3 text-base text-ink shadow-inset outline-none placeholder:text-muted focus:border-accent; }
+  .chip { @apply border border-line bg-paper px-2.5 py-1 font-cond text-[15px] font-semibold text-ink; }
+  .label { @apply mb-1 block font-cond text-sm font-bold uppercase tracking-wider text-muted; }
+  .section { @apply mb-1 mt-6 flex justify-between border-t-[3px] border-ink pt-2 font-cond text-sm font-bold uppercase tracking-wider; }
+  .score { @apply grid h-12 w-11 place-items-center border-[1.5px] border-ink bg-gradient-to-b from-tint to-paper font-cond text-[26px] font-bold tabular-nums shadow-inset; }
+  .display { @apply font-cond font-extrabold uppercase leading-[.92]; text-shadow: 3px 3px 0 rgb(var(--tint)), 4px 4px 0 rgb(var(--rule)); }
 }
 
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
