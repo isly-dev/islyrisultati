@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getUser } from '@/lib/group';
 import { createGroup, joinGroup, updateReminders, updateUsername } from './actions';
 import { Section } from '@/components/ui';
+import { PushSettings } from '@/components/PushSettings';
 import { seasonLabel } from '@/lib/competitions';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ errore?: string }> }) {
@@ -10,7 +11,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const user = await getUser();
   const supabase = await createClient();
   const [{ data: profile }, { data: rows }, { data: comps }] = await Promise.all([
-    supabase.from('profiles').select('username, email_reminders').eq('id', user.id).single(),
+    supabase.from('profiles').select('username, email_reminders, push_prefs').eq('id', user.id).single(),
     supabase.from('group_members').select('role, groups(id, name, season, competitions(name, kind))').eq('user_id', user.id).order('joined_at'),
     supabase.from('competitions_open').select('code, name, kind, current_season, has_upcoming').order('sort'),
   ]);
@@ -73,7 +74,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <button className="btn-ghost">Salva</button>
       </form>
 
-      <Section>Promemoria</Section>
+      <Section>Notifiche sul telefono</Section>
+      <PushSettings initialPrefs={{ reminders: true, results: true, round: true, bonus: true, ...((profile?.push_prefs as object | null) ?? {}) }} />
+
+      <Section>Promemoria email</Section>
       <form action={updateReminders} className="flex items-center gap-3 py-2">
         <label className="flex flex-1 items-center gap-3 text-sm">
           <input type="checkbox" name="on" defaultChecked={profile?.email_reminders ?? true} className="h-5 w-5 accent-[rgb(var(--red))]" />

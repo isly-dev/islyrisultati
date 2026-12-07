@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getGroupData } from '@/lib/group';
 import { isLocked, largestPowerOfTwo, standingsUpTo } from '@/lib/engine';
 
@@ -63,6 +63,31 @@ export async function removeMember(groupId: string, userId: string) {
   const { supabase } = await authed();
   await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId);
   revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+// ───────────── Notifiche push ─────────────
+
+export async function savePushSubscription(sub: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }) {
+  const { user } = await authed();
+  const endpoint = String(sub?.endpoint ?? '');
+  const p256dh = String(sub?.keys?.p256dh ?? '');
+  const auth = String(sub?.keys?.auth ?? '');
+  if (!endpoint.startsWith('https://') || !p256dh || !auth || endpoint.length > 1000) return { ok: false, error: 'Iscrizione non valida' };
+  // stesso telefono passato a un altro account: l'iscrizione segue l'ultimo utente
+  const { error } = await createAdminClient().from('push_subscriptions')
+    .upsert({ endpoint, user_id: user.id, p256dh, auth }, { onConflict: 'endpoint' });
+  return error ? { ok: false, error: msg(error) } : { ok: true };
+}
+
+export async function removePushSubscription(endpoint: string) {
+  const { user } = await authed();
+  await createAdminClient().from('push_subscriptions').delete().eq('endpoint', endpoint).eq('user_id', user.id);
+}
+
+export async function savePushPrefs(prefs: Record<string, unknown>) {
+  const { supabase, user } = await authed();
+  const clean = Object.fromEntries((['reminders', 'results', 'round', 'bonus'] as const).map((k) => [k, prefs?.[k] !== false]));
+  await supabase.from('profiles').update({ push_prefs: clean }).eq('id', user.id);
 }
 
 export async function updateReminders(formData: FormData) {

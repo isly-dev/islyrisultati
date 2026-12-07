@@ -1,5 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/server';
 import { assignRounds, stabilizeRounds, type StoredRound } from '@/lib/competitions';
+import { matchdayStatus, type MatchLite } from '@/lib/engine';
+import { notifyAfterSync } from '@/lib/notify';
 
 type FdTeam = { id: number | null; name: string | null; shortName?: string; tla?: string };
 type FdMatch = {
@@ -47,7 +49,7 @@ export async function syncCompetition(code: string) {
 
   // i turni già salvati non cambiano numero (scontri diretti e coppa ci contano sopra)
   const { data: stored, error: se } = await db.from('matches')
-    .select('id, matchday, round_name').eq('competition', code).eq('season', season);
+    .select('id, matchday, round_name, status, kickoff').eq('competition', code).eq('season', season);
   if (se) throw se;
   const existing = new Map<number, StoredRound>((stored ?? []).map((r) => [r.id as number, { matchday: r.matchday as number, round_name: r.round_name as string | null }]));
   const rounds = stabilizeRounds(
@@ -75,11 +77,29 @@ export async function syncCompetition(code: string) {
     if (r.error) throw r.error;
   }
 
+  // notifiche: partite appena finite e turni appena conclusi (solo se le avevamo già, niente raffica al primo import)
+  let notified = 0;
+  if (existing.size) {
+    const before = new Map<number, string>((stored ?? []).map((r) => [r.id as number, r.status as string]));
+    const finished = rows.filter((r) => r.status === 'FINISHED' && before.has(r.id) && before.get(r.id) !== 'FINISHED').map((r) => r.id);
+    const lite = (st: (id: number, cur: string) => string): MatchLite[] =>
+      rows.map((r) => ({ id: r.id, matchday: r.matchday, kickoff: r.kickoff, status: st(r.id, r.status), home_score: null, away_score: null }));
+    const prev = lite((id, cur) => before.get(id) ?? cur);
+    const next = lite((_, cur) => cur);
+    const mds = [...new Set(finished.map((id) => rows.find((r) => r.id === id)!.matchday))];
+    const completed = mds.filter((md) => matchdayStatus(prev, md) !== 'done' && matchdayStatus(next, md) === 'done');
+    try {
+      notified = (await notifyAfterSync(code, season, finished, completed)).sent;
+    } catch (e) {
+      console.error('notifiche non inviate', e);
+    }
+  }
+
   await db.from('competitions')
     .update({ current_season: season, last_synced_at: new Date().toISOString() })
     .eq('code', code);
 
-  return { code, season, teams: teams.size, matches: rows.length };
+  return { code, season, teams: teams.size, matches: rows.length, notified };
 }
 
 /** Sceglie quali competizioni aggiornare in questo giro: prima quelle in diretta, poi quelle usate dai gruppi, poi le più vecchie. */

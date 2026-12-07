@@ -23,6 +23,25 @@ Ogni gioco segue una competizione, scelta quando lo crei: Serie A, Premier Leagu
 
 Le regole dei punti si configurano per ogni gruppo. Di default sono come Kicktipp: esatto 4, differenza 3, esito 2.
 
+## Notifiche sul telefono
+
+Dalla pagina iniziale ognuno tocca "Attiva notifiche su questo telefono" e sceglie cosa ricevere:
+
+- **Pronostici mancanti:** 3 ore prima della prima partita del turno.
+- **Punti a fine partita:** per esempio "Finale Milan–Lazio 2–1 · +9 punti col Jolly". Se finiscono più partite insieme arriva un solo messaggio.
+- **Fine turno:** punti, posizione in classifica e risultato dello scontro diretto.
+- **Domande bonus** che scadono entro 6 ore senza risposta.
+
+Su Android funzionano da Chrome. Su iPhone funzionano solo dall'app aggiunta alla schermata Home (iOS 16.4 o successivo): l'app lo spiega da sola.
+
+Per attivarle:
+
+1. Genera le chiavi con `npx web-push generate-vapid-keys`.
+2. Su Vercel metti la chiave pubblica in `NEXT_PUBLIC_VAPID_PUBLIC_KEY` e quella privata in `VAPID_PRIVATE_KEY`. La privata non va condivisa con nessuno.
+3. Imposta `VAPID_SUBJECT` con una tua email, nel formato `mailto:...`.
+
+Le notifiche dei risultati partono dall'aggiornamento delle partite, quelle dei promemoria dal job orario `/api/reminders`. La stessa notifica non viene mai mandata due volte.
+
 ## Promemoria email
 
 Il giorno prima di ogni turno, chi ha ancora pronostici mancanti riceve un'email con l'elenco delle partite e un pulsante per compilarle. Arriva una sola email per turno, e ognuno può disattivarle dalla pagina iniziale.
@@ -44,7 +63,7 @@ Per attivarli:
 
 ## Installazione
 
-1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i tre file di `supabase/migrations` (0001, 0002, 0003).
+1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i quattro file di `supabase/migrations` (da 0001 a 0004).
 2. **Auth**: in Authentication → URL Configuration imposta Site URL e il redirect `https://TUO-DOMINIO/auth/callback`. Per far entrare con il codice di 6 cifre (comodo nella PWA) aggiungi `{{ .Token }}` al template email "Magic Link".
 3. **football-data.org**: registrati gratis e prendi la chiave. Il piano gratuito include la Serie A.
 4. **Variabili**: copia `.env.example` in `.env.local` e compilala.

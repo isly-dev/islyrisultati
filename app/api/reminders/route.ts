@@ -2,29 +2,34 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { dueReminders } from '@/lib/reminders';
 import { fmtKickoff } from '@/lib/format';
+import { bonusText, reminderText } from '@/lib/notifyText';
+import { sendPush, type PushItem } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-/** GET /api/reminders — da chiamare ogni ora. Manda un'email a chi non ha completato il turno che inizia entro 24 ore. */
+/**
+ * GET /api/reminders — da chiamare ogni ora.
+ * - Email il giorno prima (24 ore) a chi ha pronostici mancanti nel turno.
+ * - Notifica sul telefono 3 ore prima, sempre solo a chi ha pronostici mancanti.
+ * - Notifica per le domande bonus che scadono entro 6 ore senza risposta.
+ */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get('authorization');
   if (!secret || (auth !== `Bearer ${secret}` && req.nextUrl.searchParams.get('secret') !== secret)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  if (!process.env.RESEND_API_KEY || !process.env.REMINDER_FROM) {
-    return NextResponse.json({ ok: false, error: 'RESEND_API_KEY o REMINDER_FROM mancanti' }, { status: 500 });
-  }
+  const emailOn = !!(process.env.RESEND_API_KEY && process.env.REMINDER_FROM);
 
   const db = createAdminClient();
   const now = Date.now();
   const appUrl = (process.env.APP_URL ?? req.nextUrl.origin).replace(/\/$/, '');
 
   const { data: groups } = await db.from('groups').select('id, name, competition, season');
-  if (!groups?.length) return NextResponse.json({ ok: true, sent: 0 });
+  if (!groups?.length) return NextResponse.json({ ok: true, emails: 0, push: 0 });
 
   // partite dei prossimi 7 giorni per ogni competizione/stagione usata
   const keys: string[] = [...new Set<string>(groups.map((g) => `${g.competition}:${g.season}`))];
@@ -39,33 +44,63 @@ export async function GET(req: NextRequest) {
     matchesByKey.set(k, data ?? []);
   }
 
-  let sent = 0;
+  let emails = 0;
   const errors: string[] = [];
+  const push: PushItem[] = [];
+
   for (const g of groups) {
+    const [{ data: members }, { data: questions }] = await Promise.all([
+      db.from('group_members').select('user_id, profiles(username, email_reminders)').eq('group_id', g.id),
+      db.from('bonus_questions').select('id, question, points, deadline').eq('group_id', g.id)
+        .gt('deadline', new Date(now).toISOString())
+        .lt('deadline', new Date(now + 6 * 3600_000).toISOString()),
+    ]);
+    const all = (members ?? []) as any[];
+    const memberIds = all.map((m) => m.user_id as string);
+
+    // domande bonus in scadenza senza risposta
+    if (questions?.length) {
+      const { data: answers } = await db.from('bonus_answers').select('question_id, user_id').in('question_id', questions.map((q) => q.id));
+      const answered = new Set((answers ?? []).map((a) => `${a.question_id}:${a.user_id}`));
+      for (const q of questions) for (const u of memberIds) {
+        if (answered.has(`${q.id}:${u}`)) continue;
+        push.push({
+          userId: u, kind: 'bonus', ref: q.id,
+          msg: bonusText(q.question, q.points, (+new Date(q.deadline) - now) / 3600_000, g.name),
+          url: `${appUrl}/g/${g.id}/bonus`,
+        });
+      }
+    }
+
     const matches = matchesByKey.get(`${g.competition}:${g.season}`) ?? [];
     if (!matches.length) continue;
+    const { data: preds } = await db.from('predictions').select('user_id, match_id').eq('group_id', g.id).in('match_id', matches.map((m) => m.id));
+    const labelOf = (md: number) => matches.find((m) => m.matchday === md && m.round_name)?.round_name ?? `Giornata ${md}`;
 
-    const [{ data: members }, { data: preds }, { data: log }] = await Promise.all([
-      db.from('group_members').select('user_id, profiles(username, email_reminders)').eq('group_id', g.id),
-      db.from('predictions').select('user_id, match_id').eq('group_id', g.id).in('match_id', matches.map((m) => m.id)),
-      db.from('reminder_log').select('user_id, matchday').eq('group_id', g.id),
-    ]);
-    const wanting = (members ?? []).filter((m: any) => m.profiles?.email_reminders !== false);
+    // notifica sul telefono 3 ore prima (la deduplica la fa sendPush)
+    for (const d of dueReminders({ now, matches, memberIds, predictions: preds ?? [], alreadySent: new Set(), hours: 3 })) {
+      push.push({
+        userId: d.userId, kind: 'reminders', ref: `${g.id}:${d.matchday}`,
+        msg: reminderText(d.missing.length, labelOf(d.matchday), (+new Date(d.deadline) - now) / 60_000, g.name),
+        url: `${appUrl}/g/${g.id}/pronostici?g=${d.matchday}`,
+      });
+    }
+
+    // email il giorno prima
+    if (!emailOn) continue;
+    const wanting = all.filter((m) => m.profiles?.email_reminders !== false);
+    const { data: log } = await db.from('reminder_log').select('user_id, matchday').eq('group_id', g.id);
     const due = dueReminders({
-      now,
-      matches,
-      memberIds: wanting.map((m: any) => m.user_id),
-      predictions: preds ?? [],
+      now, matches, memberIds: wanting.map((m) => m.user_id), predictions: preds ?? [],
       alreadySent: new Set((log ?? []).map((l) => `${l.user_id}:${l.matchday}`)),
     });
-
     for (const d of due) {
       const { data: u } = await db.auth.admin.getUserById(d.userId);
       const email = u?.user?.email;
       if (!email) continue;
-      const name = (wanting.find((m: any) => m.user_id === d.userId) as any)?.profiles?.username ?? '';
+      const name = wanting.find((m) => m.user_id === d.userId)?.profiles?.username ?? '';
       const ms = matches.filter((m) => d.missing.includes(m.id));
-      const round = ms[0]?.round_name ?? `Giornata ${d.matchday}`;
+      const round = labelOf(d.matchday);
       const link = `${appUrl}/g/${g.id}/pronostici?g=${d.matchday}`;
       const rows = ms.map((m) => `<tr><td style="padding:6px 0;border-bottom:1px solid #d9d2c3">${esc(m.home?.short_name ?? '?')} – ${esc(m.away?.short_name ?? '?')}</td><td style="padding:6px 0;border-bottom:1px solid #d9d2c3;text-align:right;color:#6d675c">${esc(fmtKickoff(m.kickoff))}</td></tr>`).join('');
       const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;background:#fbf8f1;color:#141414;padding:24px;border:1px solid #d9d2c3">
@@ -78,17 +113,15 @@ export async function GET(req: NextRequest) {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: process.env.REMINDER_FROM,
-          to: email,
-          subject: `Mancano ${ms.length} pronostici · ${round} · ${g.name}`,
-          html,
-        }),
+        body: JSON.stringify({ from: process.env.REMINDER_FROM, to: email, subject: `Mancano ${ms.length} pronostici · ${round} · ${g.name}`, html }),
       });
-      if (!res.ok) { errors.push(`${g.id}/${d.userId}: ${res.status}`); continue; }
+      if (!res.ok) { errors.push(`email ${g.id}/${d.userId}: ${res.status}`); continue; }
       await db.from('reminder_log').insert({ group_id: g.id, user_id: d.userId, matchday: d.matchday });
-      sent++;
+      emails++;
     }
   }
-  return NextResponse.json({ ok: errors.length === 0, sent, errors });
+
+  let pushed = 0;
+  try { pushed = (await sendPush(push)).sent; } catch (e) { errors.push(`push: ${String(e)}`); }
+  return NextResponse.json({ ok: errors.length === 0, emails, push: pushed, errors, emailEnabled: emailOn });
 }
