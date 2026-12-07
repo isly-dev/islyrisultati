@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assignRounds, seasonLabel, type RawMatch } from '../lib/competitions';
+import { assignRounds, seasonLabel, stabilizeRounds, type RawMatch } from '../lib/competitions';
 
 let passed = 0;
 const test = (name: string, fn: () => void) => { fn(); passed++; console.log('✓', name); };
@@ -49,6 +49,28 @@ test('Mondiali: gironi 1-3, poi turni secchi; finale e 3° posto insieme', () =>
 test('etichetta stagione', () => {
   assert.equal(seasonLabel('league', 2026), '2026/27');
   assert.equal(seasonLabel('tournament', 2028), '2028');
+});
+
+test('turni stabili: i turni salvati non cambiano, le fasi nuove vanno in coda', () => {
+  // già salvati: fase campionato 1-8 e spareggi andata (9)
+  const existing = new Map([
+    [1, { matchday: 8, round_name: null }],
+    [2, { matchday: 9, round_name: 'Spareggi · andata' }],
+  ]);
+  // il nuovo calcolo li numererebbe diversamente (es. è comparsa una fase prima)
+  const computed = new Map([
+    [1, { round: 8, name: null }],
+    [2, { round: 10, name: 'Spareggi · andata' }],
+    [3, { round: 10, name: 'Spareggi · andata' }], // nuova partita di una fase esistente
+    [4, { round: 9, name: 'Qualificazioni' }],      // fase nuova
+    [5, { round: 11, name: 'Spareggi · ritorno' }], // fase nuova
+  ]);
+  const r = stabilizeRounds(computed, existing);
+  assert.equal(r.get(1)!.round, 8);
+  assert.equal(r.get(2)!.round, 9);
+  assert.equal(r.get(3)!.round, 9);
+  assert.equal(r.get(4)!.round, 10);
+  assert.equal(r.get(5)!.round, 11);
 });
 
 console.log(`\n${passed} test superati`);

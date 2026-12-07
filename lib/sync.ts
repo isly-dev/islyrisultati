@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/server';
-import { assignRounds } from '@/lib/competitions';
+import { assignRounds, stabilizeRounds, type StoredRound } from '@/lib/competitions';
 
 type FdTeam = { id: number | null; name: string | null; shortName?: string; tla?: string };
 type FdMatch = {
@@ -45,7 +45,15 @@ export async function syncCompetition(code: string) {
     if (t.error) throw t.error;
   }
 
-  const rounds = assignRounds(matches.map((m) => ({ id: m.id, utcDate: m.utcDate, matchday: m.matchday, stage: m.stage })));
+  // i turni già salvati non cambiano numero (scontri diretti e coppa ci contano sopra)
+  const { data: stored, error: se } = await db.from('matches')
+    .select('id, matchday, round_name').eq('competition', code).eq('season', season);
+  if (se) throw se;
+  const existing = new Map<number, StoredRound>((stored ?? []).map((r) => [r.id as number, { matchday: r.matchday as number, round_name: r.round_name as string | null }]));
+  const rounds = stabilizeRounds(
+    assignRounds(matches.map((m) => ({ id: m.id, utcDate: m.utcDate, matchday: m.matchday, stage: m.stage }))),
+    existing,
+  );
   const rows = matches.map((m) => ({
     id: m.id,
     competition: code,

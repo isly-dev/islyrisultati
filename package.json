@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx tests/engine.test.ts && tsx tests/competitions.test.ts",
+    "test": "tsx tests/engine.test.ts && tsx tests/competitions.test.ts && tsx tests/reminders.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

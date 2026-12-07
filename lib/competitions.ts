@@ -94,3 +94,36 @@ export function assignRounds(matches: RawMatch[]): Map<number, Round> {
   }
   return out;
 }
+
+export type StoredRound = { matchday: number; round_name: string | null };
+
+/**
+ * Rende stabile la numerazione: una partita già salvata tiene il suo turno.
+ * Le nuove partite di una fase già esistente (stesso nome) finiscono in quel turno;
+ * una fase nuova prende un numero dopo tutti quelli già usati.
+ * Così l'inizio di scontri diretti e coppa non si sposta mai.
+ */
+export function stabilizeRounds(computed: Map<number, Round>, existing: Map<number, StoredRound>): Map<number, Round> {
+  const out = new Map<number, Round>();
+  const byName = new Map<string, number>();
+  let maxMd = 0;
+  for (const s of existing.values()) {
+    maxMd = Math.max(maxMd, s.matchday);
+    if (s.round_name && !byName.has(s.round_name)) byName.set(s.round_name, s.matchday);
+  }
+  for (const r of computed.values()) if (!r.name) maxMd = Math.max(maxMd, r.round);
+
+  // le nuove fasi vengono numerate nell'ordine calcolato
+  const pending = [...computed.entries()]
+    .filter(([id]) => !existing.has(id))
+    .sort((a, b) => a[1].round - b[1].round);
+
+  for (const [id, s] of existing) out.set(id, { round: s.matchday, name: s.round_name });
+  for (const [id, r] of pending) {
+    if (!r.name) { out.set(id, r); continue; }
+    let md = byName.get(r.name);
+    if (md == null) { md = ++maxMd; byName.set(r.name, md); }
+    out.set(id, { round: md, name: r.name });
+  }
+  return out;
+}

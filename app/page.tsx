@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getUser } from '@/lib/group';
-import { createGroup, joinGroup, updateUsername } from './actions';
+import { createGroup, joinGroup, updateReminders, updateUsername } from './actions';
 import { Section } from '@/components/ui';
 import { seasonLabel } from '@/lib/competitions';
 
@@ -10,7 +10,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const user = await getUser();
   const supabase = await createClient();
   const [{ data: profile }, { data: rows }, { data: comps }] = await Promise.all([
-    supabase.from('profiles').select('username').eq('id', user.id).single(),
+    supabase.from('profiles').select('username, email_reminders').eq('id', user.id).single(),
     supabase.from('group_members').select('role, groups(id, name, season, competitions(name, kind))').eq('user_id', user.id).order('joined_at'),
     supabase.from('competitions_open').select('code, name, kind, current_season, has_upcoming').order('sort'),
   ]);
@@ -70,6 +70,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <form action={updateUsername} className="flex gap-2 py-2">
         <label className="sr-only" htmlFor="username">Nome</label>
         <input id="username" name="username" className="input" defaultValue={profile?.username} minLength={2} maxLength={24} />
+        <button className="btn-ghost">Salva</button>
+      </form>
+
+      <Section>Promemoria</Section>
+      <form action={updateReminders} className="flex items-center gap-3 py-2">
+        <label className="flex flex-1 items-center gap-3 text-sm">
+          <input type="checkbox" name="on" defaultChecked={profile?.email_reminders ?? true} className="h-5 w-5 accent-[rgb(var(--red))]" />
+          Email il giorno prima se mi mancano dei pronostici
+        </label>
         <button className="btn-ghost">Salva</button>
       </form>
 

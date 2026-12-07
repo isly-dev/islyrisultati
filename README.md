@@ -23,15 +23,28 @@ Ogni gioco segue una competizione, scelta quando lo crei: Serie A, Premier Leagu
 
 Le regole dei punti si configurano per ogni gruppo. Di default sono come Kicktipp: esatto 4, differenza 3, esito 2.
 
+## Promemoria email
+
+Il giorno prima di ogni turno, chi ha ancora pronostici mancanti riceve un'email con l'elenco delle partite e un pulsante per compilarle. Arriva una sola email per turno, e ognuno può disattivarle dalla pagina iniziale.
+
+Per attivarli:
+
+1. Crea un account su resend.com e verifica un dominio, per esempio `isly.dev`, aggiungendo i record DNS che ti indica.
+2. Inserisci `RESEND_API_KEY`, `REMINDER_FROM` e `APP_URL` nelle variabili su Vercel.
+3. Esegui `supabase/cron_live.sql`, che pianifica anche `/api/reminders` ogni ora.
+
 ## Sicurezza
 
 - I pronostici si bloccano al calcio d'inizio direttamente nel database (trigger). Non si aggirano neanche chiamando le API a mano.
 - I pronostici degli altri diventano visibili solo dal calcio d'inizio (Row Level Security).
 - Le risposte alle domande bonus restano nascoste fino alla scadenza.
+- Nomi e profili sono visibili solo a chi gioca nello stesso gruppo.
+- L'admin non può cambiare competizione, stagione, proprietario o codice invito di un gioco già creato.
+- I turni già salvati non cambiano numero anche se il calendario delle coppe viene aggiornato, così scontri diretti e coppa non si spostano.
 
 ## Installazione
 
-1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, `supabase/migrations/0001_init.sql` e `0002_competitions.sql`.
+1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i tre file di `supabase/migrations` (0001, 0002, 0003).
 2. **Auth**: in Authentication → URL Configuration imposta Site URL e il redirect `https://TUO-DOMINIO/auth/callback`. Per far entrare con il codice di 6 cifre (comodo nella PWA) aggiungi `{{ .Token }}` al template email "Magic Link".
 3. **football-data.org**: registrati gratis e prendi la chiave. Il piano gratuito include la Serie A.
 4. **Variabili**: copia `.env.example` in `.env.local` e compilala.

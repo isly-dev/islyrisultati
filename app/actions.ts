@@ -65,6 +65,12 @@ export async function removeMember(groupId: string, userId: string) {
   revalidatePath(`/g/${groupId}`, 'layout');
 }
 
+export async function updateReminders(formData: FormData) {
+  const { supabase, user } = await authed();
+  await supabase.from('profiles').update({ email_reminders: formData.get('on') === 'on' }).eq('id', user.id);
+  revalidatePath('/');
+}
+
 export async function updateUsername(formData: FormData) {
   const { supabase, user } = await authed();
   const username = String(formData.get('username') ?? '').trim().slice(0, 24);
