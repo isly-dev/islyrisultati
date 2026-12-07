@@ -1,0 +1,212 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { getGroupData } from '@/lib/group';
+import { isLocked, largestPowerOfTwo, standingsUpTo } from '@/lib/engine';
+
+async function authed() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+  return { supabase, user };
+}
+
+/** 'YYYY-MM-DDTHH:mm' inteso come ora italiana → ISO UTC */
+function romeToISO(local: string) {
+  const guess = new Date(`${local}:00Z`);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Rome', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(guess).map((p) => [p.type, p.value]),
+  );
+  const asRome = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return new Date(guess.getTime() - (asRome - guess.getTime())).toISOString();
+}
+
+const msg = (e: { message?: string } | null) => e?.message?.replace(/^.*?: /, '') ?? 'Errore';
+
+// ───────────── Gruppi ─────────────
+
+export async function createGroup(formData: FormData) {
+  const { supabase, user } = await authed();
+  const name = String(formData.get('name') ?? '').trim();
+  if (name.length < 2) return;
+  const { data, error } = await supabase
+    .from('groups')
+    .insert({ name, owner_id: user.id, season: Number(process.env.DEFAULT_SEASON ?? 2026) })
+    .select('id')
+    .single();
+  if (error) throw new Error(msg(error));
+  redirect(`/g/${data.id}`);
+}
+
+export async function joinGroup(formData: FormData) {
+  const { supabase } = await authed();
+  const code = String(formData.get('code') ?? '').trim();
+  const { data, error } = await supabase.rpc('join_group', { code });
+  if (error) redirect(`/?errore=${encodeURIComponent(msg(error))}`);
+  redirect(`/g/${data}`);
+}
+
+export async function leaveGroup(groupId: string) {
+  const { supabase, user } = await authed();
+  await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', user.id);
+  redirect('/');
+}
+
+export async function removeMember(groupId: string, userId: string) {
+  const { supabase } = await authed();
+  await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function updateUsername(formData: FormData) {
+  const { supabase, user } = await authed();
+  const username = String(formData.get('username') ?? '').trim().slice(0, 24);
+  if (username.length >= 2) await supabase.from('profiles').update({ username }).eq('id', user.id);
+  revalidatePath('/', 'layout');
+}
+
+// ───────────── Pronostici ─────────────
+
+export type PredictionInput = { matchId: number; home: number | null; away: number | null };
+
+export async function savePredictions(groupId: string, entries: PredictionInput[], jokerMatchId: number | null) {
+  const { supabase, user } = await authed();
+  const { matches } = await getGroupData(groupId);
+  const byId = new Map(matches.map((m) => [m.id, m]));
+
+  const open = entries.filter((e) => {
+    const m = byId.get(e.matchId);
+    return m && !isLocked(m) && e.home != null && e.away != null && e.home >= 0 && e.away >= 0 && e.home <= 20 && e.away <= 20;
+  });
+  if (!open.length) return { ok: true, saved: 0 };
+
+  const jokerOk = jokerMatchId != null && open.some((e) => e.matchId === jokerMatchId);
+  if (jokerOk) {
+    // se il Jolly attuale è su una partita già iniziata non si può spostare
+    const md = byId.get(jokerMatchId!)!.matchday;
+    const { data: current } = await supabase
+      .from('predictions').select('match_id')
+      .eq('group_id', groupId).eq('user_id', user.id).eq('matchday', md).eq('is_joker', true).maybeSingle();
+    if (current && current.match_id !== jokerMatchId) {
+      const cm = byId.get(current.match_id);
+      if (cm && isLocked(cm)) return { ok: false, error: 'Il Jolly è già su una partita iniziata' };
+      const { error } = await supabase.from('predictions').update({ is_joker: false })
+        .eq('group_id', groupId).eq('user_id', user.id).eq('match_id', current.match_id);
+      if (error) return { ok: false, error: msg(error) };
+    }
+  }
+
+  const rows = open.map((e) => ({
+    group_id: groupId,
+    user_id: user.id,
+    match_id: e.matchId,
+    matchday: byId.get(e.matchId)!.matchday, // sovrascritto dal trigger
+    home: e.home!,
+    away: e.away!,
+    is_joker: jokerOk && e.matchId === jokerMatchId,
+  }));
+  // prima togli il Jolly, poi mettilo, per non violare l'indice "un Jolly per giornata"
+  const sorted = [...rows].sort((a, b) => Number(a.is_joker) - Number(b.is_joker));
+  const { error } = await supabase.from('predictions').upsert(sorted.filter((r) => !r.is_joker));
+  if (error) return { ok: false, error: msg(error) };
+  const j = sorted.filter((r) => r.is_joker);
+  if (j.length) {
+    const r2 = await supabase.from('predictions').upsert(j);
+    if (r2.error) return { ok: false, error: msg(r2.error) };
+  }
+  revalidatePath(`/g/${groupId}`, 'layout');
+  return { ok: true, saved: rows.length };
+}
+
+// ───────────── Admin ─────────────
+
+export async function updateRules(groupId: string, formData: FormData) {
+  const { supabase } = await authed();
+  const n = (k: string, min: number, max: number, d: number) => {
+    const v = Number(formData.get(k));
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d;
+  };
+  const rules = {
+    exact: n('exact', 0, 20, 4),
+    diff: n('diff', 0, 20, 3),
+    tendency: n('tendency', 0, 20, 2),
+    joker: formData.get('joker') === 'on',
+    contrarian: n('contrarian', 0, 10, 1),
+    contrarianThreshold: n('contrarianThreshold', 5, 50, 25) / 100,
+  };
+  const name = String(formData.get('name') ?? '').trim();
+  await supabase.from('groups').update({ rules, ...(name.length >= 2 ? { name } : {}) }).eq('id', groupId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function startH2H(groupId: string, formData: FormData) {
+  const { supabase } = await authed();
+  const { members } = await getGroupData(groupId);
+  const start = Number(formData.get('start'));
+  const players = members.map((m) => m.userId).sort(() => Math.random() - 0.5);
+  await supabase.from('groups').update({ h2h_start_matchday: start, h2h_players: players }).eq('id', groupId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function startCup(groupId: string, formData: FormData) {
+  const { supabase } = await authed();
+  const { members, engine } = await getGroupData(groupId);
+  const start = Number(formData.get('start'));
+  const wanted = Number(formData.get('size'));
+  const size = Math.min(largestPowerOfTwo(members.length), largestPowerOfTwo(wanted));
+  if (size < 2) return;
+  // teste di serie = classifica alla giornata prima dell'inizio coppa
+  const seeded = standingsUpTo(members.map((m) => m.userId), engine.stats, start - 1)
+    .slice(0, size)
+    .map((s) => s.userId);
+  await supabase.from('groups').update({ cup_start_matchday: start, cup_players: seeded }).eq('id', groupId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function resetCompetition(groupId: string, which: 'h2h' | 'cup') {
+  const { supabase } = await authed();
+  const patch = which === 'h2h'
+    ? { h2h_start_matchday: null, h2h_players: null }
+    : { cup_start_matchday: null, cup_players: null };
+  await supabase.from('groups').update(patch).eq('id', groupId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+// ───────────── Domande bonus ─────────────
+
+export async function createBonusQuestion(groupId: string, formData: FormData) {
+  const { supabase } = await authed();
+  const question = String(formData.get('question') ?? '').trim();
+  const points = Number(formData.get('points') ?? 5);
+  const deadline = String(formData.get('deadline') ?? '');
+  if (!question || !deadline) return;
+  await supabase.from('bonus_questions').insert({
+    group_id: groupId, question, points, deadline: romeToISO(deadline),
+  });
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function setBonusCorrect(groupId: string, questionId: string, formData: FormData) {
+  const { supabase } = await authed();
+  const correct = String(formData.get('correct') ?? '').trim();
+  await supabase.from('bonus_questions').update({ correct_answer: correct || null }).eq('id', questionId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function deleteBonusQuestion(groupId: string, questionId: string) {
+  const { supabase } = await authed();
+  await supabase.from('bonus_questions').delete().eq('id', questionId);
+  revalidatePath(`/g/${groupId}`, 'layout');
+}
+
+export async function answerBonus(groupId: string, questionId: string, formData: FormData) {
+  const { supabase, user } = await authed();
+  const answer = String(formData.get('answer') ?? '').trim().slice(0, 80);
+  if (!answer) return;
+  await supabase.from('bonus_answers').upsert({ question_id: questionId, user_id: user.id, answer });
+  revalidatePath(`/g/${groupId}`, 'layout');
+}

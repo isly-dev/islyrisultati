@@ -1,0 +1,9 @@
+{
+  "name": "Isly Risultati",
+  "short_name": "Isly Risultati",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060a0c",
+  "theme_color": "#060a0c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
