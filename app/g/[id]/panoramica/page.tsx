@@ -16,8 +16,8 @@ export default async function Panoramica({ params, searchParams }: { params: Pro
 
   return (
     <main>
-      <Header title="Panoramica" subtitle={`Serie A · Giornata ${md}`} back={`/g/${id}`} />
-      <MatchdayNav base={`/g/${id}/panoramica`} md={md} list={d.matchdays} />
+      <Header title="Panoramica" subtitle={d.competition.name} back={`/g/${id}`} />
+      <MatchdayNav base={`/g/${id}/panoramica`} md={md} list={d.matchdays} label={d.roundLabel(md)} />
 
       <div className="-mx-[18px] overflow-x-auto px-[18px]">
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm tabular-nums">
@@ -30,7 +30,7 @@ export default async function Panoramica({ params, searchParams }: { params: Pro
                   <div className="text-[15px] text-ink">{m.home_score != null ? `${m.home_score}–${m.away_score}` : '–'}</div>
                 </th>
               ))}
-              <th className="border-b border-ink px-2 py-2 text-center">G{md}</th>
+              <th className="border-b border-ink px-2 py-2 text-center">Turno</th>
               <th className="border-b border-ink px-2 py-2 text-center">Tot</th>
             </tr>
           </thead>

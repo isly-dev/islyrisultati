@@ -51,7 +51,7 @@ function Generale({ d }: { d: D }) {
           <tr className="font-cond text-xs uppercase tracking-wide text-muted">
             <th className="border-b border-ink py-2 text-left">#</th>
             <th className="border-b border-ink py-2 text-left">Giocatore</th>
-            <th className="border-b border-ink py-2 text-right">G{d.current}</th>
+            <th className="border-b border-ink py-2 text-right">Turno</th>
             <th className="border-b border-ink py-2 text-right">Punti</th>
           </tr>
         </thead>
@@ -88,7 +88,7 @@ function H2H({ d }: { d: D }) {
   const status = mdFixtures[0]?.status;
   return (
     <>
-      <Section right={status === 'live' ? 'In corso' : status === 'done' ? 'Finita' : 'Da giocare'}>Giornata {d.current}</Section>
+      <Section right={status === 'live' ? 'In corso' : status === 'done' ? 'Finita' : 'Da giocare'}>{d.roundLabel(d.current)}</Section>
       {mdFixtures.map((f) => (
         <Duel key={f.home} a={nameOf(d, f.home)} b={nameOf(d, f.away)} aPts={f.homePts} bPts={f.awayPts}
           show={f.status !== 'future'} me={f.home === d.me.userId || f.away === d.me.userId} />
@@ -135,7 +135,7 @@ function Coppa({ d }: { d: D }) {
       )}
       {d.cup.rounds.map((r) => (
         <div key={r.matchday}>
-          <Section right={`Giornata ${r.matchday}`}>{r.name}</Section>
+          <Section right={d.roundLabel(r.matchday)}>{r.name}</Section>
           {r.ties.map((t, i) => (
             <Duel key={i} a={nameOf(d, t.a)} b={nameOf(d, t.b)} aPts={t.aPts} bPts={t.bPts}
               show={!!t.a && !!t.b && t.status !== 'future'} me={t.a === d.me.userId || t.b === d.me.userId}

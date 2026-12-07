@@ -43,12 +43,12 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
     <main>
       <div className="flex items-end justify-between border-b border-ink pb-2.5 pt-[18px]">
         <Link href="/" className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Risultati</span></Link>
-        <span className="text-right text-[13px] leading-tight text-muted">{group.name}<br />Serie A {group.season}/{String(group.season + 1).slice(2)}</span>
+        <span className="text-right text-[13px] leading-tight text-muted">{group.name}<br />{d.seasonText}</span>
       </div>
 
       <div className="border-b border-line pb-4 pt-[18px]">
         <p className="font-cond text-sm font-semibold uppercase tracking-wider text-accent">{fmtRange(mdMatches.map((m) => m.kickoff))}</p>
-        <h1 className="display my-1.5 text-[clamp(44px,13vw,60px)]">Giornata {current}</h1>
+        <h1 className="display my-1.5 text-[clamp(40px,12vw,60px)]">{d.roundLabel(current)}</h1>
         {live.length > 0 ? (
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <i className="h-2 w-2 animate-pulse rounded-full bg-accent" />
@@ -72,13 +72,13 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
       <Entry href={`${base}/classifica`} title="Classifica generale" sub={gapText} big={`${myStanding.rank}°`} />
       {oppId && h2hNow && (
         <Entry href={`${base}/classifica?tab=h2h`} title={`Scontro diretto con ${memberById.get(oppId)?.username}`}
-          sub={`Giornata ${current}${h2hNow.status === 'live' ? ', in corso' : h2hNow.status === 'done' ? ', finita' : ''}`}
+          sub={`${d.roundLabel(current)}${h2hNow.status === 'live' ? ', in corso' : h2hNow.status === 'done' ? ', finita' : ''}`}
           big={h2hNow.status === 'future' ? 'vs' : `${myH}–${opH}`} />
       )}
       {cupRound && (
         <Entry href={`${base}/classifica?tab=coppa`} title="Coppa del gruppo"
-          sub={`${cupRound.name}${cupOpp ? ` contro ${memberById.get(cupOpp)?.username}` : ''}`}
-          big={cupTie && cupTie.status !== 'future' ? `${cupTie.a === me.userId ? cupTie.aPts : cupTie.bPts}–${cupTie.a === me.userId ? cupTie.bPts : cupTie.aPts}` : `G${cupRound.matchday}`} />
+          sub={`${cupRound.name}${cupOpp ? ` contro ${memberById.get(cupOpp)?.username}` : ''} · ${d.roundLabel(cupRound.matchday).toLowerCase()}`}
+          big={cupTie && cupTie.status !== 'future' ? `${cupTie.a === me.userId ? cupTie.aPts : cupTie.bPts}–${cupTie.a === me.userId ? cupTie.bPts : cupTie.aPts}` : 'vs'} />
       )}
       {openBonus.length > 0 && (
         <Entry href={`${base}/bonus`} title="Domanda bonus" sub={openBonus[0].question} big={`+${openBonus[0].points}`} red />
@@ -88,7 +88,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
 
       {mdMatches.some((m) => isLocked(m)) && (
         <>
-          <Section right={`+${mdPts}`}>I tuoi punti · giornata {current}</Section>
+          <Section right={`+${mdPts}`}>I tuoi punti · {d.roundLabel(current).toLowerCase()}</Section>
           {mdMatches.filter((m) => isLocked(m)).map((m) => {
             const s = engine.scored.get(key(me.userId, m.id));
             return (

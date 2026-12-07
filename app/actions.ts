@@ -32,10 +32,13 @@ const msg = (e: { message?: string } | null) => e?.message?.replace(/^.*?: /, ''
 export async function createGroup(formData: FormData) {
   const { supabase, user } = await authed();
   const name = String(formData.get('name') ?? '').trim();
+  const code = String(formData.get('competition') ?? 'SA');
   if (name.length < 2) return;
+  const { data: comp } = await supabase.from('competitions').select('code, current_season').eq('code', code).eq('enabled', true).maybeSingle();
+  if (!comp) throw new Error('Competizione non disponibile');
   const { data, error } = await supabase
     .from('groups')
-    .insert({ name, owner_id: user.id, season: Number(process.env.DEFAULT_SEASON ?? 2026) })
+    .insert({ name, owner_id: user.id, competition: comp.code, season: comp.current_season })
     .select('id')
     .single();
   if (error) throw new Error(msg(error));

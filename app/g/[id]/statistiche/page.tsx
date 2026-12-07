@@ -24,7 +24,7 @@ export default async function Statistiche({ params }: { params: Promise<{ id: st
   const r = 54, c = 2 * Math.PI * r;
   return (
     <main>
-      <Header title="Le tue statistiche" subtitle={`Serie A ${d.group.season}/${String(d.group.season + 1).slice(2)}`} back={`/g/${id}`} />
+      <Header title="Le tue statistiche" subtitle={d.seasonText} back={`/g/${id}`} />
 
       <div className="card mb-3 flex items-center gap-4">
         <div className="relative h-32 w-32 shrink-0">

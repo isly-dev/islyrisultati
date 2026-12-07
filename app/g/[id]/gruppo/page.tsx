@@ -14,7 +14,7 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
 
   return (
     <main>
-      <Header title="Il nostro gruppo" subtitle={`${d.members.length} partecipanti · Serie A`} back={`/g/${id}`} />
+      <Header title="Il nostro gruppo" subtitle={`${d.members.length} giocatori · ${d.competition.name}`} back={`/g/${id}`} />
 
       <h2 className="display mb-3 mt-4 text-[44px]">{d.group.name}</h2>
 
@@ -69,12 +69,12 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
             <p className="label">Scontri diretti</p>
             {d.h2h ? (
               <form action={resetCompetition.bind(null, id, 'h2h')} className="flex items-center justify-between text-sm">
-                <span>Attivi dalla giornata {d.group.h2h_start_matchday}</span>
+                <span>Attivi da: {d.roundLabel(d.group.h2h_start_matchday!)}</span>
                 <button className="text-danger">Annulla</button>
               </form>
             ) : (
               <form action={startH2H.bind(null, id)} className="flex gap-2">
-                <MdSelect list={upcoming} />
+                <MdSelect list={upcoming} label={d.roundLabel} />
                 <button className="btn-ghost whitespace-nowrap" disabled={d.members.length < 2}>Avvia</button>
               </form>
             )}
@@ -85,12 +85,12 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
             <p className="label">Coppa del gruppo</p>
             {d.cup ? (
               <form action={resetCompetition.bind(null, id, 'cup')} className="flex items-center justify-between text-sm">
-                <span>Iniziata alla giornata {d.group.cup_start_matchday}</span>
+                <span>Iniziata da: {d.roundLabel(d.group.cup_start_matchday!)}</span>
                 <button className="text-danger">Annulla</button>
               </form>
             ) : cupSizes.length ? (
               <form action={startCup.bind(null, id)} className="flex gap-2">
-                <MdSelect list={upcoming} />
+                <MdSelect list={upcoming} label={d.roundLabel} />
                 <select name="size" className="input" defaultValue={cupSizes[cupSizes.length - 1]}>
                   {cupSizes.map((n) => <option key={n} value={n}>{n} giocatori</option>)}
                 </select>
@@ -121,10 +121,10 @@ function Num({ name, label, v }: { name: string; label: string; v: number }) {
   );
 }
 
-function MdSelect({ list }: { list: number[] }) {
+function MdSelect({ list, label }: { list: number[]; label: (md: number) => string }) {
   return (
     <select name="start" className="input" required>
-      {list.map((md) => <option key={md} value={md}>Dalla giornata {md}</option>)}
+      {list.map((md) => <option key={md} value={md}>Da: {label(md)}</option>)}
     </select>
   );
 }

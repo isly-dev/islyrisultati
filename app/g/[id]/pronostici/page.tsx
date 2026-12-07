@@ -34,8 +34,8 @@ export default async function Pronostici({ params, searchParams }: { params: Pro
 
   return (
     <main>
-      <Header title="Pronostici" subtitle={`Serie A · Giornata ${md}`} back={`/g/${id}`} />
-      <MatchdayNav base={`/g/${id}/pronostici`} md={md} list={d.matchdays} />
+      <Header title="Pronostici" subtitle={d.competition.name} back={`/g/${id}`} />
+      <MatchdayNav base={`/g/${id}/pronostici`} md={md} list={d.matchdays} label={d.roundLabel(md)} />
       <PredictionForm key={md} groupId={id} matches={list} jokerEnabled={rules.joker} />
       <p className="mt-4 text-center text-xs text-muted">
         Esatto {rules.exact} · Differenza {rules.diff} · Esito {rules.tendency}

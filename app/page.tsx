@@ -3,16 +3,23 @@ import { createClient } from '@/lib/supabase/server';
 import { getUser } from '@/lib/group';
 import { createGroup, joinGroup, updateUsername } from './actions';
 import { Section } from '@/components/ui';
+import { seasonLabel } from '@/lib/competitions';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ errore?: string }> }) {
   const { errore } = await searchParams;
   const user = await getUser();
   const supabase = await createClient();
-  const [{ data: profile }, { data: rows }] = await Promise.all([
+  const [{ data: profile }, { data: rows }, { data: comps }] = await Promise.all([
     supabase.from('profiles').select('username').eq('id', user.id).single(),
-    supabase.from('group_members').select('role, groups(id, name, season)').eq('user_id', user.id).order('joined_at'),
+    supabase.from('group_members').select('role, groups(id, name, season, competitions(name, kind))').eq('user_id', user.id).order('joined_at'),
+    supabase.from('competitions_open').select('code, name, kind, current_season, has_upcoming').order('sort'),
   ]);
-  const groups = (rows ?? []).map((r: any) => ({ ...r.groups, role: r.role })) as { id: string; name: string; season: number; role: string }[];
+  const groups = (rows ?? []).map((r: any) => ({
+    id: r.groups.id, name: r.groups.name, role: r.role,
+    comp: r.groups.competitions ? `${r.groups.competitions.name} ${seasonLabel(r.groups.competitions.kind, r.groups.season)}` : '',
+  })) as { id: string; name: string; role: string; comp: string }[];
+  const competitions = (comps ?? []) as { code: string; name: string; kind: string; current_season: number; has_upcoming: boolean }[];
+  const firstOpen = competitions.find((c) => c.has_upcoming)?.code;
 
   return (
     <main>
@@ -30,7 +37,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <Link key={g.id} href={`/g/${g.id}`} className="lift my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
           <span>
             <b className="block font-semibold">{g.name}</b>
-            <small className="text-sm text-muted">Serie A {g.season}/{String(g.season + 1).slice(2)}{g.role === 'admin' ? ' · admin' : ''}</small>
+            <small className="text-sm text-muted">{g.comp}{g.role === 'admin' ? ' · admin' : ''}</small>
           </span>
           <span className="font-cond text-2xl">›</span>
         </Link>
@@ -41,6 +48,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <form action={createGroup} className="space-y-3 py-2">
         <label className="sr-only" htmlFor="name">Nome del gioco</label>
         <input id="name" name="name" className="input" placeholder="Es. Lega del bar" required minLength={2} maxLength={60} />
+        <label className="label" htmlFor="competition">Competizione</label>
+        <select id="competition" name="competition" className="input" defaultValue={firstOpen} required>
+          {competitions.map((c) => (
+            <option key={c.code} value={c.code} disabled={!c.has_upcoming}>
+              {c.name} {seasonLabel(c.kind, c.current_season)}{c.has_upcoming ? '' : ' · calendario non disponibile'}
+            </option>
+          ))}
+        </select>
         <button className="btn-primary w-full">Crea gratis</button>
       </form>
 

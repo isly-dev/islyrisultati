@@ -2,13 +2,14 @@ import 'server-only';
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { COMPETITIONS, seasonLabel } from '@/lib/competitions';
 import {
   computeGroup, cup, currentMatchday, headToHead, matchdayList, matchdayStatus, standingsUpTo,
   type BonusAnswerLite, type MatchLite, type PredLite, type Rules,
 } from '@/lib/engine';
 
 export type Team = { name: string; short_name: string | null; tla: string | null };
-export type Match = MatchLite & { home: Team | null; away: Team | null };
+export type Match = MatchLite & { home: Team | null; away: Team | null; round_name: string | null };
 export type Member = { userId: string; role: string; username: string; avatarUrl: string | null };
 export type BonusQuestion = {
   id: string; question: string; points: number; deadline: string; correct_answer: string | null;
@@ -45,7 +46,7 @@ export const getGroupData = cache(async (groupId: string) => {
   const supabase = await createClient();
   const user = await getUser();
 
-  const { data: group } = await supabase.from('groups').select('*').eq('id', groupId).maybeSingle();
+  const { data: group } = await supabase.from('groups').select('*, competitions(name, kind)').eq('id', groupId).maybeSingle();
   if (!group) notFound();
 
   const [membersRes, matchesRes, predictions, bqRes] = await Promise.all([
@@ -57,7 +58,7 @@ export const getGroupData = cache(async (groupId: string) => {
     supabase
       .from('matches')
       .select(
-        'id, matchday, kickoff, status, home_score, away_score, ' +
+        'id, matchday, round_name, kickoff, status, home_score, away_score, ' +
           'home:teams!matches_home_team_id_fkey(name, short_name, tla), ' +
           'away:teams!matches_away_team_id_fkey(name, short_name, tla)',
       )
@@ -120,7 +121,22 @@ export const getGroupData = cache(async (groupId: string) => {
     ? cup(cupPlayers, group.cup_start_matchday, ptsOf, statusOf)
     : null;
 
+  // etichette dei turni: "Giornata 15" oppure "Ottavi · andata"
+  const roundNames = new Map<number, string>();
+  for (const m of matches) if (m.round_name && !roundNames.has(m.matchday)) roundNames.set(m.matchday, m.round_name);
+  const roundLabel = (md: number) => roundNames.get(md) ?? `Giornata ${md}`;
+  const compInfo = (group as any).competitions as { name: string; kind: string } | null;
+  const competition = {
+    code: group.competition as string,
+    name: compInfo?.name ?? COMPETITIONS.find((c) => c.code === group.competition)?.name ?? group.competition,
+    kind: compInfo?.kind ?? 'league',
+  };
+  const season = seasonLabel(competition.kind, group.season);
+
   return {
+    competition,
+    seasonText: `${competition.name} ${season}`,
+    roundLabel,
     group: group as {
       id: string; name: string; season: number; competition: string; invite_code: string;
       owner_id: string; rules: Partial<Rules>; h2h_start_matchday: number | null; cup_start_matchday: number | null;

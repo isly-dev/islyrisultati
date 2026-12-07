@@ -1,54 +1,107 @@
 import { createAdminClient } from '@/lib/supabase/server';
+import { assignRounds } from '@/lib/competitions';
 
-type FdTeam = { id: number; name: string; shortName?: string; tla?: string };
+type FdTeam = { id: number | null; name: string | null; shortName?: string; tla?: string };
 type FdMatch = {
   id: number;
   utcDate: string;
   status: string;
-  matchday: number;
+  matchday: number | null;
+  stage: string | null;
+  season?: { startDate?: string };
   homeTeam: FdTeam;
   awayTeam: FdTeam;
   score: { fullTime: { home: number | null; away: number | null } };
 };
 
-/** Scarica calendario e risultati da football-data.org e li salva su Supabase. */
-export async function syncCompetition(competition = 'SA', season = Number(process.env.DEFAULT_SEASON ?? 2026)) {
-  const res = await fetch(
-    `https://api.football-data.org/v4/competitions/${competition}/matches?season=${season}`,
-    { headers: { 'X-Auth-Token': process.env.FOOTBALL_DATA_TOKEN! }, cache: 'no-store' },
-  );
-  if (!res.ok) throw new Error(`football-data.org ${res.status}: ${await res.text()}`);
-  const { matches } = (await res.json()) as { matches: FdMatch[] };
+const API = 'https://api.football-data.org/v4';
+/** Il piano gratuito concede 10 chiamate al minuto: ne usiamo al massimo 8 per giro. */
+export const MAX_PER_RUN = 8;
+
+/** Scarica calendario e risultati della stagione corrente di una competizione. Una sola chiamata API. */
+export async function syncCompetition(code: string) {
+  const res = await fetch(`${API}/competitions/${code}/matches`, {
+    headers: { 'X-Auth-Token': process.env.FOOTBALL_DATA_TOKEN! },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`football-data.org ${code} ${res.status}: ${await res.text()}`);
+  const json = (await res.json()) as { filters?: { season?: string | number }; matches: FdMatch[] };
+  const matches = json.matches ?? [];
+
+  const season = Number(json.filters?.season)
+    || Number(matches[0]?.season?.startDate?.slice(0, 4))
+    || new Date().getFullYear();
+
+  const db = createAdminClient();
 
   const teams = new Map<number, FdTeam>();
   for (const m of matches) {
-    if (m.homeTeam?.id) teams.set(m.homeTeam.id, m.homeTeam);
-    if (m.awayTeam?.id) teams.set(m.awayTeam.id, m.awayTeam);
+    for (const t of [m.homeTeam, m.awayTeam]) if (t?.id && t.name) teams.set(t.id, t);
+  }
+  if (teams.size) {
+    const t = await db.from('teams').upsert(
+      [...teams.values()].map((x) => ({ id: x.id, name: x.name, short_name: x.shortName ?? x.name, tla: x.tla ?? null })),
+    );
+    if (t.error) throw t.error;
   }
 
+  const rounds = assignRounds(matches.map((m) => ({ id: m.id, utcDate: m.utcDate, matchday: m.matchday, stage: m.stage })));
+  const rows = matches.map((m) => ({
+    id: m.id,
+    competition: code,
+    season,
+    matchday: rounds.get(m.id)!.round,
+    round_name: rounds.get(m.id)!.name,
+    stage: m.stage,
+    kickoff: m.utcDate,
+    status: m.status,
+    // nelle fasi a eliminazione le squadre possono essere ancora "da definire"
+    home_team_id: m.homeTeam?.id && m.homeTeam.name ? m.homeTeam.id : null,
+    away_team_id: m.awayTeam?.id && m.awayTeam.name ? m.awayTeam.id : null,
+    home_score: m.score?.fullTime?.home ?? null,
+    away_score: m.score?.fullTime?.away ?? null,
+    updated_at: new Date().toISOString(),
+  }));
+  if (rows.length) {
+    const r = await db.from('matches').upsert(rows);
+    if (r.error) throw r.error;
+  }
+
+  await db.from('competitions')
+    .update({ current_season: season, last_synced_at: new Date().toISOString() })
+    .eq('code', code);
+
+  return { code, season, teams: teams.size, matches: rows.length };
+}
+
+/** Sceglie quali competizioni aggiornare in questo giro: prima quelle in diretta, poi quelle usate dai gruppi, poi le più vecchie. */
+export async function syncDue(max = MAX_PER_RUN) {
   const db = createAdminClient();
-  const t = await db.from('teams').upsert(
-    [...teams.values()].map((x) => ({ id: x.id, name: x.name, short_name: x.shortName ?? x.name, tla: x.tla ?? null })),
-  );
-  if (t.error) throw t.error;
+  const now = Date.now();
+  const [{ data: comps }, { data: liveRows }, { data: groupRows }] = await Promise.all([
+    db.from('competitions').select('code, last_synced_at').eq('enabled', true),
+    db.from('matches').select('competition')
+      .gte('kickoff', new Date(now - 3 * 3600_000).toISOString())
+      .lte('kickoff', new Date(now + 15 * 60_000).toISOString())
+      .neq('status', 'FINISHED'),
+    db.from('groups').select('competition'),
+  ]);
 
-  const rows = matches
-    .filter((m) => m.matchday != null)
-    .map((m) => ({
-      id: m.id,
-      competition,
-      season,
-      matchday: m.matchday,
-      kickoff: m.utcDate,
-      status: m.status,
-      home_team_id: m.homeTeam?.id ?? null,
-      away_team_id: m.awayTeam?.id ?? null,
-      home_score: m.score?.fullTime?.home ?? null,
-      away_score: m.score?.fullTime?.away ?? null,
-      updated_at: new Date().toISOString(),
-    }));
-  const r = await db.from('matches').upsert(rows);
-  if (r.error) throw r.error;
+  const live = new Set((liveRows ?? []).map((r) => r.competition as string));
+  const used = new Set((groupRows ?? []).map((r) => r.competition as string));
+  const age = (c: { last_synced_at: string | null }) => (c.last_synced_at ? +new Date(c.last_synced_at) : 0);
 
-  return { teams: teams.size, matches: rows.length };
+  const queue = (comps ?? [])
+    .sort((a, b) =>
+      Number(live.has(b.code)) - Number(live.has(a.code)) ||
+      Number(used.has(b.code)) - Number(used.has(a.code)) ||
+      age(a) - age(b))
+    .slice(0, max);
+
+  const results: unknown[] = [];
+  for (const c of queue) {
+    try { results.push(await syncCompetition(c.code)); }
+    catch (e) { results.push({ code: c.code, error: String(e) }); }
+  }
+  return results;
 }
