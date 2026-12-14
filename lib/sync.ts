@@ -16,7 +16,8 @@ type FdMatch = {
   score: { fullTime: { home: number | null; away: number | null } };
 };
 
-const API = 'https://api.football-data.org/v4';
+// FOOTBALL_DATA_URL serve solo ai test end-to-end, che usano un server finto
+const API = process.env.FOOTBALL_DATA_URL ?? 'https://api.football-data.org/v4';
 /** Il piano gratuito concede 10 chiamate al minuto: ne usiamo al massimo 8 per giro. */
 export const MAX_PER_RUN = 8;
 

@@ -24,3 +24,6 @@ export function fmtRange(isos: string[]) {
 
 export const teamLabel = (t: { short_name: string | null; name: string } | null) =>
   t ? (t.short_name ?? t.name).replace(/^(AC|FC|SS|SSC|US|ACF|AS)\s+/i, '').replace(/\s+(FC|Calcio|BC)$/i, '') : 'Da definire';
+
+/** Destinazione dopo il login: solo percorsi interni, mai altri siti (nemmeno "//sito" o "/\\sito"). */
+export const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : '/');

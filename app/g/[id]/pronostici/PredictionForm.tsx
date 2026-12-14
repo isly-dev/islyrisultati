@@ -69,6 +69,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
   function backspace() {
     if (!pad) return;
     setVal(pad.id, { [pad.side]: null });
+    if (joker === pad.id) setJoker(null);
     if (pad.side === 'a') setPad({ id: pad.id, side: 'h' });
   }
 
@@ -162,7 +163,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
         );
       })}
 
-      <div className="sticky bottom-[78px] mt-4 pb-1.5">
+      <div className={`mt-4 pb-1.5 ${dirty || pending ? 'sticky bottom-[calc(78px+env(safe-area-inset-bottom))]' : ''}`}>
         <button onClick={save} disabled={pending || !dirty} className="btn-primary w-full">
           {pending ? 'Salvataggio…' : dirty ? 'Salva pronostici' : 'Tutto salvato'}
         </button>

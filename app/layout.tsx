@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'Isly Risultati',
   description: 'Giochi di pronostici di calcio con gli amici',
   manifest: '/manifest.webmanifest',
+  icons: { icon: '/icon.svg' },
   appleWebApp: { capable: true, title: 'Isly Risultati', statusBarStyle: 'default' },
 };
 

@@ -3,16 +3,20 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { safeNext } from '@/lib/format';
 
 function LoginForm() {
   const supabase = createClient();
   const router = useRouter();
-  const next = useSearchParams().get('next') || '/';
+  const params = useSearchParams();
+  const next = safeNext(params.get('next'));
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    params.get('errore') === 'link' ? 'Il link non è valido o è stato aperto in un altro browser: usa il codice che trovi nella stessa email.' : null,
+  );
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -22,7 +26,8 @@ function LoginForm() {
       options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     });
     setBusy(false);
-    if (error) setError(error.message); else setSent(true);
+    if (error) setError(error.status === 429 ? 'Troppe richieste: aspetta un minuto e riprova' : 'Non siamo riusciti a mandare l\'email. Riprova tra poco.');
+    else setSent(true);
   }
 
   async function verify(e: React.FormEvent) {

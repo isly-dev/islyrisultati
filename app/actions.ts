@@ -116,7 +116,20 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
     const m = byId.get(e.matchId);
     return m && !isLocked(m) && e.home != null && e.away != null && e.home >= 0 && e.away >= 0 && e.home <= 20 && e.away <= 20;
   });
-  if (!open.length) return { ok: true, saved: 0 };
+  // caselle svuotate = pronostico tolto
+  const cleared = entries.filter((e) => {
+    const m = byId.get(e.matchId);
+    return m && !isLocked(m) && (e.home == null || e.away == null);
+  }).map((e) => e.matchId);
+  if (cleared.length) {
+    const { error } = await supabase.from('predictions').delete()
+      .eq('group_id', groupId).eq('user_id', user.id).in('match_id', cleared);
+    if (error) return { ok: false, error: msg(error) };
+  }
+  if (!open.length) {
+    revalidatePath(`/g/${groupId}`, 'layout');
+    return { ok: true, saved: 0 };
+  }
 
   const jokerOk = jokerMatchId != null && open.some((e) => e.matchId === jokerMatchId);
   if (jokerOk) {
