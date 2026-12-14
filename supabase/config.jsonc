@@ -31,8 +31,20 @@
       "auth": {
         "site_url": "https://islyrisultati.vercel.app",
         "additional_redirect_urls": ["https://islyrisultati.vercel.app/**"],
-        "rate_limit": { "sign_in_sign_ups": 30, "token_verifications": 30 },
-        "email": { "max_frequency": "1m0s" }
+        "rate_limit": { "sign_in_sign_ups": 30, "token_verifications": 30, "email_sent": 60 },
+        "email": {
+          "max_frequency": "1m0s",
+          // valori in .env.local, da esportare prima del push: mai nel repo
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.gmail.com",
+            "port": 587,
+            "user": "env(GMAIL_INDIRIZZO)",
+            "pass": "env(GMAIL_PASSWORD_APP)",
+            "admin_email": "env(GMAIL_INDIRIZZO)",
+            "sender_name": "Isly Risultati"
+          }
+        }
       }
     }
   }
