@@ -63,7 +63,7 @@ Per attivarli:
 
 ## Installazione
 
-1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i cinque file di `supabase/migrations` (da 0001 a 0005).
+1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i sei file di `supabase/migrations` (da 0001 a 0006).
 2. **Auth**: in Authentication → URL Configuration imposta Site URL e il redirect `https://TUO-DOMINIO/auth/callback`. Per far entrare con il codice di 6 cifre incolla `supabase/templates/accesso.html` in **entrambi** i template email "Confirm signup" (primo accesso) e "Magic Link" (accessi successivi), e imposta a 6 la lunghezza del codice.
 3. **football-data.org**: registrati gratis e prendi la chiave. Il piano gratuito include la Serie A.
 4. **Variabili**: copia `.env.example` in `.env.local` e compilala.
@@ -107,7 +107,7 @@ npm run apk pubblica   # lo costruisce e lo mette in download su /scarica
 - Prima di ogni rilascio aumenta `versionCode` e `versionName` in `android/app/build.gradle`.
 - La firma sta in `~/.isly`, fuori dal repo. **Fanne una copia:** se la perdi, chi ha già l'app non potrà più aggiornarla.
 - Gli inviti si aprono nell'app grazie a `public/.well-known/assetlinks.json`, che contiene l'impronta della firma.
-- Le notifiche nell'app Android non ci sono ancora (serve Firebase).
+- Notifiche (Firebase): per costruire l'APK serve `android/app/google-services.json`, scaricato dalla console Firebase. Per inviarle serve la variabile `FIREBASE_SERVICE_ACCOUNT` su Vercel, con la chiave dell'account di servizio.
 
 ## Prossimi passi con Claude Code
 

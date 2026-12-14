@@ -3,16 +3,22 @@
 import { useEffect } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
 
-/** Nell'app nativa: un invito toccato fuori (es. WhatsApp) apre qui la sua pagina. */
+/** Nell'app nativa: un invito toccato fuori (es. WhatsApp) o una notifica aprono qui la loro pagina. */
 export function DeepLinks() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    const sub = App.addListener('appUrlOpen', ({ url }) => {
-      const u = new URL(url);
+    const open = (url: string) => {
+      const u = new URL(url, location.origin);
       if (u.origin === location.origin) location.assign(u.pathname + u.search);
-    });
-    return () => { sub.then((s) => s.remove()); };
+    };
+    const subs = [App.addListener('appUrlOpen', ({ url }) => open(url))];
+    // l'APK 1.0 non ha ancora le notifiche
+    if (Capacitor.isPluginAvailable('PushNotifications')) {
+      subs.push(PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => open(notification.data?.url ?? '/')));
+    }
+    return () => { subs.forEach((p) => p.then((s) => s.remove())); };
   }, []);
   return null;
 }

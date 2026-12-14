@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { removePushSubscription, savePushPrefs, savePushSubscription } from '@/app/actions';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { removePushSubscription, saveNativePush, savePushPrefs, savePushSubscription } from '@/app/actions';
 
 type Prefs = { reminders: boolean; results: boolean; round: boolean; bonus: boolean };
-type State = 'loading' | 'native' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
+type State = 'loading' | 'native-old' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
 
 const LABELS: [keyof Prefs, string][] = [
   ['reminders', 'Pronostici mancanti, 3 ore prima'],
@@ -20,6 +21,27 @@ function urlBase64ToUint8Array(base64: string) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
+const TOKEN_KEY = 'push-token';
+const native = () => Capacitor.isNativePlatform();
+
+/** Chiede a Firebase il token di questo telefono e lo salva sul server. */
+async function registerNative() {
+  if (Capacitor.getPlatform() === 'android') {
+    await PushNotifications.createChannel({ id: 'partite', name: 'Partite e pronostici', importance: 4 });
+  }
+  const token = await new Promise<string>((resolve, reject) => {
+    PushNotifications.addListener('registration', (t) => resolve(t.value));
+    PushNotifications.addListener('registrationError', (e) => reject(new Error(e.error)));
+    setTimeout(() => reject(new Error('timeout')), 20_000);
+    PushNotifications.register().catch(reject);
+  });
+  const res = await saveNativePush(token, Capacitor.getPlatform());
+  if (!res.ok) throw new Error(res.error);
+  const old = localStorage.getItem(TOKEN_KEY);
+  if (old && old !== token) await removePushSubscription(old);
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
 export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
   const [state, setState] = useState<State>('loading');
   const [prefs, setPrefs] = useState<Prefs>(initialPrefs);
@@ -28,7 +50,15 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
 
   useEffect(() => {
     (async () => {
-      if (Capacitor.isNativePlatform()) return setState('native');
+      if (native()) {
+        if (!Capacitor.isPluginAvailable('PushNotifications')) return setState('native-old');
+        const { receive } = await PushNotifications.checkPermissions();
+        if (receive === 'denied') return setState('denied');
+        if (receive !== 'granted' || !localStorage.getItem(TOKEN_KEY)) return setState('off');
+        setState('on');
+        registerNative().catch(() => {}); // il token può cambiare: lo rinfresco a ogni apertura
+        return;
+      }
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
       const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
@@ -45,6 +75,14 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
   function enable() {
     start(async () => {
       try {
+        if (native()) {
+          const { receive } = await PushNotifications.requestPermissions();
+          if (receive !== 'granted') { setState(receive === 'denied' ? 'denied' : 'off'); return; }
+          await registerNative();
+          setState('on');
+          setMsg('Notifiche attive su questo telefono');
+          return;
+        }
         const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
         if (!key) { setMsg('Notifiche non ancora configurate sul server.'); return; }
         const permission = await Notification.requestPermission();
@@ -64,11 +102,17 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
 
   function disable() {
     start(async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = await reg?.pushManager.getSubscription();
-      if (sub) {
-        await removePushSubscription(sub.endpoint);
-        await sub.unsubscribe();
+      if (native()) {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) await removePushSubscription(token);
+        localStorage.removeItem(TOKEN_KEY);
+      } else {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        if (sub) {
+          await removePushSubscription(sub.endpoint);
+          await sub.unsubscribe();
+        }
       }
       setState('off');
       setMsg('Notifiche disattivate su questo dispositivo');
@@ -84,7 +128,7 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
   return (
     <div className="py-2">
       {state === 'loading' && <p className="text-sm text-muted">Controllo il dispositivo…</p>}
-      {state === 'native' && <p className="text-sm text-muted">In questa versione dell&apos;app le notifiche non ci sono ancora. Per riceverle, apri il sito con Chrome e attivale da lì.</p>}
+      {state === 'native-old' && <p className="text-sm">Per ricevere le notifiche serve la nuova versione dell&apos;app: <a href="/scarica" className="text-accent underline">scaricala qui</a> e installala sopra questa.</p>}
       {state === 'unsupported' && <p className="text-sm text-muted">Questo browser non supporta le notifiche. Prova da Chrome o dall&apos;app aggiunta alla schermata Home.</p>}
       {state === 'ios-install' && (
         <p className="text-sm">

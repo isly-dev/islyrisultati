@@ -75,7 +75,16 @@ export async function savePushSubscription(sub: { endpoint?: string; keys?: { p2
   if (!endpoint.startsWith('https://') || !p256dh || !auth || endpoint.length > 1000) return { ok: false, error: 'Iscrizione non valida' };
   // stesso telefono passato a un altro account: l'iscrizione segue l'ultimo utente
   const { error } = await createAdminClient().from('push_subscriptions')
-    .upsert({ endpoint, user_id: user.id, p256dh, auth }, { onConflict: 'endpoint' });
+    .upsert({ endpoint, user_id: user.id, p256dh, auth, platform: 'web' }, { onConflict: 'endpoint' });
+  return error ? { ok: false, error: msg(error) } : { ok: true };
+}
+
+/** App nativa: al posto dell'iscrizione web c'è il token di Firebase. */
+export async function saveNativePush(token: string, platform: string) {
+  const { user } = await authed();
+  if (!/^[\w:-]{20,1000}$/.test(String(token)) || (platform !== 'android' && platform !== 'ios')) return { ok: false, error: 'Iscrizione non valida' };
+  const { error } = await createAdminClient().from('push_subscriptions')
+    .upsert({ endpoint: token, user_id: user.id, p256dh: null, auth: null, platform }, { onConflict: 'endpoint' });
   return error ? { ok: false, error: msg(error) } : { ok: true };
 }
 

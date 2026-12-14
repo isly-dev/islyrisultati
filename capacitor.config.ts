@@ -7,5 +7,6 @@ const config: CapacitorConfig = {
   webDir: 'native/www',
   backgroundColor: '#fbf8f1',
   server: { url: 'https://islyrisultati.vercel.app', errorPath: 'index.html' },
+  plugins: { PushNotifications: { presentationOptions: ['alert', 'sound'] } }, // avvisi anche con l'app aperta
 };
 export default config;
