@@ -94,6 +94,21 @@ npm run test:e2e       # giro completo con due giocatori, su schermo da telefono
 - **Attenzione:** `test:e2e` svuota il database locale prima di partire.
 - Per `npm run dev` metti in `.env.local` le chiavi stampate da `npx supabase start`.
 
+## App Android
+
+L'APK apre il sito online (`capacitor.config.ts`): le modifiche al sito arrivano senza reinstallarlo. Va ricostruito solo se cambia qualcosa in `android/`, `native/` o nei plugin Capacitor.
+
+```bash
+npm run apk            # costruisce l'APK firmato
+npm run apk pubblica   # lo costruisce e lo mette in download su /scarica
+```
+
+- Servono Java 21, Android SDK e `.env.produzione.local` (solo per pubblicare).
+- Prima di ogni rilascio aumenta `versionCode` e `versionName` in `android/app/build.gradle`.
+- La firma sta in `~/.isly`, fuori dal repo. **Fanne una copia:** se la perdi, chi ha già l'app non potrà più aggiornarla.
+- Gli inviti si aprono nell'app grazie a `public/.well-known/assetlinks.json`, che contiene l'impronta della firma.
+- Le notifiche nell'app Android non ci sono ancora (serve Firebase).
+
 ## Prossimi passi con Claude Code
 
 In `docs/PROMPT_CLAUDE_CODE.md` c'è il prompt per far girare l'app, metterla online e trasformarla in app scaricabile (APK Android e iPhone).

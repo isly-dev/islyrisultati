@@ -14,6 +14,9 @@
   --red: 200 35 27;
   --green: 43 138 62;
   --shadow: 60 45 20;
+  /* nell'app Android le misure delle barre di sistema arrivano da Capacitor */
+  --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -36,7 +39,7 @@
 body { background: rgb(var(--table)); color: rgb(var(--ink)); min-height: 100dvh; }
 
 @layer components {
-  .sheet { @apply mx-auto min-h-[100dvh] max-w-md bg-paper px-[18px] pb-28 shadow-sheet; }
+  .sheet { @apply mx-auto min-h-[100dvh] max-w-md bg-paper px-[18px] pb-28 pt-[var(--top)] shadow-sheet; }
   .card { @apply border border-line bg-paper p-4 shadow-lift; }
   .ticket { @apply relative border border-line bg-paper py-3 pl-5 pr-3.5 shadow-lift; }
   .ticket::before {

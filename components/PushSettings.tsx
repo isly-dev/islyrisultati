@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { removePushSubscription, savePushPrefs, savePushSubscription } from '@/app/actions';
 
 type Prefs = { reminders: boolean; results: boolean; round: boolean; bonus: boolean };
-type State = 'loading' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
+type State = 'loading' | 'native' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
 
 const LABELS: [keyof Prefs, string][] = [
   ['reminders', 'Pronostici mancanti, 3 ore prima'],
@@ -27,6 +28,7 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
 
   useEffect(() => {
     (async () => {
+      if (Capacitor.isNativePlatform()) return setState('native');
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
       const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
@@ -82,6 +84,7 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
   return (
     <div className="py-2">
       {state === 'loading' && <p className="text-sm text-muted">Controllo il dispositivo…</p>}
+      {state === 'native' && <p className="text-sm text-muted">In questa versione dell&apos;app le notifiche non ci sono ancora. Per riceverle, apri il sito con Chrome e attivale da lì.</p>}
       {state === 'unsupported' && <p className="text-sm text-muted">Questo browser non supporta le notifiche. Prova da Chrome o dall&apos;app aggiunta alla schermata Home.</p>}
       {state === 'ios-install' && (
         <p className="text-sm">

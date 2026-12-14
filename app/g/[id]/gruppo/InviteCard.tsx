@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Share } from '@capacitor/share';
 
 export function InviteCard({ code, groupName }: { code: string; groupName: string }) {
   const [copied, setCopied] = useState(false);
@@ -8,8 +9,10 @@ export function InviteCard({ code, groupName }: { code: string; groupName: strin
   async function share() {
     const url = `${location.origin}/join/${code}`;
     const text = `Entra nel mio gioco di pronostici "${groupName}" su Isly Risultati!`;
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Isly Risultati', text, url }); return; } catch { /* annullato */ }
+    // menu del telefono: nativo nell'app, navigator.share nel browser
+    if ((await Share.canShare()).value) {
+      try { await Share.share({ title: 'Isly Risultati', text, url }); } catch { /* annullato */ }
+      return;
     }
     await navigator.clipboard.writeText(`${text} ${url}`);
     setCopied(true);

@@ -22,6 +22,8 @@ type Val = { h: number | null; a: number | null };
 type Side = 'h' | 'a';
 const QUICK: [number, number][] = [[1, 0], [2, 0], [2, 1], [1, 1], [0, 0], [0, 1], [1, 2], [0, 2]];
 const LIVE = new Set(['IN_PLAY', 'PAUSED']);
+/** Colpetto al tocco. Su iPhone il browser non lo permette e non succede nulla. */
+const buzz = (ms: number) => navigator.vibrate?.(ms);
 
 export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: string; matches: FormMatch[]; jokerEnabled: boolean }) {
   const [vals, setVals] = useState<Record<number, Val>>(() =>
@@ -108,7 +110,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
                   {m.result && ` ${m.result[0]}–${m.result[1]}`}
                 </span>
               ) : jokerEnabled && (
-                <button type="button" disabled={jokerLocked || !isFilled(v)} onClick={() => setJoker(isJ ? null : m.id)}
+                <button type="button" disabled={jokerLocked || !isFilled(v)} onClick={() => { buzz(30); setJoker(isJ ? null : m.id); }}
                   className={`min-h-[30px] border-[1.5px] px-2 font-cond text-[13px] font-bold uppercase tracking-wide transition disabled:opacity-35 ${isJ
                     ? '-rotate-[4deg] border-accent bg-accent text-paper shadow-[2px_3px_0_rgb(var(--ink)/.5)]'
                     : 'border-line text-muted'}`}>
@@ -163,7 +165,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
         );
       })}
 
-      <div className={`mt-4 pb-1.5 ${dirty || pending ? 'sticky bottom-[calc(78px+env(safe-area-inset-bottom))]' : ''}`}>
+      <div className={`mt-4 pb-1.5 ${dirty || pending ? 'sticky bottom-[calc(78px+var(--bottom))]' : ''}`}>
         <button onClick={save} disabled={pending || !dirty} className="btn-primary w-full">
           {pending ? 'Salvataggio…' : dirty ? 'Salva pronostici' : 'Tutto salvato'}
         </button>
@@ -173,7 +175,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
       {pad && padMatch && (
         <>
           <button aria-label="Chiudi tastierino" className="fixed inset-0 z-40 bg-black/20" onClick={() => setPad(null)} />
-          <div role="dialog" aria-label="Tastierino" className="fixed inset-x-0 bottom-0 z-50 animate-[up_.18s_ease-out] border-t-2 border-ink bg-tint px-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-18px_40px_-10px_rgb(var(--shadow)/.5)]">
+          <div role="dialog" aria-label="Tastierino" className="fixed inset-x-0 bottom-0 z-50 animate-[up_.18s_ease-out] border-t-2 border-ink bg-tint px-3.5 pb-[calc(14px+var(--bottom))] pt-3 shadow-[0_-18px_40px_-10px_rgb(var(--shadow)/.5)]">
             <style>{'@keyframes up{from{transform:translateY(100%)}}'}</style>
             <div className="mx-auto max-w-md">
               <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 font-semibold">
@@ -200,7 +202,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
       )}
 
       {toast && (
-        <div className={`fixed inset-x-4 top-4 z-[60] mx-auto max-w-sm p-3 text-center font-semibold ${toast.ok ? 'bg-ink text-paper' : 'bg-accent text-paper'}`}>
+        <div className={`fixed inset-x-4 top-[calc(16px+var(--top))] z-[60] mx-auto max-w-sm p-3 text-center font-semibold ${toast.ok ? 'bg-ink text-paper' : 'bg-accent text-paper'}`}>
           {toast.text}
         </div>
       )}
@@ -210,7 +212,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
 
 function Key({ children, onClick, small }: { children: React.ReactNode; onClick: () => void; small?: boolean }) {
   return (
-    <button type="button" onClick={onClick}
+    <button type="button" onClick={() => { buzz(10); onClick(); }}
       className={`min-h-[54px] border border-line bg-paper font-cond font-bold shadow-key transition active:translate-y-1 active:shadow-none ${small ? 'text-base uppercase' : 'text-[28px]'}`}>
       {children}
     </button>
