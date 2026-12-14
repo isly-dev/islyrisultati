@@ -23,5 +23,17 @@
         "magic_link": { "subject": "Il tuo codice per Isly Risultati", "content_path": "./supabase/templates/accesso.html" }
       }
     }
+  },
+  // progetto online: npx supabase config push --remote=ifszomweqtgpyrxamead
+  "remotes": {
+    "production": {
+      "project_id": "ifszomweqtgpyrxamead",
+      "auth": {
+        "site_url": "https://islyrisultati.vercel.app",
+        "additional_redirect_urls": ["https://islyrisultati.vercel.app/**"],
+        "rate_limit": { "sign_in_sign_ups": 30, "token_verifications": 30 },
+        "email": { "max_frequency": "1m0s" }
+      }
+    }
   }
 }
