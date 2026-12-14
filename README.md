@@ -81,6 +81,10 @@ Per attivarli:
    - Il cron in `vercel.json` gira una volta al giorno (limite del piano Hobby).
    - Per aggiornare i risultati ogni 5 minuti usa `supabase/cron_live.sql`.
 
+## Prossimi passi con Claude Code
+
+In `docs/PROMPT_CLAUDE_CODE.md` c'è il prompt per far girare l'app, metterla online e trasformarla in app scaricabile (APK Android e iPhone).
+
 ## Struttura
 
 ```
