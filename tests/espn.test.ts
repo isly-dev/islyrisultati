@@ -68,8 +68,8 @@ test('punteggio dal vivo: abbinato per orario e squadre, anche con due partite a
       ev('b', '2026-12-19T14:00Z', ['3', 'Internazionale', 'INT'], ['4', 'Genoa', 'GEN'], st('STATUS_HALFTIME', 'in'), ['0', '1']),
     ],
   );
-  assert.deepEqual(m.get(11), { live_home: 2, live_away: 0, live_status: 'IN_PLAY', live_minute: "67'" });
-  assert.deepEqual(m.get(10), { live_home: 0, live_away: 1, live_status: 'PAUSED', live_minute: null });
+  assert.deepEqual(m.get(11), { live_home: 2, live_away: 0, live_status: 'IN_PLAY', live_minute: "67'", final: false });
+  assert.deepEqual(m.get(10), { live_home: 0, live_away: 1, live_status: 'PAUSED', live_minute: null, final: false });
 });
 
 test('punteggio dal vivo: niente abbinamento se le squadre non tornano o la partita non è iniziata', () => {
@@ -78,6 +78,17 @@ test('punteggio dal vivo: niente abbinamento se le squadre non tornano o la part
   assert.equal(pairLive(two, [ev('a', '2026-12-19T14:00Z', ['1', 'Sassuolo', 'SAS'], ['2', 'Parma', 'PAR'], st('STATUS_FIRST_HALF', 'in'))]).size, 0);
   assert.equal(pairLive([two[0]], [ev('a', '2026-12-19T14:00Z', ['1', 'Juventus', 'JUV'], ['2', 'Torino', 'TOR'])]).size, 0);
   assert.equal(pairLive([two[0]], [ev('a', '2026-12-19T16:00Z', ['1', 'Juventus', 'JUV'], ['2', 'Torino', 'TOR'], st('STATUS_FIRST_HALF', 'in'))]).size, 0);
+});
+
+test('risultato ufficiale da ESPN solo al 90° e con entrambe le squadre riconosciute', () => {
+  const k = '2026-12-19T14:00:00Z';
+  const juve = [ours(10, k, ['Juventus FC', 'JUV'], ['Torino FC', 'TOR'])];
+  const fin = (away: [string, string, string], name: string, state: 'in' | 'post' = 'post') =>
+    pairLive(juve, [ev('a', '2026-12-19T14:00Z', ['1', 'Juventus', 'JUV'], away, st(name, state), ['2', '1'])]).get(10)!.final;
+  assert.equal(fin(['2', 'Torino', 'TOR'], 'STATUS_FULL_TIME'), true);
+  assert.equal(fin(['2', 'Torino', 'TOR'], 'STATUS_SECOND_HALF', 'in'), false);
+  assert.equal(fin(['2', 'Torino', 'TOR'], 'STATUS_FINAL_PEN'), false);
+  assert.equal(fin(['9', 'Parma', 'PAR'], 'STATUS_FULL_TIME'), false);
 });
 
 test('il punteggio dal vivo vale finché non arriva quello ufficiale', () => {

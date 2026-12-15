@@ -179,7 +179,8 @@ export async function syncCompetition(code: string, live = false) {
 
 /**
  * Punteggio dal vivo ESPN sopra le partite football-data in corso (o appena finite ma non ancora confermate).
- * Scrive solo le colonne live_*: risultati ufficiali e notifiche restano a football-data.
+ * Al fischio finale il risultato diventa ufficiale e partono le notifiche, senza aspettare football-data
+ * (che può arrivare ore dopo, e se dà un risultato diverso lo corregge).
  */
 export async function syncLive(code: string) {
   const comp = competitionOf(code);
@@ -187,7 +188,7 @@ export async function syncLive(code: string) {
   const db = createAdminClient();
   const now = Date.now();
   const { data: ours, error } = await db.from('matches')
-    .select('id, kickoff, live_home, live_away, live_status, live_minute, home:teams!matches_home_team_id_fkey(name, short_name, tla), away:teams!matches_away_team_id_fkey(name, short_name, tla)')
+    .select('id, season, kickoff, live_home, live_away, live_status, live_minute, home:teams!matches_home_team_id_fkey(name, short_name, tla), away:teams!matches_away_team_id_fkey(name, short_name, tla)')
     .eq('competition', code).neq('status', 'FINISHED')
     .gte('kickoff', new Date(now - 3 * 3600_000).toISOString()).lte('kickoff', new Date(now + 15 * 60_000).toISOString());
   if (error) throw error;
@@ -195,12 +196,24 @@ export async function syncLive(code: string) {
   const events = (await Promise.all(liveDays(now).map((d) => espnGet(comp.espn, d)))).flat();
   const pairs = pairLive(ours as unknown as Ours[], events);
   let written = 0;
+  const finished: number[] = [];
   for (const m of ours) {
-    const l = pairs.get(m.id as number);
-    if (!l || (l.live_home === m.live_home && l.live_away === m.live_away && l.live_status === m.live_status && l.live_minute === m.live_minute)) continue;
-    const r = await db.from('matches').update(l).eq('id', m.id);
+    const p = pairs.get(m.id as number);
+    if (!p) continue;
+    const { final, ...l } = p;
+    if (!final && (l.live_home === m.live_home && l.live_away === m.live_away && l.live_status === m.live_status && l.live_minute === m.live_minute)) continue;
+    const r = await db.from('matches')
+      .update(final ? { ...l, status: 'FINISHED', home_score: l.live_home, away_score: l.live_away, updated_at: new Date().toISOString() } : l)
+      .eq('id', m.id).neq('status', 'FINISHED').select('id');
     if (r.error) throw r.error;
+    if (!r.data.length) continue; // nel frattempo è arrivato l'ufficiale
     written++;
+    if (final) finished.push(m.id as number);
+  }
+  try {
+    if (finished.length) await notifyAfterSync(code, ours[0].season as number, finished);
+  } catch (e) {
+    console.error('notifiche non inviate', e);
   }
   return { code, live: written };
 }

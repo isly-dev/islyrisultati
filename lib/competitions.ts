@@ -176,9 +176,9 @@ export const PRESETS: { label: string; codes: string[]; onlyTeamsOf: string }[] 
 type Result = { status: string; kickoff: string; home_score: number | null; away_score: number | null };
 /**
  * football-data risponde a volte da una copia vecchia di un giorno: una partita già finita
- * non torna "da giocare", si tiene il risultato salvato.
+ * non torna "da giocare" o "in corso" (il fischio finale può averlo già dato ESPN), si tiene il risultato salvato.
  */
 export function keepResult<M extends Result>(fresh: M, stored: Result | undefined): M {
-  if (stored?.status !== 'FINISHED' || !['SCHEDULED', 'TIMED'].includes(fresh.status)) return fresh;
+  if (stored?.status !== 'FINISHED' || !['SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED'].includes(fresh.status)) return fresh;
   return { ...fresh, status: stored.status, kickoff: stored.kickoff, home_score: stored.home_score, away_score: stored.away_score };
 }
