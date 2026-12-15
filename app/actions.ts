@@ -50,7 +50,7 @@ export async function createGroup(formData: FormData) {
   const name = String(formData.get('name') ?? '').trim();
   if (name.length < 2) return;
   const p = await pickedCompetitions(supabase, formData);
-  if ('error' in p) redirect(`/?errore=${encodeURIComponent(p.error!)}`);
+  if ('error' in p) redirect(`/nuovo?errore=${encodeURIComponent(p.error!)}`);
   const { data, error } = await supabase
     .from('groups')
     .insert({
@@ -59,7 +59,8 @@ export async function createGroup(formData: FormData) {
     })
     .select('id')
     .single();
-  if (error) redirect(`/?errore=${encodeURIComponent(msg(error))}`);
+  if (error) redirect(`/nuovo?errore=${encodeURIComponent(msg(error))}`);
+  revalidatePath('/'); // l'elenco delle leghe può essere già in memoria sul telefono
   redirect(`/g/${data.id}`);
 }
 
@@ -92,12 +93,14 @@ export async function joinGroup(formData: FormData) {
   const code = String(formData.get('code') ?? '').trim();
   const { data, error } = await supabase.rpc('join_group', { code });
   if (error) redirect(`/?errore=${encodeURIComponent(msg(error))}`);
+  revalidatePath('/');
   redirect(`/g/${data}`);
 }
 
 export async function leaveGroup(groupId: string) {
   const { supabase, user } = await authed();
   await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', user.id);
+  revalidatePath('/', 'layout');
   redirect('/');
 }
 
@@ -139,6 +142,7 @@ export async function savePushPrefs(prefs: Record<string, unknown>) {
   const { supabase, user } = await authed();
   const clean = Object.fromEntries((['reminders', 'results', 'round', 'bonus'] as const).map((k) => [k, prefs?.[k] !== false]));
   await supabase.from('profiles').update({ push_prefs: clean }).eq('id', user.id);
+  revalidatePath('/impostazioni');
 }
 
 /** Lo stile è una preferenza del dispositivo: basta un cookie, niente database. */
@@ -150,7 +154,7 @@ export async function setStyle(formData: FormData) {
 export async function updateReminders(formData: FormData) {
   const { supabase, user } = await authed();
   await supabase.from('profiles').update({ email_reminders: formData.get('on') === 'on' }).eq('id', user.id);
-  revalidatePath('/');
+  revalidatePath('/impostazioni');
 }
 
 export async function updateUsername(formData: FormData) {

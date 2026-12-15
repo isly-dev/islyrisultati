@@ -42,7 +42,11 @@ async function registerNative() {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
-export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
+/**
+ * compact: per la pagina iniziale. Mostra solo l'invito ad attivarle se sono spente,
+ * ma serve sempre lì: a ogni apertura dell'app rinnova il token del telefono.
+ */
+export function PushSettings({ initialPrefs = { reminders: true, results: true, round: true, bonus: true }, compact }: { initialPrefs?: Prefs; compact?: boolean }) {
   const [state, setState] = useState<State>('loading');
   const [prefs, setPrefs] = useState<Prefs>(initialPrefs);
   const [pending, start] = useTransition();
@@ -123,6 +127,15 @@ export function PushSettings({ initialPrefs }: { initialPrefs: Prefs }) {
     const next = { ...prefs, [k]: !prefs[k] };
     setPrefs(next);
     start(() => savePushPrefs(next));
+  }
+
+  if (compact) {
+    return state === 'off' ? (
+      <div>
+        <button onClick={enable} disabled={pending} className="min-h-[44px] w-full text-sm text-muted underline">Attiva notifiche su questo telefono</button>
+        {msg && <p role="status" className="text-sm text-accent">{msg}</p>}
+      </div>
+    ) : null;
   }
 
   return (
