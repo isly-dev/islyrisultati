@@ -73,4 +73,15 @@ test('turni stabili: i turni salvati non cambiano, le fasi nuove vanno in coda',
   assert.equal(r.get(5)!.round, 11);
 });
 
+test('coppa a gara secca sparsa su settimane: un turno solo; andata e ritorno solo se si incontrano due volte', () => {
+  const t = (date: string, stage: string, home: number, away: number): RawMatch => ({ ...m(date, stage), home, away });
+  const secca = assignRounds([t('2026-12-02', 'ROUND_OF_16', 1, 2), t('2026-12-03', 'ROUND_OF_16', 3, 4), t('2027-01-13', 'ROUND_OF_16', 5, 6), t('2027-01-27', 'ROUND_OF_16', 7, 8)]);
+  assert.deepEqual(new Set([...secca.values()].map((r) => r.name)), new Set(['Ottavi']));
+  const doppia = assignRounds([t('2027-02-03', 'SEMI_FINALS', 1, 2), t('2027-02-04', 'SEMI_FINALS', 3, 4), t('2027-04-21', 'SEMI_FINALS', 2, 1), t('2027-04-22', 'SEMI_FINALS', 4, 3)]);
+  assert.deepEqual([...doppia.values()].map((r) => r.name), ['Semifinali · andata', 'Semifinali · andata', 'Semifinali · ritorno', 'Semifinali · ritorno']);
+  // squadre ancora da definire: si va per date come prima
+  const tbd = assignRounds([m('2027-02-03', 'SEMI_FINALS'), m('2027-04-21', 'SEMI_FINALS')]);
+  assert.deepEqual([...tbd.values()].map((r) => r.name), ['Semifinali · andata', 'Semifinali · ritorno']);
+});
+
 console.log(`\n${passed} test superati`);

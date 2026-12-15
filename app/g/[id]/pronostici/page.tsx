@@ -22,6 +22,7 @@ export default async function Pronostici({ params, searchParams }: { params: Pro
         kickoff: fmtKickoff(m.kickoff),
         locked: isLocked(m),
         status: m.status,
+        minute: m.minute ?? null,
         home: { name: teamLabel(m.home), tla: m.home?.tla ?? null },
         away: { name: teamLabel(m.away), tla: m.away?.tla ?? null },
         result: m.home_score != null && m.away_score != null ? [m.home_score, m.away_score] : null,

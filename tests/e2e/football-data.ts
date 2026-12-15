@@ -23,6 +23,8 @@ const matches = ROUNDS.flatMap((pairs, r) => pairs.map(([h, a], i) => ({
 })));
 
 createServer((req, res) => {
+  // al posto di ESPN: nessuna partita, così i test non dipendono da internet
+  if (req.url?.startsWith('/espn/')) { res.setHeader('content-type', 'application/json'); res.end('{"events":[]}'); return; }
   if (req.url === '/finisci') {
     matches.filter((m) => m.matchday === 1).forEach((m, i) => {
       m.utcDate = new Date(now - (5 - i) * HOUR).toISOString();

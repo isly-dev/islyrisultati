@@ -8,6 +8,7 @@ const env = {
   SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
   FOOTBALL_DATA_URL: 'http://127.0.0.1:3199',
   FOOTBALL_DATA_TOKEN: 'finto',
+  ESPN_URL: 'http://127.0.0.1:3199/espn',
   CRON_SECRET: 'e2e',
   APP_URL: 'http://localhost:3000',
   RESEND_API_KEY: '',
