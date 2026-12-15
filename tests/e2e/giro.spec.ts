@@ -50,6 +50,7 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
   await login(anna, 'anna@example.com');
   await expect(anna.getByRole('heading', { name: 'I miei giochi' })).toBeVisible();
   await noSideScroll(anna);
+  await anna.getByRole('link', { name: 'Nuovo gioco' }).click();
   await anna.getByLabel('Nome del gioco').fill('Lega del bar');
   await anna.getByRole('button', { name: 'Crea gratis' }).click();
   await expect(anna.getByRole('heading', { name: 'Giornata 1' })).toBeVisible();
@@ -193,14 +194,31 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   const dario = await phone(browser);
   await dario.goto('/');
   await login(dario, 'dario@example.com');
+  await dario.getByRole('link', { name: 'Nuovo gioco' }).click();
   await dario.getByLabel('Nome del gioco').fill('Settimana del bar');
   await dario.getByRole('button', { name: 'Italia' }).click();
+  await dario.getByText('Scegli tu le competizioni').click();
   await expect(dario.getByRole('checkbox', { name: 'Coppa Italia' })).toBeChecked();
   await expect(dario.getByLabel('Partite di quali squadre')).toHaveValue('SA');
-  await expect(dario.getByText('Lega a settimane')).toBeVisible();
+  await expect(dario.getByText('Un turno a settimana')).toBeVisible();
   await dario.getByRole('button', { name: 'Crea gratis' }).click();
   await expect(dario.getByRole('heading', { name: /^Settimana / })).toBeVisible();
   const base = new URL(dario.url()).pathname;
+
+  // l'elenco in pagina iniziale, già visto prima di creare la lega, la mostra subito
+  await dario.getByRole('link', { name: 'Isly Risultati' }).click();
+  await expect(dario.getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
+  await dario.getByRole('link', { name: 'Impostazioni' }).click();
+  await dario.getByLabel('Nome', { exact: true }).fill('Dario B');
+  await dario.getByRole('button', { name: 'Salva' }).first().click();
+  await expect.poll(async () => (await admin().from('profiles').select('id').eq('username', 'Dario B')).data?.length).toBe(1);
+  await noSideScroll(dario);
+  await dario.goto('/');
+  await dario.getByText('Ho un codice invito').click();
+  await dario.getByLabel('Codice invito').fill('sbagliato');
+  await dario.getByRole('button', { name: 'Entra' }).click();
+  await expect(dario).toHaveURL(/errore=/);
+  await expect(dario.getByLabel('Codice invito')).toBeVisible(); // il modulo resta aperto con l'errore
 
   // la settimana della Coppa Italia: c'è la Juventus, non la partita tra squadre di Serie C
   await dario.goto(`${base}/pronostici`);
@@ -234,6 +252,7 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await expect(dario.getByText('Settimana del bar')).toHaveCount(0);
   await dario.locator('nav').last().getByRole('link', { name: 'Gruppo' }).click();
   await expect(dario).toHaveURL(`${base}/gruppo`);
+  await dario.getByText('Scegli tu le competizioni').click();
   for (const c of ['Coppa Italia', 'Champions League', 'Europa League', 'Conference League']) {
     const box = dario.getByRole('checkbox', { name: c });
     if (await box.isChecked()) await box.uncheck();
