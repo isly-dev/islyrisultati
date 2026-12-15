@@ -6,6 +6,7 @@ import { createGroup, joinGroup, setStyle, updateReminders, updateUsername } fro
 import { STYLES, styleOf } from '@/lib/style';
 import { Section } from '@/components/ui';
 import { PushSettings } from '@/components/PushSettings';
+import { CompetitionPicker } from '@/components/CompetitionPicker';
 import { seasonLabel } from '@/lib/competitions';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ errore?: string }> }) {
@@ -15,12 +16,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const supabase = await createClient();
   const [{ data: profile }, { data: rows }, { data: comps }] = await Promise.all([
     supabase.from('profiles').select('username, email_reminders, push_prefs').eq('id', user.id).single(),
-    supabase.from('group_members').select('role, groups(id, name, season, competitions(name, kind))').eq('user_id', user.id).order('joined_at'),
+    supabase.from('group_members').select('role, groups(id, name, season, competitions, comp:competitions!groups_competition_fkey(name, kind))').eq('user_id', user.id).order('joined_at'),
     supabase.from('competitions_open').select('code, name, kind, current_season, has_upcoming').order('sort'),
   ]);
   const groups = (rows ?? []).map((r: any) => ({
     id: r.groups.id, name: r.groups.name, role: r.role,
-    comp: r.groups.competitions ? `${r.groups.competitions.name} ${seasonLabel(r.groups.competitions.kind, r.groups.season)}` : '',
+    comp: r.groups.comp
+      ? `${r.groups.comp.name}${r.groups.competitions.length > 1 ? ` + ${r.groups.competitions.length - 1}` : ''} ${seasonLabel(r.groups.comp.kind, r.groups.season)}`
+      : '',
   })) as { id: string; name: string; role: string; comp: string }[];
   const competitions = (comps ?? []) as { code: string; name: string; kind: string; current_season: number; has_upcoming: boolean }[];
   const firstOpen = competitions.find((c) => c.has_upcoming)?.code;
@@ -52,14 +55,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <form action={createGroup} className="space-y-3 py-2">
         <label className="sr-only" htmlFor="name">Nome del gioco</label>
         <input id="name" name="name" className="input" placeholder="Es. Lega del bar" required minLength={2} maxLength={60} />
-        <label className="label" htmlFor="competition">Competizione</label>
-        <select id="competition" name="competition" className="input" defaultValue={firstOpen} required>
-          {competitions.map((c) => (
-            <option key={c.code} value={c.code} disabled={!c.has_upcoming}>
-              {c.name} {seasonLabel(c.kind, c.current_season)}{c.has_upcoming ? '' : ' · calendario non disponibile'}
-            </option>
-          ))}
-        </select>
+        <CompetitionPicker competitions={competitions} selected={firstOpen ? [firstOpen] : []} onlyTeamsOf={null} />
         <button className="btn-primary w-full">Crea gratis</button>
       </form>
 

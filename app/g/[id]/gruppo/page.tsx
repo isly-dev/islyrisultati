@@ -1,12 +1,19 @@
 import { getGroupData } from '@/lib/group';
+import { createClient } from '@/lib/supabase/server';
+import { CompetitionPicker, type PickComp } from '@/components/CompetitionPicker';
 import { DEFAULT_RULES, largestPowerOfTwo } from '@/lib/engine';
-import { leaveGroup, removeMember, resetCompetition, startCup, startH2H, updateRules } from '@/app/actions';
+import { deleteGroup, leaveGroup, removeMember, resetCompetition, startCup, startH2H, updateCompetitions, updateRules } from '@/app/actions';
 import { Avatar, Header, Section } from '@/components/ui';
 import { InviteCard } from './InviteCard';
 
-export default async function Gruppo({ params }: { params: Promise<{ id: string }> }) {
+export default async function Gruppo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ errore?: string; ok?: string }> }) {
   const { id } = await params;
+  const { errore, ok } = await searchParams;
   const d = await getGroupData(id);
+  const { data: comps } = d.isAdmin
+    ? await (await createClient()).from('competitions_open').select('code, name, kind, has_upcoming').order('sort')
+    : { data: [] };
+  const isOwner = d.group.owner_id === d.me.userId;
   const rules = { ...DEFAULT_RULES, ...d.group.rules };
   const upcoming = d.matchdays.filter((md) => md >= d.current && d.statusOf(md) === 'future');
   const maxCup = largestPowerOfTwo(d.members.length);
@@ -17,6 +24,9 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
       <Header title="Il nostro gruppo" subtitle={`${d.members.length} giocatori · ${d.competition.name}`} back={`/g/${id}`} />
 
       <h2 className="display mb-3 mt-4 text-[44px]">{d.group.name}</h2>
+
+      {errore && <p role="alert" className="my-3 border border-danger p-3 text-sm text-danger">{errore}</p>}
+      {ok === 'competizioni' && <p role="status" className="my-3 border border-line p-3 text-sm">Competizioni aggiornate.</p>}
 
       <InviteCard code={d.group.invite_code} groupName={d.group.name} />
 
@@ -34,6 +44,12 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
         ))}
       </section>
 
+      <Section right={d.competition.weekly ? 'A settimane' : 'A giornate'}>Competizioni</Section>
+      <p className="mb-3 text-sm">
+        {d.competition.codes.map(d.competition.nameOf).join(' · ')}
+        {d.competition.onlyTeamsOf && <span className="block text-muted">Solo le partite delle squadre di {d.competition.nameOf(d.competition.onlyTeamsOf)}</span>}
+      </p>
+
       <Section>Regole punti</Section>
       <table className="mb-3 w-full border-collapse">
         <tbody>
@@ -41,7 +57,7 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
             ['Risultato esatto', String(rules.exact)],
             ['Differenza reti giusta', String(rules.diff)],
             ['Solo esito 1 X 2', String(rules.tendency)],
-            ...(rules.joker ? [['Jolly su una partita a giornata', '×2']] : []),
+            ...(rules.joker ? [[`Jolly su una partita a ${d.competition.weekly ? 'settimana' : 'giornata'}`, '×2']] : []),
             ...(rules.contrarian > 0 ? [[`Controcorrente, esito scelto da ≤${Math.round(rules.contrarianThreshold * 100)}% (min. 4 pronostici)`, `+${rules.contrarian}`]] : []),
           ] as string[][]).map(([l, v]) => (
             <tr key={l}><td className="border-b border-line py-2 text-sm">{l}</td><td className="border-b border-line py-2 text-right font-cond text-xl font-bold">{v}</td></tr>
@@ -53,7 +69,8 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
         <>
           <form action={updateRules.bind(null, id)} className="card mb-3 space-y-3">
             <p className="label">Impostazioni (admin)</p>
-            <input name="name" className="input" defaultValue={d.group.name} />
+            <label className="label" htmlFor="nome-lega">Nome della lega</label>
+            <input id="nome-lega" name="name" className="input" defaultValue={d.group.name} required minLength={2} maxLength={60} />
             <div className="grid grid-cols-3 gap-2">
               <Num name="exact" label="Esatto" v={rules.exact} />
               <Num name="diff" label="Differenza" v={rules.diff} />
@@ -63,6 +80,16 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="joker" defaultChecked={rules.joker} className="h-4 w-4 accent-[rgb(var(--red))]" /> Jolly ×2 attivo</label>
             <button className="btn-primary w-full">Salva impostazioni</button>
+          </form>
+
+          <form action={updateCompetitions.bind(null, id)} className="card mb-3 space-y-3">
+            <p className="label">Competizioni della lega (admin)</p>
+            <CompetitionPicker competitions={(comps ?? []) as PickComp[]} selected={d.competition.codes} onlyTeamsOf={d.competition.onlyTeamsOf} />
+            <p className="text-xs text-muted">
+              I pronostici già giocati restano. Per le partite ancora da giocare il Jolly va rimesso.
+              {(d.h2h || d.cup) && ' Se la lega passa da giornate a settimane (o al contrario), scontri diretti e coppa ripartono da capo.'}
+            </p>
+            <button className="btn-ghost w-full">Salva competizioni</button>
           </form>
 
           <section className="card mb-3 space-y-3">
@@ -97,9 +124,19 @@ export default async function Gruppo({ params }: { params: Promise<{ id: string 
                 <button className="btn-ghost">Avvia</button>
               </form>
             ) : <p className="text-sm text-muted">Servono almeno 2 partecipanti.</p>}
-            <p className="text-xs text-muted">Entrano i primi in classifica. Un turno per giornata, a parità passa la testa di serie.</p>
+            <p className="text-xs text-muted">Entrano i primi in classifica. Un turno per {d.competition.weekly ? 'settimana' : 'giornata'}, a parità passa la testa di serie.</p>
           </section>
         </>
+      )}
+
+      {isOwner && (
+        <form action={deleteGroup.bind(null, id)} className="card mb-3 space-y-3 border-danger">
+          <p className="label text-danger">Elimina la lega</p>
+          <p className="text-sm">Spariscono per tutti pronostici, classifiche e domande bonus. Non si torna indietro.</p>
+          <label className="label" htmlFor="conferma">Scrivi ELIMINA per confermare</label>
+          <input id="conferma" name="conferma" className="input" autoComplete="off" required />
+          <button className="btn-ghost w-full text-danger">Elimina per sempre</button>
+        </form>
       )}
 
       <div className="mt-6 flex gap-2">

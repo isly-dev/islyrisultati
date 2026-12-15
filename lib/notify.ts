@@ -2,6 +2,7 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/server';
 import { computeGroup, headToHead, key, matchdayList, matchdayStatus, standingsUpTo, type PredLite, type Rules } from '@/lib/engine';
 import { resultText, roundText, type ResultItem } from '@/lib/notifyText';
+import { loadGroupMatches } from '@/lib/groupMatches';
 import { sendPush, type PushItem } from '@/lib/push';
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -21,29 +22,32 @@ async function allPredictions(db: Db, groupId: string) {
 
 /**
  * Dopo un aggiornamento: notifica i punti delle partite appena finite
- * e il riepilogo dei turni appena conclusi, per ogni gruppo della competizione.
+ * e il riepilogo dei turni appena conclusi, per ogni lega che gioca la competizione.
+ * Il turno (giornata o settimana) è quello della lega: è concluso se contiene una partita
+ * appena finita e adesso sono finite tutte.
  */
-export async function notifyAfterSync(competition: string, season: number, finishedIds: number[], completedMds: number[]) {
-  if (!finishedIds.length && !completedMds.length) return { sent: 0 };
+export async function notifyAfterSync(competition: string, season: number, justFinished: number[]) {
+  if (!justFinished.length) return { sent: 0 };
   const db = createAdminClient();
   const appUrl = (process.env.APP_URL ?? '').replace(/\/$/, '');
 
   const { data: groups } = await db.from('groups')
-    .select('id, name, rules, h2h_start_matchday, h2h_players')
-    .eq('competition', competition).eq('season', season);
+    .select('id, name, rules, h2h_start_matchday, h2h_players, competitions, season, weekly, only_teams_of')
+    .contains('competitions', [competition]).eq('season', season);
   if (!groups?.length) return { sent: 0 };
-
-  const { data: matchRows } = await db.from('matches')
-    .select('id, matchday, round_name, kickoff, status, home_score, away_score, home:teams!matches_home_team_id_fkey(short_name), away:teams!matches_away_team_id_fkey(short_name)')
-    .eq('competition', competition).eq('season', season);
-  const matches = (matchRows ?? []) as any[];
-  const byId = new Map(matches.map((m) => [m.id as number, m]));
-  const label = (md: number) => matches.find((m) => m.matchday === md && m.round_name)?.round_name ?? `Giornata ${md}`;
-  const mds = matchdayList(matches);
-  const statusOf = (md: number) => matchdayStatus(matches, md);
 
   const items: PushItem[] = [];
   for (const g of groups) {
+    // partite della lega (filtro squadre e settimane compresi); quelle finite fuori dal filtro non contano
+    const matches = await loadGroupMatches<any>(db, g as any);
+    const byId = new Map(matches.map((m) => [m.id as number, m]));
+    const finishedIds = justFinished.filter((id) => byId.has(id));
+    if (!finishedIds.length) continue;
+    const label = (md: number) => matches.find((m) => m.matchday === md && m.round_name)?.round_name ?? `Giornata ${md}`;
+    const mds = matchdayList(matches);
+    const statusOf = (md: number) => matchdayStatus(matches, md);
+    const completedMds = [...new Set(finishedIds.map((id) => byId.get(id).matchday as number))].filter((md) => statusOf(md) === 'done');
+
     const { data: mem } = await db.from('group_members').select('user_id, profiles(username)').eq('group_id', g.id).order('joined_at');
     const memberIds = (mem ?? []).map((m: any) => m.user_id as string);
     const nameOf = new Map<string, string>((mem ?? []).map((m: any) => [m.user_id as string, (m.profiles?.username ?? '?') as string]));

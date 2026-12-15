@@ -19,7 +19,8 @@ export default async function Pronostici({ params, searchParams }: { params: Pro
       const s = d.engine.scored.get(key(d.me.userId, m.id));
       return {
         id: m.id,
-        kickoff: fmtKickoff(m.kickoff),
+        // nelle leghe settimanali si mescolano competizioni: si dice quale
+        kickoff: d.competition.weekly ? `${fmtKickoff(m.kickoff)} · ${d.competition.nameOf(m.competition)}` : fmtKickoff(m.kickoff),
         locked: isLocked(m),
         status: m.status,
         minute: m.minute ?? null,

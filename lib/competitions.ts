@@ -160,3 +160,15 @@ export function stabilizeRounds(computed: Map<number, Round>, existing: Map<numb
   }
   return out;
 }
+
+/** Scorciatoie "settimana" per paese: campionato, coppe nazionali e le sue squadre in Europa. */
+const EUROPE = ['CL', 'EL', 'ECL'];
+export const PRESETS: { label: string; codes: string[]; onlyTeamsOf: string }[] = [
+  { label: 'Italia', codes: ['SA', 'CI', ...EUROPE], onlyTeamsOf: 'SA' },
+  { label: 'Inghilterra', codes: ['PL', 'FAC', 'EFL', ...EUROPE], onlyTeamsOf: 'PL' },
+  { label: 'Spagna', codes: ['PD', 'CDR', ...EUROPE], onlyTeamsOf: 'PD' },
+  { label: 'Germania', codes: ['BL1', 'DFB', ...EUROPE], onlyTeamsOf: 'BL1' },
+  { label: 'Francia', codes: ['FL1', 'CDF', ...EUROPE], onlyTeamsOf: 'FL1' },
+  { label: 'Olanda', codes: ['DED', 'KNVB', ...EUROPE], onlyTeamsOf: 'DED' },
+  { label: 'Portogallo', codes: ['PPL', 'TDP', ...EUROPE], onlyTeamsOf: 'PPL' },
+];

@@ -184,3 +184,65 @@ test('un link email non valido torna al login e lo spiega', async ({ page }) => 
   await expect(page).toHaveURL('/login?errore=link&next=%2F');
   await expect(page.getByText('usa il codice')).toBeVisible();
 });
+
+test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi si cambia e si elimina', async ({ browser, request }) => {
+  const sync = (code: string) => request.get(`/api/sync?code=${code}`, { headers: { Authorization: 'Bearer e2e' } });
+  expect((await (await sync('SA')).json()).ok).toBe(true); // salva anche le squadre di Serie A (football-data + ESPN)
+  expect(await (await sync('CI')).json()).toMatchObject({ ok: true, results: [{ matches: 2 }] });
+
+  const dario = await phone(browser);
+  await dario.goto('/');
+  await login(dario, 'dario@example.com');
+  await dario.getByLabel('Nome del gioco').fill('Settimana del bar');
+  await dario.getByRole('button', { name: 'Italia' }).click();
+  await expect(dario.getByRole('checkbox', { name: 'Coppa Italia' })).toBeChecked();
+  await expect(dario.getByLabel('Partite di quali squadre')).toHaveValue('SA');
+  await expect(dario.getByText('Lega a settimane')).toBeVisible();
+  await dario.getByRole('button', { name: 'Crea gratis' }).click();
+  await expect(dario.getByRole('heading', { name: /^Settimana / })).toBeVisible();
+  const base = new URL(dario.url()).pathname;
+
+  // la settimana della Coppa Italia: c'è la Juventus, non la partita tra squadre di Serie C
+  await dario.goto(`${base}/pronostici`);
+  const coppa = dario.locator('.ticket', { hasText: 'Pro Vercelli' });
+  for (let i = 0; i < 4 && !(await coppa.count()); i++) await dario.getByRole('link', { name: 'Giornata successiva' }).click();
+  await expect(coppa).toBeVisible();
+  await expect(coppa).toContainText('Coppa Italia');
+  await expect(dario.getByText('Alessandria')).toHaveCount(0);
+  await expect(dario.getByText('Roma', { exact: true })).toBeVisible(); // Serie A nella stessa settimana
+  await coppa.getByRole('button', { name: 'Gol Juventus' }).click();
+  const pad = dario.getByRole('dialog', { name: 'Tastierino' });
+  await pad.getByRole('button', { name: '2', exact: true }).click();
+  await pad.getByRole('button', { name: '1', exact: true }).click();
+  if (await pad.isVisible()) await pad.getByRole('button', { name: 'Fatto' }).click();
+  await dario.getByRole('button', { name: 'Salva pronostici' }).click();
+  await expect(dario.getByText(/Salvati 1 pronostic/)).toBeVisible();
+
+  // il database salva il pronostico nel turno della settimana, non nella giornata della coppa
+  const { data: p } = await admin().from('predictions').select('matchday').eq('match_id', 901).single();
+  expect(p!.matchday).toBeGreaterThan(100);
+
+  // l'admin rinomina e riporta la lega alla sola Serie A: si torna alle giornate
+  await dario.goto(`${base}/gruppo`);
+  await dario.getByLabel('Nome della lega').fill('Settimana italiana');
+  await dario.getByRole('button', { name: 'Salva impostazioni' }).click();
+  await expect(dario.getByRole('heading', { name: 'Settimana italiana' })).toBeVisible();
+  for (const c of ['Coppa Italia', 'Champions League', 'Europa League', 'Conference League']) {
+    const box = dario.getByRole('checkbox', { name: c });
+    if (await box.isChecked()) await box.uncheck();
+  }
+  await dario.getByLabel('Partite di quali squadre').selectOption('');
+  await dario.getByRole('button', { name: 'Salva competizioni' }).click();
+  await expect(dario.getByText('Competizioni aggiornate.')).toBeVisible();
+  await expect(dario.getByText('A giornate', { exact: true })).toBeVisible();
+  await dario.goto(`${base}/pronostici`);
+  await expect(dario.getByText(/^Giornata \d/)).toBeVisible();
+
+  // eliminare: serve scrivere ELIMINA
+  await dario.goto(`${base}/gruppo`);
+  await dario.getByLabel('Scrivi ELIMINA per confermare').fill('elimina');
+  await dario.getByRole('button', { name: 'Elimina per sempre' }).click();
+  await expect(dario).toHaveURL('/');
+  await expect(dario.getByText('Settimana italiana')).toHaveCount(0);
+  expect((await admin().from('groups').select('id').eq('name', 'Settimana italiana')).data).toEqual([]);
+});
