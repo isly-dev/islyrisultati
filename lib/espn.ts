@@ -45,8 +45,9 @@ const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 export function stageOf(slug?: string) {
   if (!slug) return null;
   if (STAGES[slug]) return STAGES[slug];
-  const m = slug.match(/^([a-z]+)-(preliminary-)?round$/);
-  const n = m ? ORD.indexOf(m[1]) + 1 : 0;
+  // "first-round", "first-preliminary-round", oppure "1st-round" (Taça de Portugal)
+  const m = slug.match(/^([a-z]+|\d+(?:st|nd|rd|th))-(preliminary-)?round$/);
+  const n = m ? (/^\d/.test(m[1]) ? parseInt(m[1], 10) : ORD.indexOf(m[1]) + 1) : 0;
   if (n && m![2]) return n <= 2 ? `PRELIMINARY_${n}` : 'PRELIMINARY_ROUND';
   if (n) return `ROUND_${n}`;
   return slug.toUpperCase().replace(/-/g, '_');
