@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { COMPETITIONS, seasonLabel } from '@/lib/competitions';
 import {
-  computeGroup, cup, currentMatchday, headToHead, matchdayList, matchdayStatus, standingsUpTo,
+  computeGroup, cup, currentMatchday, headToHead, openMatchday, matchdayList, matchdayStatus, standingsUpTo,
   type BonusAnswerLite, type MatchLite, type PredLite, type Rules,
 } from '@/lib/engine';
 
@@ -152,6 +152,7 @@ export const getGroupData = cache(async (groupId: string) => {
     engine,
     matchdays: mds,
     current,
+    open: openMatchday(matches),
     statusOf,
     ptsOf,
     prevRanks,

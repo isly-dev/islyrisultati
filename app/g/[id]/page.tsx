@@ -10,7 +10,8 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
   const { group, me, engine, current, matches, predictions, memberById } = d;
   const base = `/g/${id}`;
 
-  const mdMatches = matches.filter((m) => m.matchday === current);
+  // il riquadro dei pronostici parla della giornata da pronosticare, come la pagina Pronostici
+  const mdMatches = matches.filter((m) => m.matchday === d.open);
   const mine = new Set(predictions.filter((p) => p.user_id === me.userId).map((p) => p.match_id));
   const done = mdMatches.filter((m) => mine.has(m.id)).length;
   const nextOpen = mdMatches.filter((m) => !isLocked(m)).sort((a, b) => +new Date(a.kickoff) - +new Date(b.kickoff))[0];
@@ -59,7 +60,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
 
       <Link href={`${base}/pronostici`} className="lift my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
         <span>
-          <b className="block font-semibold">I tuoi pronostici</b>
+          <b className="block font-semibold">I tuoi pronostici{d.open !== current && ` · ${d.roundLabel(d.open)}`}</b>
           <small className="text-sm text-muted">
             {done === mdMatches.length ? 'Tutti inseriti' : nextOpen ? `${done} su ${mdMatches.length} · chiude ${fmtKickoff(nextOpen.kickoff)}` : 'Giornata chiusa'}
           </small>

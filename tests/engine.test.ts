@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  basePoints, bracketOrder, computeGroup, cup, currentMatchday, DEFAULT_RULES, headToHead,
+  basePoints, bracketOrder, computeGroup, cup, currentMatchday, DEFAULT_RULES, headToHead, openMatchday,
   matchdayStatus, roundRobin, standingsUpTo, type MatchLite, type PredLite,
 } from '../lib/engine';
 
@@ -82,6 +82,19 @@ test('giornata corrente e stato giornata', () => {
   assert.equal(currentMatchday(ms), 15);
   assert.equal(matchdayStatus(ms, 14), 'done');
   assert.equal(matchdayStatus(ms, 15), 'future');
+});
+
+test('pronostici: appena inizia l\'ultima partita si passa alla giornata dopo', () => {
+  const ms = [
+    m(1, 15, 'FINISHED', 1, 0, '2026-12-13T19:45:00Z'),
+    m(2, 15, 'IN_PLAY', 0, 0, '2026-12-14T19:45:00Z'),
+    m(3, 16, 'TIMED', null, null, '2026-12-18T19:45:00Z'),
+  ];
+  const sunday = Date.parse('2026-12-13T20:00:00Z'), monday = Date.parse('2026-12-14T20:00:00Z');
+  assert.equal(openMatchday(ms, sunday), 15); // c'è ancora una partita aperta
+  assert.equal(openMatchday(ms, monday), 16); // l'ultima è iniziata: tocca alla 16
+  assert.equal(currentMatchday(ms), 15); // panoramica e home restano sulla giornata in corso
+  assert.equal(openMatchday([m(4, 38, 'FINISHED', 1, 1)], monday), 38); // stagione finita
 });
 
 test('girone all\'italiana: tutti contro tutti una volta', () => {

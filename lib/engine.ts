@@ -202,6 +202,20 @@ export function currentMatchday(matches: MatchLite[]) {
   return mds[mds.length - 1] ?? 1;
 }
 
+/**
+ * La giornata da pronosticare: quella della prossima partita non ancora iniziata.
+ * Appena parte l'ultima partita di una giornata si passa alla successiva, senza aspettare
+ * che il risultato finale arrivi (coi dati gratuiti può tardare).
+ * shortcut: una partita rinviata a molto più avanti riporta indietro la giornata finché non si gioca;
+ * se capita spesso, ignorare le giornate con una sola partita aperta.
+ */
+export function openMatchday(matches: MatchLite[], now = Date.now()) {
+  const next = matches
+    .filter((m) => !isLocked(m, now) && !VOID.has(m.status) && !isFinished(m))
+    .sort((a, b) => +new Date(a.kickoff) - +new Date(b.kickoff))[0];
+  return next?.matchday ?? currentMatchday(matches);
+}
+
 export type MdStatus = 'done' | 'live' | 'future';
 
 export function matchdayStatus(matches: MatchLite[], md: number): MdStatus {
