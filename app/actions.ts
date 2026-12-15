@@ -1,7 +1,10 @@
 'use server';
 
+import { styleOf } from '@/lib/style';
+
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getGroupData } from '@/lib/group';
 import { isLocked, largestPowerOfTwo, standingsUpTo } from '@/lib/engine';
@@ -97,6 +100,12 @@ export async function savePushPrefs(prefs: Record<string, unknown>) {
   const { supabase, user } = await authed();
   const clean = Object.fromEntries((['reminders', 'results', 'round', 'bonus'] as const).map((k) => [k, prefs?.[k] !== false]));
   await supabase.from('profiles').update({ push_prefs: clean }).eq('id', user.id);
+}
+
+/** Lo stile è una preferenza del dispositivo: basta un cookie, niente database. */
+export async function setStyle(formData: FormData) {
+  (await cookies()).set('stile', styleOf(String(formData.get('stile'))), { path: '/', maxAge: 60 * 60 * 24 * 400, sameSite: 'lax' });
+  revalidatePath('/', 'layout');
 }
 
 export async function updateReminders(formData: FormData) {

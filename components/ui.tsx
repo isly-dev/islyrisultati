@@ -53,7 +53,7 @@ export function Tabs({ items, active }: { items: { href: string; label: string; 
 
 export function Move({ delta }: { delta: number }) {
   if (delta > 0) return <span className="ml-0.5 text-[11px] font-bold text-up">▲{delta}</span>;
-  if (delta < 0) return <span className="ml-0.5 text-[11px] font-bold text-accent">▼{-delta}</span>;
+  if (delta < 0) return <span className="ml-0.5 text-[11px] font-bold text-danger">▼{-delta}</span>;
   return null;
 }
 

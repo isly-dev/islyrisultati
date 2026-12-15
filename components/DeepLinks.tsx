@@ -2,11 +2,16 @@
 
 import { useEffect } from 'react';
 import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
 /** Nell'app nativa: un invito toccato fuori (es. WhatsApp) o una notifica aprono qui la loro pagina. */
-export function DeepLinks() {
+export function DeepLinks({ style }: { style: string }) {
+  // Stadio e Tabellone sono sempre scuri: icone chiare nelle barre di sistema
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: style === 'schedina' ? SystemBarsStyle.Default : SystemBarsStyle.Dark }).catch(() => {});
+  }, [style]);
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const open = (url: string) => {
