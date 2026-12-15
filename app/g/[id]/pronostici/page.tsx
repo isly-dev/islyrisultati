@@ -8,7 +8,7 @@ export default async function Pronostici({ params, searchParams }: { params: Pro
   const { id } = await params;
   const sp = await searchParams;
   const d = await getGroupData(id);
-  const md = parseMatchday(sp.g, d.current, d.matchdays);
+  const md = parseMatchday(sp.g, d.open, d.matchdays);
   const rules = { ...DEFAULT_RULES, ...d.group.rules };
 
   const mine = new Map(d.predictions.filter((p) => p.user_id === d.me.userId).map((p) => [p.match_id, p]));
