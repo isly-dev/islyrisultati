@@ -120,9 +120,14 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
   await bruno.getByRole('button', { name: 'Invia' }).click();
   await expect(bruno.getByRole('button', { name: 'Cambia' })).toBeVisible();
 
-  // la giornata finisce
+  // la giornata finisce: la pagina già aperta si aggiorna da sola, senza ricaricare
+  await anna.goto(`${base}/panoramica?g=1`);
+  await expect(anna.getByRole('row', { name: /anna/ })).not.toContainText('14');
+  await anna.waitForTimeout(2000); // il tempo di collegarsi alla diretta
   await request.get('http://127.0.0.1:3199/finisci');
-  expect(await (await sync()).json()).toMatchObject({ ok: true });
+  expect(await (await sync()).json()).toMatchObject({ ok: true, results: [{ changed: 3 }] });
+  await expect(anna.getByRole('row', { name: /anna/ })).toContainText('14', { timeout: 15_000 });
+  expect(await (await sync()).json()).toMatchObject({ results: [{ changed: 0 }] });
 
   // Anna: esatto col Jolly 8 + differenza 3 + differenza 3 = 14. Bruno: 3 + 0 + 4 = 7.
   await bruno.goto(`${base}/panoramica?g=1`);

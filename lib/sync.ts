@@ -50,7 +50,7 @@ export async function syncCompetition(code: string) {
 
   // i turni già salvati non cambiano numero (scontri diretti e coppa ci contano sopra)
   const { data: stored, error: se } = await db.from('matches')
-    .select('id, matchday, round_name, status, kickoff').eq('competition', code).eq('season', season);
+    .select('id, matchday, round_name, status, kickoff, home_team_id, away_team_id, home_score, away_score').eq('competition', code).eq('season', season);
   if (se) throw se;
   const existing = new Map<number, StoredRound>((stored ?? []).map((r) => [r.id as number, { matchday: r.matchday as number, round_name: r.round_name as string | null }]));
   const rounds = stabilizeRounds(
@@ -73,8 +73,16 @@ export async function syncCompetition(code: string) {
     away_score: m.score?.fullTime?.away ?? null,
     updated_at: new Date().toISOString(),
   }));
-  if (rows.length) {
-    const r = await db.from('matches').upsert(rows);
+  // si scrivono solo le partite cambiate: ogni scrittura arriva in diretta ai telefoni aperti
+  const old = new Map((stored ?? []).map((r) => [r.id as number, r]));
+  const changed = rows.filter((r) => {
+    const o = old.get(r.id);
+    return !o || o.matchday !== r.matchday || o.round_name !== r.round_name || o.status !== r.status
+      || +new Date(o.kickoff) !== +new Date(r.kickoff) || o.home_team_id !== r.home_team_id || o.away_team_id !== r.away_team_id
+      || o.home_score !== r.home_score || o.away_score !== r.away_score;
+  });
+  if (changed.length) {
+    const r = await db.from('matches').upsert(changed);
     if (r.error) throw r.error;
   }
 
@@ -100,11 +108,12 @@ export async function syncCompetition(code: string) {
     .update({ current_season: season, last_synced_at: new Date().toISOString() })
     .eq('code', code);
 
-  return { code, season, teams: teams.size, matches: rows.length, notified };
+  return { code, season, teams: teams.size, matches: rows.length, changed: changed.length, notified };
 }
 
 /** Sceglie quali competizioni aggiornare in questo giro: prima quelle in diretta, poi quelle usate dai gruppi, poi le più vecchie. */
-export async function syncDue(max = MAX_PER_RUN) {
+/** onlyLive: solo le competizioni con partite in corso (il controllo di ogni minuto). */
+export async function syncDue(max = MAX_PER_RUN, onlyLive = false) {
   const db = createAdminClient();
   const now = Date.now();
   const [{ data: comps }, { data: liveRows }, { data: groupRows }] = await Promise.all([
@@ -121,6 +130,7 @@ export async function syncDue(max = MAX_PER_RUN) {
   const age = (c: { last_synced_at: string | null }) => (c.last_synced_at ? +new Date(c.last_synced_at) : 0);
 
   const queue = (comps ?? [])
+    .filter((c) => !onlyLive || live.has(c.code))
     .sort((a, b) =>
       Number(live.has(b.code)) - Number(live.has(a.code)) ||
       Number(used.has(b.code)) - Number(used.has(a.code)) ||
