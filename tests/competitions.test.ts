@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assignRounds, seasonLabel, stabilizeRounds, type RawMatch } from '../lib/competitions';
+import { assignRounds, keepResult, seasonLabel, stabilizeRounds, type RawMatch } from '../lib/competitions';
 
 let passed = 0;
 const test = (name: string, fn: () => void) => { fn(); passed++; console.log('✓', name); };
@@ -82,6 +82,15 @@ test('coppa a gara secca sparsa su settimane: un turno solo; andata e ritorno so
   // squadre ancora da definire: si va per date come prima
   const tbd = assignRounds([m('2027-02-03', 'SEMI_FINALS'), m('2027-04-21', 'SEMI_FINALS')]);
   assert.deepEqual([...tbd.values()].map((r) => r.name), ['Semifinali · andata', 'Semifinali · ritorno']);
+});
+
+test('una copia vecchia dei dati non riporta "da giocare" una partita finita', () => {
+  const r = (status: string, home_score: number | null, away_score: number | null) => ({ status, kickoff: '2026-12-14T19:45:00Z', home_score, away_score });
+  const done = r('FINISHED', 1, 2);
+  assert.deepEqual(keepResult(r('TIMED', null, null), done), done);
+  assert.deepEqual(keepResult(r('FINISHED', 2, 2), done), r('FINISHED', 2, 2)); // correzione del risultato
+  assert.deepEqual(keepResult(done, r('TIMED', null, null)), done);
+  assert.deepEqual(keepResult(r('TIMED', null, null), undefined), r('TIMED', null, null));
 });
 
 console.log(`\n${passed} test superati`);

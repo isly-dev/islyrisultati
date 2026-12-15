@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/server';
-import { assignRounds, competitionOf, stabilizeRounds, type StoredRound } from '@/lib/competitions';
+import { assignRounds, competitionOf, stabilizeRounds, keepResult, type StoredRound } from '@/lib/competitions';
 import { leaguePhaseMatchdays, liveDays, TEAM_OFFSET, pairLive, syncMonths, toRows, type EspnEvent, type Ours, type Team } from '@/lib/espn';
 import { notifyAfterSync } from '@/lib/notify';
 
@@ -121,7 +121,8 @@ export async function syncCompetition(code: string, live = false) {
       .map((r) => ({ id: r.id as number, utcDate: r.kickoff as string, matchday: r.matchday as number, stage: r.stage as string | null, home: r.home_team_id as number | null, away: r.away_team_id as number | null })),
   ];
   const rounds = stabilizeRounds(assignRounds(raw), existing);
-  const rows = matches.map((m) => ({
+  const old = new Map((stored ?? []).map((r) => [r.id as number, r]));
+  const rows = matches.map((m) => keepResult({
     id: m.id,
     competition: code,
     season,
@@ -135,9 +136,8 @@ export async function syncCompetition(code: string, live = false) {
     home_score: m.homeScore,
     away_score: m.awayScore,
     updated_at: new Date().toISOString(),
-  }));
+  }, old.get(m.id)));
   // si scrivono solo le partite cambiate: ogni scrittura arriva in diretta ai telefoni aperti
-  const old = new Map((stored ?? []).map((r) => [r.id as number, r]));
   const changed = rows.filter((r) => {
     const o = old.get(r.id);
     return !o || o.matchday !== r.matchday || o.round_name !== r.round_name || o.status !== r.status

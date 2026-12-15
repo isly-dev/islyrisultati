@@ -29,7 +29,7 @@ export function BottomNav({ groupId }: { groupId: string }) {
           const href = base + it.href;
           const active = it.href === '' ? path === base : path.startsWith(href);
           return (
-            <Link key={it.label} href={href}
+            <Link key={it.label} href={href} prefetch // tutte le schede pronte prima del tocco
               className={`-mt-px flex min-h-[56px] flex-1 items-center justify-center border-t-[3px] px-0.5 font-cond text-[13px] font-bold uppercase ${active ? 'border-accent text-ink' : 'border-transparent text-muted'}`}>
               <Label text={it.label} />
             </Link>

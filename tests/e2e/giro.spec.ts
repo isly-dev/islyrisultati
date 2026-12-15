@@ -227,6 +227,13 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await dario.getByLabel('Nome della lega').fill('Settimana italiana');
   await dario.getByRole('button', { name: 'Salva impostazioni' }).click();
   await expect(dario.getByRole('heading', { name: 'Settimana italiana' })).toBeVisible();
+  // le schede precaricate non devono mostrare il nome vecchio
+  await dario.locator('nav').last().getByRole('link', { name: 'Home' }).click();
+  await expect(dario).toHaveURL(base);
+  await expect(dario.getByText('Settimana italiana').first()).toBeVisible();
+  await expect(dario.getByText('Settimana del bar')).toHaveCount(0);
+  await dario.locator('nav').last().getByRole('link', { name: 'Gruppo' }).click();
+  await expect(dario).toHaveURL(`${base}/gruppo`);
   for (const c of ['Coppa Italia', 'Champions League', 'Europa League', 'Conference League']) {
     const box = dario.getByRole('checkbox', { name: c });
     if (await box.isChecked()) await box.uncheck();
