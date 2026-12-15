@@ -23,10 +23,11 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // firma del token verificata qui, senza chiamare Supabase a ogni pagina; i dati li protegge la RLS
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
 
-  if (!user && !PUBLIC.some((p) => path.startsWith(p))) {
+  if (!data?.claims && !PUBLIC.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = `?next=${encodeURIComponent(path)}`;

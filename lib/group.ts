@@ -41,9 +41,9 @@ async function fetchAllPredictions(supabase: Supa, groupId: string) {
 
 export const getUser = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
-  return user;
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect('/login');
+  return { id: data.claims.sub };
 });
 
 export const getGroupData = cache(async (groupId: string) => {
