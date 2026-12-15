@@ -6,9 +6,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * GET /api/sync           → aggiorna fino a 8 competizioni (priorità: in diretta, usate dai gruppi, più vecchie)
+ * GET /api/sync           → aggiorna fino a 8 competizioni football-data (priorità: in diretta, usate dai gruppi, più vecchie), le coppe ESPN e il punteggio dal vivo
  * GET /api/sync?code=PL   → aggiorna solo quella competizione
- * GET /api/sync?live=1    → solo le competizioni con partite in corso
+ * GET /api/sync?live=1    → solo le competizioni con partite in corso, e solo da ESPN
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;

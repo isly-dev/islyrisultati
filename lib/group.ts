@@ -3,19 +3,22 @@ import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { COMPETITIONS, seasonLabel } from '@/lib/competitions';
+import { withLive, type LiveCols } from '@/lib/espn';
 import {
   computeGroup, cup, currentMatchday, headToHead, openMatchday, matchdayList, matchdayStatus, standingsUpTo,
   type BonusAnswerLite, type MatchLite, type PredLite, type Rules,
 } from '@/lib/engine';
 
 export type Team = { name: string; short_name: string | null; tla: string | null };
-export type Match = MatchLite & { home: Team | null; away: Team | null; round_name: string | null };
+export type Match = MatchLite & { home: Team | null; away: Team | null; round_name: string | null; minute?: string | null };
 export type Member = { userId: string; role: string; username: string; avatarUrl: string | null };
 export type BonusQuestion = {
   id: string; question: string; points: number; deadline: string; correct_answer: string | null;
 };
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
+
+
 
 async function fetchAllPredictions(supabase: Supa, groupId: string) {
   const out: PredLite[] = [];
@@ -58,7 +61,7 @@ export const getGroupData = cache(async (groupId: string) => {
     supabase
       .from('matches')
       .select(
-        'id, matchday, round_name, kickoff, status, home_score, away_score, ' +
+        'id, matchday, round_name, kickoff, status, home_score, away_score, live_home, live_away, live_status, live_minute, ' +
           'home:teams!matches_home_team_id_fkey(name, short_name, tla), ' +
           'away:teams!matches_away_team_id_fkey(name, short_name, tla)',
       )
@@ -78,7 +81,7 @@ export const getGroupData = cache(async (groupId: string) => {
   const me = members.find((m) => m.userId === user.id);
   if (!me) notFound();
 
-  const matches = (matchesRes.data ?? []) as unknown as Match[];
+  const matches = withLive((matchesRes.data ?? []) as unknown as (Match & LiveCols)[]) as Match[];
   const bonusQuestions = (bqRes.data ?? []) as BonusQuestion[];
 
   let bonusAnswers: BonusAnswerLite[] = [];

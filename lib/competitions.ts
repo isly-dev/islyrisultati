@@ -1,21 +1,32 @@
-// Competizioni del piano gratuito di football-data.org (Brasileirão escluso).
+// Competizioni. Fonte "fd": football-data.org gratis (risultati ufficiali, in ritardo) con il
+// punteggio dal vivo di ESPN sopra. Fonte "espn": tutto da ESPN (coppe che football-data gratis non ha).
 // Logica pura: nessuna dipendenza, usata dal sync e dall'interfaccia.
 
 export type CompetitionKind = 'league' | 'cup' | 'tournament';
+export type Competition = { code: string; name: string; kind: CompetitionKind; source: 'fd' | 'espn'; espn: string };
 
-export const COMPETITIONS: { code: string; name: string; kind: CompetitionKind }[] = [
-  { code: 'SA', name: 'Serie A', kind: 'league' },
-  { code: 'PL', name: 'Premier League', kind: 'league' },
-  { code: 'PD', name: 'LaLiga', kind: 'league' },
-  { code: 'BL1', name: 'Bundesliga', kind: 'league' },
-  { code: 'FL1', name: 'Ligue 1', kind: 'league' },
-  { code: 'DED', name: 'Eredivisie', kind: 'league' },
-  { code: 'PPL', name: 'Primeira Liga', kind: 'league' },
-  { code: 'ELC', name: 'Championship', kind: 'league' },
-  { code: 'CL', name: 'Champions League', kind: 'cup' },
-  { code: 'EC', name: 'Europei', kind: 'tournament' },
-  { code: 'WC', name: 'Mondiali', kind: 'tournament' },
+export const COMPETITIONS: Competition[] = [
+  { code: 'SA', name: 'Serie A', kind: 'league', source: 'fd', espn: 'ita.1' },
+  { code: 'CI', name: 'Coppa Italia', kind: 'cup', source: 'espn', espn: 'ita.coppa_italia' },
+  { code: 'PL', name: 'Premier League', kind: 'league', source: 'fd', espn: 'eng.1' },
+  { code: 'FAC', name: 'FA Cup', kind: 'cup', source: 'espn', espn: 'eng.fa' },
+  { code: 'EFL', name: 'Carabao Cup', kind: 'cup', source: 'espn', espn: 'eng.league_cup' },
+  { code: 'PD', name: 'LaLiga', kind: 'league', source: 'fd', espn: 'esp.1' },
+  { code: 'CDR', name: 'Copa del Rey', kind: 'cup', source: 'espn', espn: 'esp.copa_del_rey' },
+  { code: 'BL1', name: 'Bundesliga', kind: 'league', source: 'fd', espn: 'ger.1' },
+  { code: 'FL1', name: 'Ligue 1', kind: 'league', source: 'fd', espn: 'fra.1' },
+  { code: 'CDF', name: 'Coupe de France', kind: 'cup', source: 'espn', espn: 'fra.coupe_de_france' },
+  { code: 'DED', name: 'Eredivisie', kind: 'league', source: 'fd', espn: 'ned.1' },
+  { code: 'KNVB', name: 'KNVB Beker', kind: 'cup', source: 'espn', espn: 'ned.cup' },
+  { code: 'PPL', name: 'Primeira Liga', kind: 'league', source: 'fd', espn: 'por.1' },
+  { code: 'ELC', name: 'Championship', kind: 'league', source: 'fd', espn: 'eng.2' },
+  { code: 'CL', name: 'Champions League', kind: 'cup', source: 'fd', espn: 'uefa.champions' },
+  { code: 'EL', name: 'Europa League', kind: 'cup', source: 'espn', espn: 'uefa.europa' },
+  { code: 'ECL', name: 'Conference League', kind: 'cup', source: 'espn', espn: 'uefa.europa.conf' },
+  { code: 'EC', name: 'Europei', kind: 'tournament', source: 'fd', espn: 'uefa.euro' },
+  { code: 'WC', name: 'Mondiali', kind: 'tournament', source: 'fd', espn: 'fifa.world' },
 ];
+export const competitionOf = (code: string) => COMPETITIONS.find((c) => c.code === code);
 
 export function seasonLabel(kind: string, season: number) {
   return kind === 'tournament' ? String(season) : `${season}/${String(season + 1).slice(2)}`;
@@ -28,7 +39,13 @@ const NUMBERED = new Set(['REGULAR_SEASON', 'GROUP_STAGE', 'LEAGUE_STAGE']);
 
 const KNOCKOUT: { stages: string[]; label: string }[] = [
   { stages: ['PRELIMINARY_ROUND', 'QUALIFICATION', 'QUALIFICATION_ROUND_1', 'QUALIFICATION_ROUND_2', 'QUALIFICATION_ROUND_3'], label: 'Qualificazioni' },
+  // turni delle coppe nazionali (FA Cup, Coppa Italia, Coupe de France…)
+  { stages: ['PRELIMINARY_1'], label: 'Primo turno preliminare' },
+  { stages: ['PRELIMINARY_2'], label: 'Secondo turno preliminare' },
+  ...['Primo', 'Secondo', 'Terzo', 'Quarto', 'Quinto', 'Sesto', 'Settimo', 'Ottavo', 'Nono', 'Decimo']
+    .map((n, i) => ({ stages: [`ROUND_${i + 1}`], label: `${n} turno` })),
   { stages: ['PLAYOFFS', 'PLAYOFF_ROUND', 'PLAY_OFF_ROUND', 'KNOCKOUT_ROUND_PLAY_OFFS'], label: 'Spareggi' },
+  { stages: ['ROUND_OF_64', 'LAST_64'], label: 'Trentaduesimi' },
   { stages: ['ROUND_OF_32', 'LAST_32'], label: 'Sedicesimi' },
   { stages: ['ROUND_OF_16', 'LAST_16'], label: 'Ottavi' },
   { stages: ['QUARTER_FINALS'], label: 'Quarti' },
@@ -45,7 +62,19 @@ const stageOrder = (stage: string) => {
   return i < 0 ? KNOCKOUT.length : i;
 };
 
-export type RawMatch = { id: number; utcDate: string; matchday: number | null; stage: string | null };
+export type RawMatch = { id: number; utcDate: string; matchday: number | null; stage: string | null; home?: number | null; away?: number | null };
+
+/** Andata e ritorno solo se due squadre si affrontano due volte; con squadre ancora da definire non si sa. */
+const twoLegged = (ms: RawMatch[]) => {
+  if (ms.some((m) => m.home == null || m.away == null)) return null;
+  const seen = new Set<string>();
+  for (const m of ms) {
+    const k = [m.home, m.away].sort().join('-');
+    if (seen.has(k)) return true;
+    seen.add(k);
+  }
+  return false;
+};
 export type Round = { round: number; name: string | null };
 
 const DAY = 86_400_000;
@@ -77,9 +106,11 @@ export function assignRounds(matches: RawMatch[]): Map<number, Round> {
 
   for (const [label, ms] of ordered) {
     ms.sort((a, b) => +new Date(a.utcDate) - +new Date(b.utcDate));
-    // cluster per data: una nuova "uscita" se passano più di 4 giorni dall'inizio del cluster
+    // cluster per data: una nuova "uscita" se passano più di 4 giorni dall'inizio del cluster.
+    // Turno a gara secca con squadre note (es. ottavi di Coppa Italia sparsi su settimane): un turno solo.
     const clusters: RawMatch[][] = [];
-    for (const m of ms) {
+    if (twoLegged(ms) === false) clusters.push(ms);
+    else for (const m of ms) {
       const c = clusters[clusters.length - 1];
       if (c && +new Date(m.utcDate) - +new Date(c[0].utcDate) <= 4 * DAY) c.push(m);
       else clusters.push([m]);

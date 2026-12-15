@@ -9,6 +9,7 @@ export type FormMatch = {
   kickoff: string;
   locked: boolean;
   status: string;
+  minute: string | null;
   home: { name: string; tla: string | null };
   away: { name: string; tla: string | null };
   result: [number, number] | null;
@@ -106,7 +107,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
               <span>{m.kickoff}</span>
               {m.locked ? (
                 <span className={`font-semibold ${LIVE.has(m.status) ? 'text-accent' : ''}`}>
-                  {LIVE.has(m.status) ? 'In corso' : m.status === 'FINISHED' ? 'Finale' : 'Chiusa'}
+                  {LIVE.has(m.status) ? (m.minute ? `In corso · ${m.minute}` : 'In corso') : m.status === 'FINISHED' ? 'Finale' : 'Chiusa'}
                   {m.result && ` ${m.result[0]}–${m.result[1]}`}
                 </span>
               ) : jokerEnabled && (

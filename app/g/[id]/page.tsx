@@ -38,7 +38,8 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
   const cupOpp = cupTie ? (cupTie.a === me.userId ? cupTie.b : cupTie.a) : null;
 
   const openBonus = d.bonusQuestions.filter((q) => new Date(q.deadline) > new Date() && !d.bonusAnswers.some((a) => a.question_id === q.id && a.user_id === me.userId));
-  const live = mdMatches.filter((m) => m.status === 'IN_PLAY' || m.status === 'PAUSED');
+  const curMatches = matches.filter((m) => m.matchday === current);
+  const live = curMatches.filter((m) => m.status === 'IN_PLAY' || m.status === 'PAUSED');
 
   return (
     <main>
@@ -48,12 +49,12 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="border-b border-line pb-4 pt-[18px]">
-        <p className="font-cond text-sm font-semibold uppercase tracking-wider text-accent">{fmtRange(mdMatches.map((m) => m.kickoff))}</p>
+        <p className="font-cond text-sm font-semibold uppercase tracking-wider text-accent">{fmtRange(curMatches.map((m) => m.kickoff))}</p>
         <h1 className="display my-1.5 text-[clamp(40px,12vw,60px)]">{d.roundLabel(current)}</h1>
         {live.length > 0 ? (
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <i className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-            {live.length === 1 ? `${live[0].home?.short_name}–${live[0].away?.short_name} in corso` : `${live.length} partite in corso`} · {mdPts} punti provvisori
+            {live.length === 1 ? `${live[0].home?.short_name} ${live[0].home_score ?? 0}–${live[0].away_score ?? 0} ${live[0].away?.short_name}${live[0].minute ? ` · ${live[0].minute}` : ' in corso'}` : `${live.length} partite in corso`} · {mdPts} punti provvisori
           </p>
         ) : <p className="text-sm text-muted">Ciao {me.username}, {mdPts ? `${mdPts} punti in questa giornata` : 'buona giornata di pronostici'}.</p>}
       </div>
