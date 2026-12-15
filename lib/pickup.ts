@@ -4,6 +4,8 @@ export type Player = { id: string; user_id: string | null; guest_id: string | nu
 export type Pickup = {
   code: string; owner_id: string; kickoff: string; size: number; booked: boolean; cancelled: boolean; price: number | null;
   place: string | null; address: string | null; city: string | null; phone: string | null;
+  pitch_id: string | null; managed: boolean; // managed: si prenota dall'app
+  booking: { status: 'requested' | 'confirmed' | 'declined' | 'cancelled'; court: string } | null;
   players: Player[]; // in ordine di risposta
 };
 

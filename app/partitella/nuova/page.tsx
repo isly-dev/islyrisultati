@@ -24,7 +24,7 @@ export default async function NewPickup({ searchParams }: { searchParams: Promis
           <legend className="label">In quanti per squadra</legend>
           <div className="grid grid-cols-4 gap-2">
             {[5, 7, 8, 11].map((n) => (
-              <label key={n} className="chip grid min-h-[52px] cursor-pointer place-items-center text-xl has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-[#06100b] has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
+              <label key={n} className="chip grid min-h-[52px] cursor-pointer place-items-center text-xl has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-[rgb(var(--on))] has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
                 <input type="radio" name="giocatori" value={n * 2} defaultChecked={n === 5} className="sr-only" />{n}
               </label>
             ))}

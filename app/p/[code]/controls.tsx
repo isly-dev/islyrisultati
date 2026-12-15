@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Share } from '@capacitor/share';
 import { Section } from '@/components/ui';
-import { addFriend, answer, cancelPickup, removePlayer, setBooked, shuffleTeams, type Result } from '@/app/partitella/actions';
+import { addFriend, answer, cancelCourt, cancelPickup, removePlayer, setBooked, shuffleTeams, type Result } from '@/app/partitella/actions';
 
 /** Esegue un'azione e tiene l'errore da mostrare. */
 function useAction() {
@@ -80,7 +80,24 @@ export function ShareButton({ text, main }: { text: string; main: boolean }) {
   return <button type="button" onClick={share} className={`${main ? 'btn-primary' : 'btn-ghost'} mt-4 w-full`}>{copied ? 'Link copiato' : 'Invita su WhatsApp'}</button>;
 }
 
-export function Organizer({ code, booked, canShuffle, players }: { code: string; booked: boolean; canShuffle: boolean; players: { id: string; name: string }[] }) {
+/** Disdice solo il campo: la partita resta, con le risposte di tutti. */
+export function CancelCourt({ code }: { code: string }) {
+  const { pending, error, run } = useAction();
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <button type="button" onClick={() => setAsking(true)} className="mt-2 min-h-[44px] text-[15px] font-semibold text-danger">Disdici il campo</button>;
+  return (
+    <div className="mt-4">
+      <p className="mb-2.5 font-semibold">Disdici il campo? La partita resta, ma l&apos;orario torna libero per tutti.</p>
+      <div className="flex gap-2.5">
+        <button type="button" onClick={() => setAsking(false)} className="btn-ghost flex-1">No</button>
+        <button type="button" disabled={pending} onClick={() => run(() => cancelCourt(code))} className="btn-ghost flex-1 !text-danger">Sì, disdici</button>
+      </div>
+      <Err text={error} />
+    </div>
+  );
+}
+
+export function Organizer({ code, booked, manual, canShuffle, players }: { code: string; booked: boolean; manual: boolean; canShuffle: boolean; players: { id: string; name: string }[] }) {
   const { pending, error, run } = useAction();
   const [friend, setFriend] = useState('');
   const [asking, setAsking] = useState(false);
@@ -88,7 +105,7 @@ export function Organizer({ code, booked, canShuffle, players }: { code: string;
     <>
       <Section>Organizzi tu</Section>
       <div className="mt-3 space-y-3">
-        <button type="button" disabled={pending} onClick={() => run(() => setBooked(code, !booked))} className="btn-ghost w-full">{booked ? 'Il campo non è più prenotato' : 'Ho prenotato il campo'}</button>
+        {manual && <button type="button" disabled={pending} onClick={() => run(() => setBooked(code, !booked))} className="btn-ghost w-full">{booked ? 'Il campo non è più prenotato' : 'Ho prenotato il campo'}</button>}
         {canShuffle && <button type="button" disabled={pending} onClick={() => run(() => shuffleTeams(code))} className="btn-ghost w-full">Rifai squadre</button>}
         <form className="flex gap-2.5" onSubmit={(e) => { e.preventDefault(); run(() => addFriend(code, friend), () => setFriend('')); }}>
           <label htmlFor="amico" className="sr-only">Nome dell&apos;amico</label>

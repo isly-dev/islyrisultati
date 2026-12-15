@@ -8,20 +8,15 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { cleanName, lineup, shuffleSides, SIZES } from '@/lib/pickup';
 import { getPickup, GUEST_COOKIE, isCode, viewer } from '@/lib/pickupServer';
 import { romeToISO } from '@/lib/format';
+import { cleanPhone } from '@/lib/booking';
+import { dbError, isId, tellManagers } from '@/lib/bookingServer';
 
 export type Result = { ok: boolean; error?: string };
-
-/** I messaggi scritti nelle funzioni del database (P0001) sono per le persone, gli altri no. */
-const fail = (e: { code?: string; message?: string }): Result => {
-  if (e.code === 'P0001') return { ok: false, error: e.message };
-  console.error('partitella', e.code, e.message);
-  return { ok: false, error: 'Qualcosa è andato storto. Riprova.' };
-};
 
 async function call(fn: string, args: Record<string, unknown>, code: string): Promise<Result> {
   if (!isCode(code)) return { ok: false, error: 'Partita non trovata' };
   const { error } = await createAdminClient().rpc(fn, { p_code: code, ...args });
-  if (error) return fail(error);
+  if (error) return { ok: false, error: dbError(error) };
   revalidatePath(`/p/${code}`);
   revalidatePath('/');
   revalidatePath('/partitella');
@@ -56,7 +51,7 @@ export async function createPickup(formData: FormData) {
     p_owner: userId, p_name: name, p_kickoff: romeToISO(when), p_size: size,
     p_pitch: /^[0-9a-f-]{36}$/.test(pitch) ? pitch : null, p_place: pitch === 'altro' ? place : null, p_price: price,
   });
-  if (error) back(fail(error).error!);
+  if (error) back(dbError(error));
   revalidatePath('/');
   revalidatePath('/partitella');
   redirect(`/p/${data}`);
@@ -91,7 +86,35 @@ export async function setBooked(code: string, booked: boolean): Promise<Result> 
 }
 
 export async function cancelPickup(code: string): Promise<Result> {
-  return call('pickup_set', { p_owner: await owner(), p_booked: null, p_cancelled: true }, code);
+  const userId = await owner();
+  const active = hasCourt(await getPickup(code));
+  const r = await call('pickup_set', { p_owner: userId, p_booked: null, p_cancelled: true }, code);
+  if (r.ok && active) await tellManagers(code, 'cancelled');
+  return r;
+}
+
+const hasCourt = (p: Awaited<ReturnType<typeof getPickup>>) => p?.booking?.status === 'requested' || p?.booking?.status === 'confirmed';
+
+/** Prenota un orario libero. Con `code` sposta lì una partita già creata, altrimenti ne crea una. */
+export async function bookCourt(input: { court: string; start: string; name: string; phone: string; code: string | null }): Promise<Result> {
+  const userId = await owner();
+  const name = cleanName(input?.name), phone = cleanPhone(input?.phone);
+  if (!isId(input?.court) || Number.isNaN(+new Date(input?.start)) || (input.code != null && !isCode(input.code))) return { ok: false, error: 'Scegli un orario' };
+  if (!name) return { ok: false, error: 'Scrivi il tuo nome' };
+  if (!phone) return { ok: false, error: 'Scrivi un numero di telefono valido' };
+  const { data, error } = await createAdminClient().rpc('booking_create', {
+    p_user: userId, p_name: name, p_phone: phone, p_court: input.court, p_start: new Date(input.start).toISOString(), p_code: input.code,
+  });
+  if (error) return { ok: false, error: dbError(error) };
+  await tellManagers(data.code, data.status);
+  revalidatePath('/', 'layout');
+  redirect(`/p/${data.code}`);
+}
+
+export async function cancelCourt(code: string): Promise<Result> {
+  const r = await call('booking_cancel', { p_user: await owner() }, code);
+  if (r.ok) await tellManagers(code, 'cancelled');
+  return r;
 }
 
 export async function shuffleTeams(code: string): Promise<Result> {

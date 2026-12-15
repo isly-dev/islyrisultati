@@ -6,17 +6,19 @@ import { PushSettings } from '@/components/PushSettings';
 import { seasonLabel } from '@/lib/competitions';
 import { myPickups } from '@/lib/pickupServer';
 import { PickupHero, PickupRow } from '@/components/PickupCard';
+import { myPitches } from '@/lib/bookingServer';
 import { Welcome } from '@/components/Welcome';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ errore?: string }> }) {
   const { errore } = await searchParams;
   const user = await getUser();
   const supabase = await createClient();
-  const [{ data: rows }, [next, ...pickups]] = await Promise.all([
+  const [{ data: rows }, [next, ...pickups], pitches] = await Promise.all([
     supabase.from('group_members')
       .select('role, groups(id, name, season, competitions, comp:competitions!groups_competition_fkey(name, kind))')
       .eq('user_id', user.id).order('joined_at'),
     myPickups(user.id),
+    myPitches(user.id),
   ]);
   const groups = (rows ?? []).map((r: any) => ({
     id: r.groups.id, name: r.groups.name,
@@ -32,6 +34,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <Link href="/impostazioni" className="flex min-h-[44px] items-center text-sm text-muted">Impostazioni</Link>
       </div>
 
+      {pitches.map((p) => (
+        <Link key={p.id} href={`/gestore?campo=${p.id}`} className="lift my-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
+          <span><b className="block font-semibold">{p.name}</b><small className="text-sm text-muted">{!p.managed ? 'Da attivare' : p.waiting ? `${p.waiting} ${p.waiting === 1 ? 'richiesta' : 'richieste'} da confermare` : 'Il calendario del tuo campo'}</small></span>
+          {p.waiting > 0 ? <span className="font-cond text-[30px] leading-none text-accent">{p.waiting}</span> : <span className="font-cond text-2xl">›</span>}
+        </Link>
+      ))}
       {next && <PickupHero p={next} userId={user.id} />}
       {pickups.map((p) => <PickupRow key={p.code} p={p} />)}
       {!next && !groups.length && <Welcome />}

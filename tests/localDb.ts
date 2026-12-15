@@ -1,10 +1,11 @@
 // Il database vero (Postgres) in memoria, con le migrazioni del progetto: niente Docker, niente internet.
 import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
 export async function localDb() {
-  const db = new PGlite({ extensions: { pgcrypto } });
+  const db = new PGlite({ extensions: { pgcrypto, btree_gist } });
   // quello che nei progetti Supabase c'è già
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;

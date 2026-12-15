@@ -7,7 +7,8 @@ import { Turf, type Spot } from '@/components/Turf';
 import { fmtDay, fmtTime } from '@/lib/format';
 import { lineup, missingText, share, type Player } from '@/lib/pickup';
 import { getPickup, viewer } from '@/lib/pickupServer';
-import { Answer, AutoRefresh, Organizer, ShareButton } from './controls';
+import { telHref } from '@/lib/booking';
+import { Answer, AutoRefresh, CancelCourt, Organizer, ShareButton } from './controls';
 
 const load = cache(getPickup);
 type Props = { params: Promise<{ code: string }> };
@@ -35,6 +36,9 @@ export default async function PickupPage({ params }: Props) {
   const started = +new Date(p.kickoff) <= Date.now();
   const open = !started && !p.cancelled;
   const waitingAt = me ? l.waiting.indexOf(me) + 1 : 0;
+
+  const asked = p.booking?.status === 'requested', confirmed = p.booking?.status === 'confirmed';
+  const field = p.booked ? 'Prenotato' : asked ? 'In attesa del gestore' : 'Da prenotare';
 
   const title = p.cancelled ? 'Annullata'
     : started ? 'Si gioca'
@@ -79,17 +83,21 @@ export default async function PickupPage({ params }: Props) {
 
       {(p.place || p.phone) && (
         <>
-          <Section right={p.booked ? 'Prenotato' : 'Da prenotare'}>Campo</Section>
+          <Section right={field}>Campo</Section>
           <div className="card my-3">
-            <p className="font-semibold">{p.place}</p>
+            <p className="font-semibold">{p.place}{(asked || confirmed) && `, ${p.booking!.court}`}</p>
             {p.address && <p className="text-sm text-muted">{p.address}, {p.city}</p>}
             {p.price != null && p.price > 0 && <p className="text-sm text-muted">{p.price} € in tutto, si paga al campo</p>}
+            {mine && open && asked && <p className="mt-2 text-[15px]">L&apos;orario è tenuto per te. Se il gestore non risponde, chiamalo.</p>}
+            {mine && open && p.booking?.status === 'declined' && <p className="mt-2 text-[15px] font-semibold text-danger">Il gestore non può darti quest&apos;orario. Scegline un altro.</p>}
+            {mine && open && p.managed && !asked && !confirmed && !p.booked && <Link href={`/campi/${p.pitch_id}?partita=${code}`} className="btn-primary mt-3 w-full">Vedi gli orari liberi</Link>}
             {(p.phone || p.address) && (
               <div className="mt-3 flex gap-2.5">
-                {p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} className="btn-ghost flex-1">Chiama</a>}
+                {p.phone && <a href={telHref(p.phone)} className="btn-ghost flex-1">Chiama</a>}
                 {p.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.address}, ${p.city}`)}`} target="_blank" rel="noreferrer" className="btn-ghost flex-1">Mappa</a>}
               </div>
             )}
+            {mine && open && (asked || confirmed) && <CancelCourt code={code} />}
           </div>
         </>
       )}
@@ -98,7 +106,7 @@ export default async function PickupPage({ params }: Props) {
       {l.out.length > 0 && <><Section right={l.out.length}>Non vengono</Section><p className="py-1 text-muted">{l.out.map((x) => x.name).join(', ')}</p></>}
 
       {mine && open && (
-        <Organizer code={code} booked={p.booked} canShuffle={l.playing.length > 1}
+        <Organizer code={code} booked={p.booked} manual={!p.managed} canShuffle={l.playing.length > 1}
           players={p.players.filter((x) => x !== me).map((x) => ({ id: x.id, name: x.name }))} />
       )}
 

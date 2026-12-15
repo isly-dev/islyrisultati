@@ -6,7 +6,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import type { Msg } from '@/lib/notifyText';
 
 /** Categoria = chiave delle preferenze dell'utente. */
-export type PushKind = 'reminders' | 'results' | 'round' | 'bonus';
+export type PushKind = 'reminders' | 'results' | 'round' | 'bonus' | 'booking';
 export type PushItem = { userId: string; kind: PushKind; ref: string; msg: Msg; url: string };
 
 let ready: boolean | null = null;

@@ -1,0 +1,76 @@
+import 'server-only';
+import { redirect } from 'next/navigation';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { UUID, type Booking, type Day, type ManagedPitch, type Slot } from '@/lib/booking';
+import { fmtKickoff } from '@/lib/format';
+import { sendPush } from '@/lib/push';
+
+/** Messaggi scritti nelle funzioni del database (P0001): sono per le persone, gli altri no. */
+export function dbError(e: { code?: string; message?: string }) {
+  if (e.code === 'P0001' && e.message) return e.message;
+  console.error('prenotazioni', e.code, e.message);
+  return 'Qualcosa è andato storto. Riprova.';
+}
+
+export async function sessionUser() {
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  return user?.id ?? null;
+}
+
+async function read<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await createAdminClient().rpc(fn, args);
+  if (error) throw new Error(`${fn}: ${error.message}`);
+  return data as T;
+}
+
+export const getDay = (pitch: string, day: string) => read<Day>('booking_day', { p_pitch: pitch, p_day: day });
+export const getManagerDay = (user: string, pitch: string, day: string) =>
+  read<{ slots: Slot[]; bookings: Booking[] }>('manager_day', { p_user: user, p_pitch: pitch, p_day: day });
+
+/** I centri che gestisci. Se il database non è ancora aggiornato la home resta in piedi. */
+export async function myPitches(user: string): Promise<ManagedPitch[]> {
+  const { data, error } = await createAdminClient().rpc('manager_pitches', { p_user: user });
+  if (error) { console.error('centri non letti', error.message); return []; }
+  return (data ?? []) as ManagedPitch[];
+}
+
+/** Il centro aperto (?campo=), o il primo. Chi non gestisce niente torna alla home. */
+export async function managedPitch(wanted?: string) {
+  const user = await sessionUser();
+  if (!user) redirect('/login?next=%2Fgestore');
+  const pitches = await myPitches(user);
+  const pitch = pitches.find((p) => p.id === wanted) ?? pitches[0];
+  if (!pitch) redirect('/');
+  return { user, pitches, pitch };
+}
+
+const appUrl = () => (process.env.APP_URL ?? '').replace(/\/$/, '');
+
+/** Una notifica non arrivata non deve far fallire la prenotazione. */
+async function push(items: Parameters<typeof sendPush>[0]) {
+  try { await sendPush(items); } catch (e) { console.error('notifiche non inviate', e); }
+}
+
+/** Avvisa i gestori: nuova richiesta, campo preso o disdetto. */
+export async function tellManagers(code: string, what: 'requested' | 'confirmed' | 'cancelled') {
+  const { data: b } = await createAdminClient().rpc('booking_watchers', { p_code: code });
+  if (!b) return;
+  const title = { requested: 'Nuova richiesta', confirmed: 'Campo prenotato', cancelled: 'Campo disdetto' }[what];
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(b.start));
+  await push((b.users as string[]).map((userId) => ({
+    userId, kind: 'booking' as const, ref: `${b.booking}:${what}`,
+    msg: { title, body: `${b.name}, ${fmtKickoff(b.start)}, ${b.court}` }, url: `${appUrl()}/gestore?campo=${b.pitch}&giorno=${day}`,
+  })));
+}
+
+/** Avvisa chi ha prenotato: sì o no del gestore. */
+export async function tellPlayer(r: { user_id: string | null; code: string | null; start: string; place: string }, booking: string, yes: boolean) {
+  if (!r.user_id || !r.code) return;
+  await push([{
+    userId: r.user_id, kind: 'booking', ref: `${booking}:${yes ? 'si' : 'no'}`,
+    msg: yes ? { title: 'Campo confermato', body: `${r.place}, ${fmtKickoff(r.start)}` } : { title: 'Campo non disponibile', body: `${r.place}, ${fmtKickoff(r.start)}: scegli un altro orario` },
+    url: `${appUrl()}/p/${r.code}`,
+  }]);
+}
+
+export const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);

@@ -34,9 +34,19 @@ Chi entra per la prima volta sceglie se giocare ai risultati, a calcetto o a tut
 
 Per attivarla, **prima** di mettere online il codice:
 
-1. Esegui `supabase/migrations/0011_partitella.sql`.
+1. Esegui `supabase/migrations/0011_partitella.sql` e poi `supabase/migrations/0012_prenotazioni.sql`.
 2. Controlla telefoni e prezzi in `supabase/campi_termoli.sql`, poi eseguilo. Gli altri campi si aggiungono nella tabella `pitches`.
 3. I link `/p/` si aprono nell'app Android solo con un APK nuovo. Con quello vecchio si aprono nel browser.
+
+### Prenotazione con il gestore
+
+Un campo con un gestore iscritto mostra gli orari liberi e il tasto Prenota; gli altri restano con Chiama.
+
+1. Nell'SQL Editor di Supabase: `select pitch_invite('Termoli', 'Via Pertini');`. Torna un percorso `/gestore/entra/...`.
+2. Manda al gestore il link completo (`https://islyrisultati.vercel.app/gestore/entra/...`). Vale una volta sola, per 30 giorni.
+3. Il gestore entra con la sua email, aggiunge campi e prezzi, sceglie gli orari e salva.
+
+Una richiesta tiene occupato l'orario finché il gestore non risponde. Con "Conferma da sola" il campo è preso subito. Due prenotazioni sovrapposte sullo stesso campo le vieta il database. Il telefono di chi prenota lo vede solo il gestore. L'app non prende pagamenti.
 
 `npm test` prova anche queste regole su un Postgres in memoria, senza Docker.
 
