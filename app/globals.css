@@ -2,8 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Stile "schedina": carta, inchiostro, un solo rosso. Profondità con ombre nette, niente bagliori. */
-:root {
+/*
+ * Tre stili, scelti da ognuno nella pagina iniziale (cookie "stile", di default "stadio").
+ * Colori, font e ombre sono variabili: i componenti sono gli stessi per tutti.
+ */
+
+/* Schedina: carta, inchiostro, un solo rosso. Segue il tema chiaro/scuro del telefono. */
+:root, [data-theme=schedina] {
   color-scheme: light;
   --table: 216 209 193;
   --paper: 251 248 241;
@@ -12,11 +17,22 @@
   --mut: 109 103 92;
   --rule: 217 210 195;
   --red: 200 35 27;
+  --danger: 200 35 27;
   --green: 43 138 62;
   --shadow: 60 45 20;
+  --font-text: var(--f-barlow);
+  --font-cond: var(--f-barlow-cond);
+  --sh-lift: 0 1px 0 rgb(var(--rule)), 0 10px 18px -12px rgb(var(--shadow) / .45);
+  --sh-press: 0 5px 0 rgb(var(--red)), 0 12px 20px -8px rgb(var(--shadow) / .45);
+  --sh-key: 0 4px 0 rgb(var(--rule)), 0 8px 12px -8px rgb(var(--shadow) / .45);
+  --sh-inset: inset 0 3px 4px -2px rgb(var(--shadow) / .45);
+  --sh-sheet: 0 30px 60px -20px rgb(var(--shadow) / .5), 0 0 0 1px rgb(var(--rule));
+  /* nell'app Android le misure delle barre di sistema arrivano da Capacitor */
+  --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  [data-theme=schedina] {
     color-scheme: dark;
     --table: 11 10 9;
     --paper: 28 27 24;
@@ -25,10 +41,57 @@
     --mut: 163 156 142;
     --rule: 52 49 43;
     --red: 255 91 77;
+    --danger: 255 91 77;
     --green: 94 200 120;
     --shadow: 0 0 0;
   }
 }
+
+/* Stadio 3D: notte, campo in prospettiva, schede in rilievo, un solo verde lime. */
+[data-theme=stadio] {
+  color-scheme: dark;
+  --table: 6 16 11;
+  --paper: 16 28 21;
+  --tint: 26 46 35;
+  --ink: 238 245 239;
+  --mut: 147 169 155;
+  --rule: 38 68 51;
+  --red: 198 255 61;
+  --danger: 255 112 99;
+  --green: 120 230 150;
+  --shadow: 0 0 0;
+  --font-text: var(--f-inter);
+  --font-cond: var(--f-anton);
+  --sh-lift: 0 1px 0 #1d3527, 0 2px 0 #1a3024, 0 3px 0 #172b20, 0 4px 0 #14261c, 0 5px 0 #112118, 0 6px 0 #0e1c14, 0 22px 30px -12px #000;
+  --sh-press: 0 6px 0 #6f9a12, 0 16px 22px -8px #000;
+  --sh-key: 0 4px 0 #0b1610, 0 10px 14px -6px #000;
+  --sh-inset: inset 0 2px 5px rgb(0 0 0 / .55);
+  --sh-sheet: none;
+  font-synthesis: none;
+}
+
+/* Tabellone: il segnapunti dello stadio, cifre a palette e luce ambra. */
+[data-theme=tabellone] {
+  color-scheme: dark;
+  --table: 0 0 0;
+  --paper: 20 20 20;
+  --tint: 33 33 33;
+  --ink: 242 239 232;
+  --mut: 163 159 150;
+  --rule: 44 44 44;
+  --red: 255 178 26;
+  --danger: 255 112 99;
+  --green: 111 208 140;
+  --shadow: 0 0 0;
+  --font-text: var(--f-inter);
+  --font-cond: var(--f-oswald);
+  --sh-lift: 0 8px 18px -10px #000;
+  --sh-press: 0 4px 0 #8a5c00;
+  --sh-key: 0 3px 0 #000;
+  --sh-inset: inset 0 2px 4px rgb(0 0 0 / .6);
+  --sh-sheet: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -36,7 +99,7 @@
 body { background: rgb(var(--table)); color: rgb(var(--ink)); min-height: 100dvh; }
 
 @layer components {
-  .sheet { @apply mx-auto min-h-[100dvh] max-w-md bg-paper px-[18px] pb-28 shadow-sheet; }
+  .sheet { @apply mx-auto min-h-[100dvh] max-w-md bg-paper px-[18px] pb-28 pt-[var(--top)] shadow-sheet; }
   .card { @apply border border-line bg-paper p-4 shadow-lift; }
   .ticket { @apply relative border border-line bg-paper py-3 pl-5 pr-3.5 shadow-lift; }
   .ticket::before {
@@ -54,5 +117,61 @@ body { background: rgb(var(--table)); color: rgb(var(--ink)); min-height: 100dvh
   .score { @apply grid h-12 w-11 place-items-center border-[1.5px] border-ink bg-gradient-to-b from-tint to-paper font-cond text-[26px] font-bold tabular-nums shadow-inset; }
   .display { @apply font-cond font-extrabold uppercase leading-[.92]; text-shadow: 3px 3px 0 rgb(var(--tint)), 4px 4px 0 rgb(var(--rule)); }
 }
+
+/* ───────── Movimento, per tutti gli stili ───────── */
+main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+.ticket, .card, .lift, .btn, .score { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background-color .2s, border-color .2s; }
+
+/* ───────── Stadio 3D ───────── */
+[data-theme=stadio] body { background: rgb(var(--table)); }
+[data-theme=stadio] body::before {
+  content: ''; position: fixed; z-index: -1; left: -60%; right: -60%; bottom: 0; height: 120vh; pointer-events: none;
+  transform: perspective(1000px) rotateX(62deg); transform-origin: 50% 100%;
+  background:
+    linear-gradient(rgb(238 245 239 / .4), rgb(238 245 239 / .4)) 50% 0 / 3px 100% no-repeat,
+    radial-gradient(circle at 50% 0, transparent 150px, rgb(238 245 239 / .4) 151px 155px, transparent 156px),
+    repeating-linear-gradient(90deg, #0f3d24 0 48px, #124a2b 48px 96px);
+  border-top: 3px solid rgb(238 245 239 / .5);
+}
+[data-theme=stadio] body::after {
+  content: ''; position: fixed; z-index: -1; inset: 0; pointer-events: none;
+  background: linear-gradient(rgb(var(--table)) 28%, rgb(6 16 11 / .3) 62%, rgb(6 16 11 / .5));
+}
+[data-theme=stadio] .sheet { background: transparent; }
+[data-theme=stadio] .ticket, [data-theme=stadio] .card, [data-theme=stadio] .lift {
+  border-radius: 16px; border-color: rgb(var(--rule)); background-image: linear-gradient(#142219, #0d1712);
+}
+[data-theme=stadio] .ticket { transform: perspective(800px) rotateX(7deg); transform-origin: 50% 100%; }
+[data-theme=stadio] .ticket:hover, [data-theme=stadio] .ticket:focus-within { transform: perspective(800px) rotateX(0) translateY(-3px); }
+[data-theme=stadio] .ticket::before { display: none; }
+[data-theme=stadio] .btn, [data-theme=stadio] .input, [data-theme=stadio] .chip { border-radius: 12px; }
+[data-theme=stadio] .btn-primary { background: rgb(var(--red)); color: #06100b; }
+[data-theme=stadio] .border-ink { border-color: rgb(var(--rule)); }
+[data-theme=stadio] .section { border-color: rgb(var(--red)); }
+[data-theme=stadio] .score {
+  border: 0; border-radius: 9px; background: linear-gradient(#fff, #dfe8e1); color: #06100b; font-weight: 400;
+  box-shadow: 1px 1px 0 #b9c6bc, 2px 2px 0 #a3b2a7, 3px 3px 0 #8d9d91, 4px 4px 0 #76877b, 5px 5px 0 #5f7065, 8px 12px 16px rgb(0 0 0 / .7);
+}
+[data-theme=stadio] .display {
+  font-weight: 400;
+  text-shadow: 1px 1px 0 #8aa596, 2px 2px 0 #6f8a7b, 3px 3px 0 #4f6a5b, 4px 4px 0 #34503f, 5px 5px 0 #1f3a2b, 6px 6px 0 #102419, 8px 12px 18px rgb(0 0 0 / .7);
+}
+
+/* ───────── Tabellone ───────── */
+[data-theme=tabellone] .sheet { background: #0b0b0b radial-gradient(circle, #1a1a1a 1px, transparent 1.5px) 0 0 / 8px 8px; }
+[data-theme=tabellone] .ticket, [data-theme=tabellone] .card, [data-theme=tabellone] .lift { border-radius: 8px; }
+[data-theme=tabellone] .ticket::before { display: none; }
+[data-theme=tabellone] .btn, [data-theme=tabellone] .input, [data-theme=tabellone] .chip { border-radius: 6px; }
+[data-theme=tabellone] .btn-primary { background: rgb(var(--red)); color: #0b0b0b; }
+[data-theme=tabellone] .border-ink { border-color: rgb(var(--rule)); }
+[data-theme=tabellone] .section, [data-theme=tabellone] header.sticky { border-color: rgb(var(--red)); }
+[data-theme=tabellone] .score {
+  position: relative; border: 0; border-radius: 5px; background: linear-gradient(#262626 50%, #1a1a1a 50%);
+  color: rgb(var(--red)); font-family: var(--f-mono); font-weight: 700;
+  box-shadow: 0 2px 0 #000, 0 10px 16px -6px #000, inset 0 1px 0 #3a3a3a;
+}
+[data-theme=tabellone] .score::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #0b0b0b; }
+[data-theme=tabellone] .display { font-weight: 700; letter-spacing: .02em; text-shadow: none; }
 
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }

@@ -22,7 +22,7 @@ export function Avatar({ name, url, size = 30 }: { name: string; url?: string | 
 
 export function Header({ title, subtitle, back }: { title: string; subtitle?: string; back?: string }) {
   return (
-    <header className="sticky top-0 z-20 -mx-[18px] mb-3 flex items-center gap-2 border-b border-ink bg-paper px-[18px] py-3">
+    <header className="sticky top-0 z-20 -mx-[18px] -mt-[var(--top)] mb-3 flex items-center gap-2 border-b border-ink bg-paper px-[18px] pb-3 pt-[calc(12px+var(--top))]">
       {back && <Link href={back} className="-ml-2 grid h-10 w-10 place-items-center text-2xl" aria-label="Indietro">←</Link>}
       <h1 className="flex-1 font-cond text-2xl font-extrabold uppercase leading-none">{title}</h1>
       {subtitle && <span className="text-sm text-muted">{subtitle}</span>}
@@ -53,7 +53,7 @@ export function Tabs({ items, active }: { items: { href: string; label: string; 
 
 export function Move({ delta }: { delta: number }) {
   if (delta > 0) return <span className="ml-0.5 text-[11px] font-bold text-up">▲{delta}</span>;
-  if (delta < 0) return <span className="ml-0.5 text-[11px] font-bold text-accent">▼{-delta}</span>;
+  if (delta < 0) return <span className="ml-0.5 text-[11px] font-bold text-danger">▼{-delta}</span>;
   return null;
 }
 

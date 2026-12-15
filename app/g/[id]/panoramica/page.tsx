@@ -73,7 +73,7 @@ export default async function Panoramica({ params, searchParams }: { params: Pro
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-center text-xs text-muted">Il numero piccolo sono i punti presi, la sottolineatura rossa è il Jolly. I pronostici degli altri compaiono al fischio d&apos;inizio.</p>
+      <p className="mt-3 text-center text-xs text-muted">Il numero piccolo sono i punti presi, la sottolineatura colorata è il Jolly. I pronostici degli altri compaiono al fischio d&apos;inizio.</p>
     </main>
   );
 }

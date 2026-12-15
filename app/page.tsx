@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getUser } from '@/lib/group';
-import { createGroup, joinGroup, updateReminders, updateUsername } from './actions';
+import { cookies } from 'next/headers';
+import { createGroup, joinGroup, setStyle, updateReminders, updateUsername } from './actions';
+import { STYLES, styleOf } from '@/lib/style';
 import { Section } from '@/components/ui';
 import { PushSettings } from '@/components/PushSettings';
 import { seasonLabel } from '@/lib/competitions';
@@ -9,6 +11,7 @@ import { seasonLabel } from '@/lib/competitions';
 export default async function Home({ searchParams }: { searchParams: Promise<{ errore?: string }> }) {
   const { errore } = await searchParams;
   const user = await getUser();
+  const style = styleOf((await cookies()).get('stile')?.value);
   const supabase = await createClient();
   const [{ data: profile }, { data: rows }, { data: comps }] = await Promise.all([
     supabase.from('profiles').select('username, email_reminders, push_prefs').eq('id', user.id).single(),
@@ -72,6 +75,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <label className="sr-only" htmlFor="username">Nome</label>
         <input id="username" name="username" className="input" defaultValue={profile?.username} minLength={2} maxLength={24} />
         <button className="btn-ghost">Salva</button>
+      </form>
+
+      <Section>Stile</Section>
+      <form action={setStyle} className="grid grid-cols-3 gap-2 py-2">
+        {STYLES.map((s) => (
+          <button key={s.id} name="stile" value={s.id} aria-pressed={s.id === style}
+            className={`lift flex min-h-[64px] flex-col items-start justify-end gap-1 border p-2.5 text-left font-cond text-[15px] uppercase ${s.id === style ? 'border-accent bg-tint text-ink shadow-key' : 'border-line bg-paper text-muted'}`}>
+            <span aria-hidden="true" className="flex gap-1">{s.swatch.map((c) => <i key={c} className="h-3 w-3 rounded-full border border-line" style={{ background: c }} />)}</span>
+            {s.name}
+          </button>
+        ))}
       </form>
 
       <Section>Notifiche sul telefono</Section>

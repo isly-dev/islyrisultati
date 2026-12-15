@@ -1,0 +1,51 @@
+{
+  // Supabase locale per sviluppo e test (npx supabase start). Quello che manca usa i valori predefiniti.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "islyrisultati",
+  "api": {
+    "port": 54321,
+    // come i progetti cloud nuovi: ogni tabella va concessa esplicitamente (migrazione 0005)
+    "auto_expose_new_tables": false
+  },
+  "db": { "port": 54322, "major_version": 17 },
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/**"],
+    "rate_limit": { "sign_in_sign_ups": 1000, "token_verifications": 1000 },
+    "email": {
+      // come nel cloud: il primo accesso usa il template "confirmation", i successivi "magic_link"
+      "enable_confirmations": true,
+      "otp_length": 6,
+      "max_frequency": "1s",
+      "template": {
+        "confirmation": { "subject": "Il tuo codice per Isly Risultati", "content_path": "./supabase/templates/accesso.html" },
+        "magic_link": { "subject": "Il tuo codice per Isly Risultati", "content_path": "./supabase/templates/accesso.html" }
+      }
+    }
+  },
+  // progetto online: npx supabase config push --remote=ifszomweqtgpyrxamead
+  "remotes": {
+    "production": {
+      "project_id": "ifszomweqtgpyrxamead",
+      "auth": {
+        "site_url": "https://islyrisultati.vercel.app",
+        "additional_redirect_urls": ["https://islyrisultati.vercel.app/**"],
+        "rate_limit": { "sign_in_sign_ups": 30, "token_verifications": 30, "email_sent": 60 },
+        "email": {
+          "max_frequency": "1m0s",
+          // valori in .env.local, da esportare prima del push: mai nel repo
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.gmail.com",
+            "port": 587,
+            "user": "env(GMAIL_INDIRIZZO)",
+            "pass": "env(GMAIL_PASSWORD_APP)",
+            "admin_email": "env(GMAIL_INDIRIZZO)",
+            "sender_name": "Isly Risultati"
+          }
+        }
+      }
+    }
+  }
+}

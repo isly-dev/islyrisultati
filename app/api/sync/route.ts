@@ -8,6 +8,7 @@ export const maxDuration = 60;
 /**
  * GET /api/sync           → aggiorna fino a 8 competizioni (priorità: in diretta, usate dai gruppi, più vecchie)
  * GET /api/sync?code=PL   → aggiorna solo quella competizione
+ * GET /api/sync?live=1    → solo le competizioni con partite in corso
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
       }
       return NextResponse.json({ ok: true, results: [await syncCompetition(code)] });
     }
-    return NextResponse.json({ ok: true, results: await syncDue() });
+    return NextResponse.json({ ok: true, results: await syncDue(undefined, req.nextUrl.searchParams.get('live') === '1') });
   } catch (e) {
     return NextResponse.json({ ok: false, error: String(e) }, { status: 500 });
   }

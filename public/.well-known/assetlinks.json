@@ -1,0 +1,4 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "dev.isly.risultati", "sha256_cert_fingerprints": ["AD:45:45:9B:58:DC:88:80:B3:19:CE:58:B3:B4:B5:6F:29:EA:2A:8F:6D:BF:EB:90:6D:38:A9:28:8D:87:16:CC"] }
+}]

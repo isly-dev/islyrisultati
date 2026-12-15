@@ -1,7 +1,10 @@
 'use server';
 
+import { styleOf } from '@/lib/style';
+
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getGroupData } from '@/lib/group';
 import { isLocked, largestPowerOfTwo, standingsUpTo } from '@/lib/engine';
@@ -75,7 +78,16 @@ export async function savePushSubscription(sub: { endpoint?: string; keys?: { p2
   if (!endpoint.startsWith('https://') || !p256dh || !auth || endpoint.length > 1000) return { ok: false, error: 'Iscrizione non valida' };
   // stesso telefono passato a un altro account: l'iscrizione segue l'ultimo utente
   const { error } = await createAdminClient().from('push_subscriptions')
-    .upsert({ endpoint, user_id: user.id, p256dh, auth }, { onConflict: 'endpoint' });
+    .upsert({ endpoint, user_id: user.id, p256dh, auth, platform: 'web' }, { onConflict: 'endpoint' });
+  return error ? { ok: false, error: msg(error) } : { ok: true };
+}
+
+/** App nativa: al posto dell'iscrizione web c'è il token di Firebase. */
+export async function saveNativePush(token: string, platform: string) {
+  const { user } = await authed();
+  if (!/^[\w:-]{20,1000}$/.test(String(token)) || (platform !== 'android' && platform !== 'ios')) return { ok: false, error: 'Iscrizione non valida' };
+  const { error } = await createAdminClient().from('push_subscriptions')
+    .upsert({ endpoint: token, user_id: user.id, p256dh: null, auth: null, platform }, { onConflict: 'endpoint' });
   return error ? { ok: false, error: msg(error) } : { ok: true };
 }
 
@@ -88,6 +100,12 @@ export async function savePushPrefs(prefs: Record<string, unknown>) {
   const { supabase, user } = await authed();
   const clean = Object.fromEntries((['reminders', 'results', 'round', 'bonus'] as const).map((k) => [k, prefs?.[k] !== false]));
   await supabase.from('profiles').update({ push_prefs: clean }).eq('id', user.id);
+}
+
+/** Lo stile è una preferenza del dispositivo: basta un cookie, niente database. */
+export async function setStyle(formData: FormData) {
+  (await cookies()).set('stile', styleOf(String(formData.get('stile'))), { path: '/', maxAge: 60 * 60 * 24 * 400, sameSite: 'lax' });
+  revalidatePath('/', 'layout');
 }
 
 export async function updateReminders(formData: FormData) {
@@ -116,7 +134,20 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
     const m = byId.get(e.matchId);
     return m && !isLocked(m) && e.home != null && e.away != null && e.home >= 0 && e.away >= 0 && e.home <= 20 && e.away <= 20;
   });
-  if (!open.length) return { ok: true, saved: 0 };
+  // caselle svuotate = pronostico tolto
+  const cleared = entries.filter((e) => {
+    const m = byId.get(e.matchId);
+    return m && !isLocked(m) && (e.home == null || e.away == null);
+  }).map((e) => e.matchId);
+  if (cleared.length) {
+    const { error } = await supabase.from('predictions').delete()
+      .eq('group_id', groupId).eq('user_id', user.id).in('match_id', cleared);
+    if (error) return { ok: false, error: msg(error) };
+  }
+  if (!open.length) {
+    revalidatePath(`/g/${groupId}`, 'layout');
+    return { ok: true, saved: 0 };
+  }
 
   const jokerOk = jokerMatchId != null && open.some((e) => e.matchId === jokerMatchId);
   if (jokerOk) {

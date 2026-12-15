@@ -1,5 +1,7 @@
 import 'server-only';
 import webpush from 'web-push';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 import { createAdminClient } from '@/lib/supabase/server';
 import type { Msg } from '@/lib/notifyText';
 
@@ -17,22 +19,33 @@ function setup() {
   return ready;
 }
 
+/** App native: Firebase. Spento finché non c'è la chiave dell'account di servizio. */
+function fcm() {
+  const key = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!key) return null;
+  return getMessaging(getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(key)) }));
+}
+
+type Sub = { endpoint: string; user_id: string; p256dh: string | null; auth: string | null; platform: 'web' | 'android' | 'ios' };
+
 /**
  * Manda le notifiche rispettando le preferenze di ognuno.
  * Ogni (utente, categoria, ref) parte una sola volta: il registro viene scritto prima dell'invio.
  */
 export async function sendPush(items: PushItem[]) {
-  if (!setup() || !items.length) return { sent: 0 };
+  const web = setup(), native = fcm();
+  if ((!web && !native) || !items.length) return { sent: 0 };
   const db = createAdminClient();
   const userIds = [...new Set(items.map((i) => i.userId))];
 
   const [{ data: subs }, { data: profiles }] = await Promise.all([
-    db.from('push_subscriptions').select('endpoint, user_id, p256dh, auth').in('user_id', userIds),
+    db.from('push_subscriptions').select('endpoint, user_id, p256dh, auth, platform').in('user_id', userIds),
     db.from('profiles').select('id, push_prefs').in('id', userIds),
   ]);
   const prefs = new Map((profiles ?? []).map((p) => [p.id as string, (p.push_prefs ?? {}) as Record<string, boolean>]));
-  const subsBy = new Map<string, { endpoint: string; p256dh: string; auth: string }[]>();
-  for (const s of subs ?? []) subsBy.set(s.user_id, [...(subsBy.get(s.user_id) ?? []), s]);
+  const subsBy = new Map<string, Sub[]>();
+  // solo i canali configurati, o il registro segnerebbe come inviato un messaggio mai partito
+  for (const s of ((subs ?? []) as Sub[]).filter((s) => (s.platform === 'web' ? web : native))) subsBy.set(s.user_id, [...(subsBy.get(s.user_id) ?? []), s]);
 
   const wanted = items.filter((i) => subsBy.has(i.userId) && prefs.get(i.userId)?.[i.kind] !== false);
   if (!wanted.length) return { sent: 0 };
@@ -49,15 +62,23 @@ export async function sendPush(items: PushItem[]) {
   await Promise.all(wanted.filter((i) => isFresh.has(`${i.userId}|${i.kind}|${i.ref}`)).flatMap((i) =>
     subsBy.get(i.userId)!.map(async (s) => {
       try {
-        await webpush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ ...i.msg, url: i.url, tag: `${i.kind}:${i.ref}` }),
-          { TTL: 6 * 3600 },
-        );
+        const tag = `${i.kind}:${i.ref}`;
+        if (s.platform === 'web') {
+          await webpush.sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh!, auth: s.auth! } },
+            JSON.stringify({ ...i.msg, url: i.url, tag }),
+            { TTL: 6 * 3600 },
+          );
+        } else {
+          await native!.send({
+            token: s.endpoint, notification: i.msg, data: { url: i.url },
+            android: { priority: 'high', ttl: 6 * 3600_000, notification: { tag, channelId: 'partite' } },
+          });
+        }
         sent++;
       } catch (e: any) {
         // iscrizione scaduta o revocata dal telefono
-        if (e?.statusCode === 404 || e?.statusCode === 410) dead.push(s.endpoint);
+        if (e?.statusCode === 404 || e?.statusCode === 410 || e?.code === 'messaging/registration-token-not-registered') dead.push(s.endpoint);
       }
     })));
   if (dead.length) await db.from('push_subscriptions').delete().in('endpoint', dead);

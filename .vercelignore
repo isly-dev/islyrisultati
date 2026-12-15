@@ -1,0 +1,10 @@
+node_modules
+.next
+.vercel
+.env*
+android
+native
+tests
+test-results
+playwright-report
+*.tsbuildinfo

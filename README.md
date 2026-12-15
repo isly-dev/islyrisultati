@@ -54,7 +54,7 @@ Per attivarli:
 
 ## Sicurezza
 
-- I pronostici si bloccano al calcio d'inizio direttamente nel database (trigger). Non si aggirano neanche chiamando le API a mano.
+- I pronostici si bloccano al calcio d'inizio direttamente nel database (trigger) e non si possono spostare su un'altra partita. Non si aggirano neanche chiamando le API a mano.
 - I pronostici degli altri diventano visibili solo dal calcio d'inizio (Row Level Security).
 - Le risposte alle domande bonus restano nascoste fino alla scadenza.
 - Nomi e profili sono visibili solo a chi gioca nello stesso gruppo.
@@ -63,8 +63,8 @@ Per attivarli:
 
 ## Installazione
 
-1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i quattro file di `supabase/migrations` (da 0001 a 0004).
-2. **Auth**: in Authentication → URL Configuration imposta Site URL e il redirect `https://TUO-DOMINIO/auth/callback`. Per far entrare con il codice di 6 cifre (comodo nella PWA) aggiungi `{{ .Token }}` al template email "Magic Link".
+1. **Supabase**: crea un progetto e in SQL Editor esegui, in ordine, i sei file di `supabase/migrations` (da 0001 a 0006).
+2. **Auth**: in Authentication → URL Configuration imposta Site URL e il redirect `https://TUO-DOMINIO/auth/callback`. Per far entrare con il codice di 6 cifre incolla `supabase/templates/accesso.html` in **entrambi** i template email "Confirm signup" (primo accesso) e "Magic Link" (accessi successivi), e imposta a 6 la lunghezza del codice.
 3. **football-data.org**: registrati gratis e prendi la chiave. Il piano gratuito include la Serie A.
 4. **Variabili**: copia `.env.example` in `.env.local` e compilala.
 5. Avvio in locale:
@@ -80,6 +80,34 @@ Per attivarli:
 7. **Deploy su Vercel**: importa il repo e inserisci le stesse variabili.
    - Il cron in `vercel.json` gira una volta al giorno (limite del piano Hobby).
    - Per aggiornare i risultati ogni 5 minuti usa `supabase/cron_live.sql`.
+
+## Provare tutto in locale
+
+Serve Docker. Non tocca mai il progetto online.
+
+```bash
+npx supabase start     # database, login e posta finta (http://127.0.0.1:54324)
+npm run test:e2e       # giro completo con due giocatori, su schermo da telefono
+```
+
+- I test usano Google Chrome e un finto football-data.org. La porta 3000 deve essere libera.
+- **Attenzione:** `test:e2e` svuota il database locale prima di partire.
+- Per `npm run dev` metti in `.env.local` le chiavi stampate da `npx supabase start`.
+
+## App Android
+
+L'APK apre il sito online (`capacitor.config.ts`): le modifiche al sito arrivano senza reinstallarlo. Va ricostruito solo se cambia qualcosa in `android/`, `native/` o nei plugin Capacitor.
+
+```bash
+npm run apk            # costruisce l'APK firmato
+npm run apk pubblica   # lo costruisce e lo mette in download su /scarica
+```
+
+- Servono Java 21, Android SDK e `.env.produzione.local` (solo per pubblicare).
+- Prima di ogni rilascio aumenta `versionCode` e `versionName` in `android/app/build.gradle`.
+- La firma sta in `~/.isly`, fuori dal repo. **Fanne una copia:** se la perdi, chi ha già l'app non potrà più aggiornarla.
+- Gli inviti si aprono nell'app grazie a `public/.well-known/assetlinks.json`, che contiene l'impronta della firma.
+- Notifiche (Firebase): per costruire l'APK serve `android/app/google-services.json`, scaricato dalla console Firebase. Per inviarle serve la variabile `FIREBASE_SERVICE_ACCOUNT` su Vercel, con la chiave dell'account di servizio.
 
 ## Prossimi passi con Claude Code
 
