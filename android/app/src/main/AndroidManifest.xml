@@ -22,12 +22,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- gli inviti /join/CODICE si aprono nell'app (verificati da /.well-known/assetlinks.json) -->
+            <!-- gli inviti /join/CODICE e le partitelle /p/CODICE si aprono nell'app (verificati da /.well-known/assetlinks.json) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="islyrisultati.vercel.app" android:pathPrefix="/join/" />
+                <data android:scheme="https" android:host="islyrisultati.vercel.app" android:pathPrefix="/p/" />
             </intent-filter>
 
         </activity>

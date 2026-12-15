@@ -48,9 +48,9 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
   const anna = await phone(browser);
   await anna.goto('/');
   await login(anna, 'anna@example.com');
-  await expect(anna.getByRole('heading', { name: 'I miei giochi' })).toBeVisible();
+  await expect(anna.getByRole('heading', { name: 'Come vuoi giocare?' })).toBeVisible();
   await noSideScroll(anna);
-  await anna.getByRole('link', { name: 'Nuovo gioco' }).click();
+  await anna.getByRole('link', { name: 'Ai risultati' }).click();
   await anna.getByLabel('Nome del gioco').fill('Lega del bar');
   await anna.getByRole('button', { name: 'Crea gratis' }).click();
   await expect(anna.getByRole('heading', { name: 'Giornata 1' })).toBeVisible();
@@ -194,7 +194,7 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   const dario = await phone(browser);
   await dario.goto('/');
   await login(dario, 'dario@example.com');
-  await dario.getByRole('link', { name: 'Nuovo gioco' }).click();
+  await dario.getByRole('link', { name: 'Ai risultati' }).click();
   await dario.getByLabel('Nome del gioco').fill('Settimana del bar');
   await dario.getByRole('button', { name: 'Italia' }).click();
   await dario.getByText('Scegli tu le competizioni').click();

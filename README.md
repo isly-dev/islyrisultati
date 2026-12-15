@@ -23,6 +23,23 @@ Ogni gioco segue una competizione, scelta quando lo crei: Serie A, Premier Leagu
 
 Le regole dei punti si configurano per ogni gruppo. Di default sono come Kicktipp: esatto 4, differenza 3, esito 2.
 
+## Partitella e campi
+
+Chi entra per la prima volta sceglie se giocare ai risultati, a calcetto o a tutti e due. Una partitella non ha bisogno di un gruppo.
+
+- Chi organizza sceglie giorno, campo e numero di giocatori, poi manda il link `/p/CODICE`.
+- Chi riceve il link risponde "Ci sono" o "Non posso" **senza account**: lo riconosce un cookie nel suo browser. Se poi entra con l'account, la risposta diventa sua.
+- Gioca chi risponde prima, gli altri vanno in lista d'attesa ed entrano da soli se qualcuno rinuncia.
+- I nomi li vede chiunque abbia il link. Tabelle e funzioni delle partitelle sono chiuse alle API pubbliche: passano solo dal server.
+
+Per attivarla, **prima** di mettere online il codice:
+
+1. Esegui `supabase/migrations/0011_partitella.sql`.
+2. Controlla telefoni e prezzi in `supabase/campi_termoli.sql`, poi eseguilo. Gli altri campi si aggiungono nella tabella `pitches`.
+3. I link `/p/` si aprono nell'app Android solo con un APK nuovo. Con quello vecchio si aprono nel browser.
+
+`npm test` prova anche queste regole su un Postgres in memoria, senza Docker.
+
 ## Notifiche sul telefono
 
 Dalla pagina iniziale ognuno tocca "Attiva notifiche su questo telefono" e sceglie cosa ricevere:

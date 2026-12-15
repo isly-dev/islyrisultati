@@ -174,4 +174,9 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 [data-theme=tabellone] .score::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #0b0b0b; }
 [data-theme=tabellone] .display { font-weight: 700; letter-spacing: .02em; text-shadow: none; }
 
+/* ───────── Calcetto: prato pieno fino ai bordi, uguale in tutti gli stili ───────── */
+.turf { background: #17613a; color: #eef5ef; }
+.turf .display { color: #eef5ef; }
+[data-theme=schedina] .turf .display { text-shadow: 2px 2px 0 #0b2c1a; }
+
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }

@@ -27,3 +27,19 @@ export const teamLabel = (t: { short_name: string | null; name: string } | null)
 
 /** Destinazione dopo il login: solo percorsi interni, mai altri siti (nemmeno "//sito" o "/\\sito"). */
 export const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : '/');
+
+/** 'YYYY-MM-DDTHH:mm' inteso come ora italiana → ISO UTC */
+export function romeToISO(local: string) {
+  const guess = new Date(`${local}:00Z`);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Rome', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(guess).map((p) => [p.type, p.value]),
+  );
+  const asRome = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return new Date(guess.getTime() - (asRome - guess.getTime())).toISOString();
+}
+
+/** 'YYYY-MM-DD' di oggi in Italia, più `add` giorni. */
+export const romeDate = (add = 0) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() + add * 86_400_000));

@@ -1,0 +1,64 @@
+// Partitella: chi gioca, chi aspetta e le due squadre. Logica pura, testata.
+
+export type Player = { id: string; user_id: string | null; guest_id: string | null; name: string; going: boolean; side: 0 | 1 | null };
+export type Pickup = {
+  code: string; owner_id: string; kickoff: string; size: number; booked: boolean; cancelled: boolean; price: number | null;
+  place: string | null; address: string | null; city: string | null; phone: string | null;
+  players: Player[]; // in ordine di risposta
+};
+
+export const SIZES = [10, 14, 16, 22] as const;
+
+/** I primi `size` che hanno detto sì giocano, gli altri aspettano un posto. */
+export function lineup(p: Pick<Pickup, 'players' | 'size'>) {
+  const yes = p.players.filter((x) => x.going);
+  const playing = yes.slice(0, p.size);
+  const half = p.size / 2;
+  const teams: [Player[], Player[]] = [[], []];
+  // prima chi ha già una squadra, poi gli altri in quella con meno gente
+  for (const x of playing) if (x.side != null && teams[x.side].length < half) teams[x.side].push(x);
+  const placed = new Set(teams.flat());
+  for (const x of playing) if (!placed.has(x)) teams[teams[0].length <= teams[1].length ? 0 : 1].push(x);
+  return { playing, waiting: yes.slice(p.size), out: p.players.filter((x) => !x.going), teams, missing: p.size - playing.length };
+}
+
+/** Squadre a caso, con lo stesso numero di giocatori (uno in più se sono dispari). */
+export function shuffleSides(players: Player[], random = Math.random): Record<string, 0 | 1> {
+  const a = players.map((p) => p.id);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return Object.fromEntries(a.map((id, i) => [id, (i % 2) as 0 | 1]));
+}
+
+/** Quota a testa, arrotondata ai 10 centesimi in su: meglio avanzare che restare corti. */
+export function share(price: number | null, size: number) {
+  if (!price) return null;
+  const v = Math.ceil((price / size) * 10) / 10;
+  return `${Number.isInteger(v) ? v : v.toFixed(2).replace('.', ',')} €`;
+}
+
+/** Nome mostrato agli altri: una riga, al massimo 20 caratteri. */
+export const cleanName = (v: unknown) => [...String(v ?? '').replace(/\s+/g, ' ').trim()].slice(0, 20).join('').trim();
+
+export const missingText = (n: number) => (n <= 0 ? 'Siete al completo' : n === 1 ? 'Manca 1 giocatore' : `Mancano ${n} giocatori`);
+
+/** File dal portiere all'attacco, per squadra. */
+const ROWS: Record<number, number[]> = { 5: [1, 2, 2], 7: [1, 2, 3, 1], 8: [1, 3, 3, 1], 11: [1, 4, 4, 2] };
+
+/** Posizioni sul campo in prospettiva, in unità del disegno (larghezza 358). */
+export function spots(half: number) {
+  const height = half === 5 ? 384 : 520;
+  const top = 18, bottom = height - 18, middle = Math.round(top + (bottom - top) * 0.44);
+  const edge = (y: number) => 58 - 54 * ((y - top) / (bottom - top));
+  const rows = ROWS[half];
+  const place = (side: 0 | 1) => rows.flatMap((n, r) => {
+    // altezza del centro maglia: la squadra 0 in alto, la 1 in basso e più grande
+    const t = (r + 0.36) / rows.length;
+    const y = side === 0 ? top + (middle - top) * t : bottom - (bottom - middle) * t - 12;
+    const l = edge(y), w = 358 - 2 * l;
+    return Array.from({ length: n }, (_, i) => ({ x: l + (w * (i + 1)) / (n + 1) + (n === 2 ? (i ? 1 : -1) * (r % 2 ? 24 : 4) : 0), y }));
+  });
+  return { height, top, bottom, middle, edge, places: [place(0), place(1)] as const };
+}

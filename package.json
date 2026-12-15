@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx tests/engine.test.ts && tsx tests/competitions.test.ts && tsx tests/reminders.test.ts && tsx tests/notifyText.test.ts && tsx tests/espn.test.ts && tsx tests/weeks.test.ts",
+    "test": "tsx tests/engine.test.ts && tsx tests/competitions.test.ts && tsx tests/reminders.test.ts && tsx tests/notifyText.test.ts && tsx tests/espn.test.ts && tsx tests/weeks.test.ts && tsx tests/pickup.test.ts && tsx tests/pickupDb.test.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "npx --yes supabase@3 db reset && playwright test",
     "apk": "scripts/apk.sh"
@@ -28,6 +28,7 @@
   "devDependencies": {
     "@capacitor/android": "^8.7.1",
     "@capacitor/cli": "^8.7.1",
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.2",
