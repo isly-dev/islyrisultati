@@ -172,3 +172,13 @@ export const PRESETS: { label: string; codes: string[]; onlyTeamsOf: string }[] 
   { label: 'Olanda', codes: ['DED', 'KNVB', ...EUROPE], onlyTeamsOf: 'DED' },
   { label: 'Portogallo', codes: ['PPL', 'TDP', ...EUROPE], onlyTeamsOf: 'PPL' },
 ];
+
+type Result = { status: string; kickoff: string; home_score: number | null; away_score: number | null };
+/**
+ * football-data risponde a volte da una copia vecchia di un giorno: una partita già finita
+ * non torna "da giocare", si tiene il risultato salvato.
+ */
+export function keepResult<M extends Result>(fresh: M, stored: Result | undefined): M {
+  if (stored?.status !== 'FINISHED' || !['SCHEDULED', 'TIMED'].includes(fresh.status)) return fresh;
+  return { ...fresh, status: stored.status, kickoff: stored.kickoff, home_score: stored.home_score, away_score: stored.away_score };
+}
