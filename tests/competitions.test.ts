@@ -88,6 +88,7 @@ test('una copia vecchia dei dati non riporta "da giocare" una partita finita', (
   const r = (status: string, home_score: number | null, away_score: number | null) => ({ status, kickoff: '2026-12-14T19:45:00Z', home_score, away_score });
   const done = r('FINISHED', 1, 2);
   assert.deepEqual(keepResult(r('TIMED', null, null), done), done);
+  assert.deepEqual(keepResult(r('IN_PLAY', 1, 1), done), done);
   assert.deepEqual(keepResult(r('FINISHED', 2, 2), done), r('FINISHED', 2, 2)); // correzione del risultato
   assert.deepEqual(keepResult(done, r('TIMED', null, null)), done);
   assert.deepEqual(keepResult(r('TIMED', null, null), undefined), r('TIMED', null, null));

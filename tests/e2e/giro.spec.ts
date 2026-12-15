@@ -253,3 +253,16 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await expect(dario.getByText('Settimana italiana')).toHaveCount(0);
   expect((await admin().from('groups').select('id').eq('name', 'Settimana italiana')).data).toEqual([]);
 });
+
+test('il fischio finale di ESPN è ufficiale, anche se football-data è in ritardo', async ({ request }) => {
+  const sync = async (q: string) => (await request.get(`/api/sync?${q}`, { headers: { Authorization: 'Bearer e2e' } })).json();
+  const roma = async () => (await admin().from('matches').select('status, home_score, away_score').eq('id', 1011).single()).data;
+  await request.get('http://127.0.0.1:3199/fischio');
+  expect((await sync('code=SA')).ok).toBe(true);
+  expect(await roma()).toEqual({ status: 'TIMED', home_score: null, away_score: null });
+  expect((await sync('live=1')).results).toContainEqual({ code: 'SA', live: 1 });
+  expect(await roma()).toEqual({ status: 'FINISHED', home_score: 2, away_score: 0 });
+  // football-data la dà ancora da giocare: il risultato resta
+  expect(await sync('code=SA')).toMatchObject({ ok: true, results: [{ changed: 0 }] });
+  expect(await roma()).toEqual({ status: 'FINISHED', home_score: 2, away_score: 0 });
+});

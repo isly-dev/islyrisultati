@@ -126,16 +126,19 @@ function same(a: Ours['home'], b: EspnTeam | undefined) {
 /**
  * Abbina le partite ESPN alle nostre: stesso orario (±10 minuti) e squadre riconoscibili.
  * Se allo stesso orario c'è una sola partita per parte basta l'orario; altrimenti serve almeno una squadra.
+ * `final`: risultato che può diventare ufficiale. Servono entrambe le squadre e i 90 minuti:
+ * supplementari e rigori li conferma football-data, che può contare i gol in modo diverso.
  */
-export function pairLive(ours: Ours[], events: EspnEvent[]): Map<number, Live> {
-  const out = new Map<number, Live>();
+export function pairLive(ours: Ours[], events: EspnEvent[]): Map<number, Live & { final: boolean }> {
+  const out = new Map<number, Live & { final: boolean }>();
   const near = (a: string, b: string) => Math.abs(+new Date(a) - +new Date(b)) <= 10 * 60_000;
   for (const m of ours) {
     const cands = events.filter((e) => near(e.date, m.kickoff));
     const scored = cands.map((e) => {
       const c = e.competitions[0].competitors;
       const h = c.find((x) => x.homeAway === 'home'), a = c.find((x) => x.homeAway === 'away');
-      return { e, h, a, s: same(m.home, h?.team) + same(m.away, a?.team) };
+      const sh = same(m.home, h?.team), sa = same(m.away, a?.team);
+      return { e, h, a, s: sh + sa, both: sh > 0 && sa > 0 };
     }).sort((x, y) => y.s - x.s);
     const alone = cands.length === 1 && ours.filter((o) => near(o.kickoff, m.kickoff)).length === 1;
     const best = scored[0];
@@ -143,8 +146,10 @@ export function pairLive(ours: Ours[], events: EspnEvent[]): Map<number, Live> {
     const status = mapStatus(best.e.status);
     if (status !== 'IN_PLAY' && status !== 'PAUSED' && status !== 'FINISHED') continue;
     const n = (s?: string) => (s != null && s !== '' && !Number.isNaN(Number(s)) ? Number(s) : null);
+    const live_home = n(best.h?.score), live_away = n(best.a?.score);
     out.set(m.id, {
-      live_home: n(best.h?.score), live_away: n(best.a?.score), live_status: status,
+      final: best.both && best.e.status.type.name === 'STATUS_FULL_TIME' && live_home != null && live_away != null,
+      live_home, live_away, live_status: status,
       live_minute: status === 'IN_PLAY' ? best.e.status.displayClock ?? null : null,
     });
   }

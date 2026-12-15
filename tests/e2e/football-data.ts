@@ -31,14 +31,26 @@ const coppa = [['901', espnTeam('111', 'Juventus', 'JUV'), espnTeam('950', 'Pro 
     competitions: [{ competitors: [{ homeAway: 'home', score: '0', team: home }, { homeAway: 'away', score: '0', team: away }] }],
   }));
 
+let serieA: unknown[] = [];
+
 createServer((req, res) => {
   // al posto di ESPN, così i test non dipendono da internet: squadre di Serie A e due partite di Coppa Italia
   if (req.url?.startsWith('/espn/')) {
     res.setHeader('content-type', 'application/json');
     if (req.url.startsWith('/espn/ita.1/teams')) { res.end(JSON.stringify({ sports: [{ leagues: [{ teams: [{ team: { id: '111' } }] }] }] })); return; }
     if (req.url.startsWith('/espn/ita.coppa_italia/scoreboard')) { res.end(JSON.stringify({ events: coppa })); return; }
+    if (req.url.startsWith('/espn/ita.1/scoreboard')) { res.end(JSON.stringify({ events: serieA })); return; }
     res.end('{"events":[]}');
     return;
+  }
+  // Roma-Juventus: per ESPN è finita 2-0, football-data la dà ancora da giocare
+  if (req.url === '/fischio') {
+    const m = matches.find((x) => x.matchday === 2 && x.homeTeam.tla === 'ROM')!;
+    m.utcDate = new Date(now - 2 * HOUR).toISOString();
+    serieA = [{
+      id: '801', date: m.utcDate, season: { year: 2026 }, status: { type: { name: 'STATUS_FULL_TIME', state: 'post' } },
+      competitions: [{ competitors: [{ homeAway: 'home', score: '2', team: espnTeam('104', 'AS Roma', 'ROMA') }, { homeAway: 'away', score: '0', team: espnTeam('111', 'Juventus', 'JUV') }] }],
+    }];
   }
   if (req.url === '/finisci') {
     matches.filter((m) => m.matchday === 1).forEach((m, i) => {
