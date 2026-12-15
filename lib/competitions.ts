@@ -14,11 +14,13 @@ export const COMPETITIONS: Competition[] = [
   { code: 'PD', name: 'LaLiga', kind: 'league', source: 'fd', espn: 'esp.1' },
   { code: 'CDR', name: 'Copa del Rey', kind: 'cup', source: 'espn', espn: 'esp.copa_del_rey' },
   { code: 'BL1', name: 'Bundesliga', kind: 'league', source: 'fd', espn: 'ger.1' },
+  { code: 'DFB', name: 'DFB-Pokal', kind: 'cup', source: 'espn', espn: 'ger.dfb_pokal' },
   { code: 'FL1', name: 'Ligue 1', kind: 'league', source: 'fd', espn: 'fra.1' },
   { code: 'CDF', name: 'Coupe de France', kind: 'cup', source: 'espn', espn: 'fra.coupe_de_france' },
   { code: 'DED', name: 'Eredivisie', kind: 'league', source: 'fd', espn: 'ned.1' },
   { code: 'KNVB', name: 'KNVB Beker', kind: 'cup', source: 'espn', espn: 'ned.cup' },
   { code: 'PPL', name: 'Primeira Liga', kind: 'league', source: 'fd', espn: 'por.1' },
+  { code: 'TDP', name: 'Taça de Portugal', kind: 'cup', source: 'espn', espn: 'por.taca.portugal' },
   { code: 'ELC', name: 'Championship', kind: 'league', source: 'fd', espn: 'eng.2' },
   { code: 'CL', name: 'Champions League', kind: 'cup', source: 'fd', espn: 'uefa.champions' },
   { code: 'EL', name: 'Europa League', kind: 'cup', source: 'espn', espn: 'uefa.europa' },
@@ -158,3 +160,15 @@ export function stabilizeRounds(computed: Map<number, Round>, existing: Map<numb
   }
   return out;
 }
+
+/** Scorciatoie "settimana" per paese: campionato, coppe nazionali e le sue squadre in Europa. */
+const EUROPE = ['CL', 'EL', 'ECL'];
+export const PRESETS: { label: string; codes: string[]; onlyTeamsOf: string }[] = [
+  { label: 'Italia', codes: ['SA', 'CI', ...EUROPE], onlyTeamsOf: 'SA' },
+  { label: 'Inghilterra', codes: ['PL', 'FAC', 'EFL', ...EUROPE], onlyTeamsOf: 'PL' },
+  { label: 'Spagna', codes: ['PD', 'CDR', ...EUROPE], onlyTeamsOf: 'PD' },
+  { label: 'Germania', codes: ['BL1', 'DFB', ...EUROPE], onlyTeamsOf: 'BL1' },
+  { label: 'Francia', codes: ['FL1', 'CDF', ...EUROPE], onlyTeamsOf: 'FL1' },
+  { label: 'Olanda', codes: ['DED', 'KNVB', ...EUROPE], onlyTeamsOf: 'DED' },
+  { label: 'Portogallo', codes: ['PPL', 'TDP', ...EUROPE], onlyTeamsOf: 'PPL' },
+];

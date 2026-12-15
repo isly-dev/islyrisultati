@@ -32,20 +32,59 @@ const msg = (e: { message?: string } | null) => e?.message?.replace(/^.*?: /, ''
 
 // ───────────── Gruppi ─────────────
 
+/** Competizioni scelte nel modulo (caselle "competition") e filtro squadre, controllati sul database. */
+async function pickedCompetitions(supabase: Awaited<ReturnType<typeof createClient>>, formData: FormData) {
+  const codes = [...new Set(formData.getAll('competition').map(String))].slice(0, 12);
+  const only = String(formData.get('only_teams_of') ?? '') || null;
+  const { data } = await supabase.from('competitions').select('code, kind, current_season').in('code', codes).eq('enabled', true);
+  const comps = codes.map((c) => data?.find((x) => x.code === c)).filter((c): c is NonNullable<typeof c> => !!c);
+  if (!comps.length) return { error: 'Scegli almeno una competizione' } as const;
+  if (comps.length > 1 && comps.some((c) => c.kind === 'tournament')) return { error: 'Mondiali ed Europei si giocano da soli' } as const;
+  // una lega con una sola competizione e il filtro sul suo stesso campionato: il filtro non serve
+  const onlyTeamsOf = only && !(comps.length === 1 && comps[0].code === only) ? only : null;
+  return { comps, onlyTeamsOf } as const;
+}
+
 export async function createGroup(formData: FormData) {
   const { supabase, user } = await authed();
   const name = String(formData.get('name') ?? '').trim();
-  const code = String(formData.get('competition') ?? 'SA');
   if (name.length < 2) return;
-  const { data: comp } = await supabase.from('competitions').select('code, current_season').eq('code', code).eq('enabled', true).maybeSingle();
-  if (!comp) throw new Error('Competizione non disponibile');
+  const p = await pickedCompetitions(supabase, formData);
+  if ('error' in p) redirect(`/?errore=${encodeURIComponent(p.error!)}`);
   const { data, error } = await supabase
     .from('groups')
-    .insert({ name, owner_id: user.id, competition: comp.code, season: comp.current_season })
+    .insert({
+      name, owner_id: user.id, competition: p.comps[0].code, competitions: p.comps.map((c) => c.code),
+      only_teams_of: p.onlyTeamsOf, season: p.comps[0].current_season,
+    })
     .select('id')
     .single();
-  if (error) throw new Error(msg(error));
+  if (error) redirect(`/?errore=${encodeURIComponent(msg(error))}`);
   redirect(`/g/${data.id}`);
+}
+
+export async function updateCompetitions(groupId: string, formData: FormData) {
+  const { supabase } = await authed();
+  const p = await pickedCompetitions(supabase, formData);
+  if ('error' in p) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(p.error!)}`);
+  const { error } = await supabase.from('groups')
+    .update({ competition: p.comps[0].code, competitions: p.comps.map((c) => c.code), only_teams_of: p.onlyTeamsOf })
+    .eq('id', groupId);
+  if (error) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(msg(error))}`);
+  revalidatePath(`/g/${groupId}`, 'layout');
+  redirect(`/g/${groupId}/gruppo?ok=competizioni`);
+}
+
+/** Solo il proprietario (RLS): via la lega con pronostici, domande e membri. */
+export async function deleteGroup(groupId: string, formData: FormData) {
+  const { supabase } = await authed();
+  if (String(formData.get('conferma') ?? '').trim().toUpperCase() !== 'ELIMINA') {
+    redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent('Scrivi ELIMINA per confermare')}`);
+  }
+  const { data, error } = await supabase.from('groups').delete().eq('id', groupId).select('id');
+  if (error || !data?.length) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(error ? msg(error) : 'Solo chi ha creato la lega può eliminarla')}`);
+  revalidatePath('/', 'layout');
+  redirect('/');
 }
 
 export async function joinGroup(formData: FormData) {

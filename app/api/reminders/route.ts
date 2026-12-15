@@ -4,6 +4,7 @@ import { dueReminders } from '@/lib/reminders';
 import { fmtKickoff } from '@/lib/format';
 import { bonusText, reminderText } from '@/lib/notifyText';
 import { sendPush, type PushItem } from '@/lib/push';
+import { loadGroupMatches } from '@/lib/groupMatches';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -28,21 +29,8 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
   const appUrl = (process.env.APP_URL ?? req.nextUrl.origin).replace(/\/$/, '');
 
-  const { data: groups } = await db.from('groups').select('id, name, competition, season');
+  const { data: groups } = await db.from('groups').select('id, name, competitions, season, weekly, only_teams_of');
   if (!groups?.length) return NextResponse.json({ ok: true, emails: 0, push: 0 });
-
-  // partite dei prossimi 7 giorni per ogni competizione/stagione usata
-  const keys: string[] = [...new Set<string>(groups.map((g) => `${g.competition}:${g.season}`))];
-  const matchesByKey = new Map<string, any[]>();
-  for (const k of keys) {
-    const [competition, season] = k.split(':');
-    const { data } = await db.from('matches')
-      .select('id, matchday, round_name, kickoff, status, home:teams!matches_home_team_id_fkey(short_name), away:teams!matches_away_team_id_fkey(short_name)')
-      .eq('competition', competition).eq('season', Number(season))
-      .gt('kickoff', new Date(now).toISOString())
-      .lt('kickoff', new Date(now + 7 * 86_400_000).toISOString());
-    matchesByKey.set(k, data ?? []);
-  }
 
   let emails = 0;
   const errors: string[] = [];
@@ -72,7 +60,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const matches = matchesByKey.get(`${g.competition}:${g.season}`) ?? [];
+    // partite della lega nei prossimi 7 giorni, con i turni della lega (giornate o settimane)
+    const matches = (await loadGroupMatches<any>(db, g as any))
+      .filter((m) => +new Date(m.kickoff) > now && +new Date(m.kickoff) < now + 7 * 86_400_000);
     if (!matches.length) continue;
     const { data: preds } = await db.from('predictions').select('user_id, match_id').eq('group_id', g.id).in('match_id', matches.map((m) => m.id));
     const labelOf = (md: number) => matches.find((m) => m.matchday === md && m.round_name)?.round_name ?? `Giornata ${md}`;

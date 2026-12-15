@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { COMPETITIONS, seasonLabel } from '@/lib/competitions';
 import { withLive, type LiveCols } from '@/lib/espn';
+import { loadGroupMatches, type GroupScope } from '@/lib/groupMatches';
 import {
   computeGroup, cup, currentMatchday, headToHead, openMatchday, matchdayList, matchdayStatus, standingsUpTo,
   type BonusAnswerLite, type MatchLite, type PredLite, type Rules,
@@ -49,7 +50,7 @@ export const getGroupData = cache(async (groupId: string) => {
   const supabase = await createClient();
   const user = await getUser();
 
-  const { data: group } = await supabase.from('groups').select('*, competitions(name, kind)').eq('id', groupId).maybeSingle();
+  const { data: group } = await supabase.from('groups').select('*, comp:competitions!groups_competition_fkey(name, kind)').eq('id', groupId).maybeSingle();
   if (!group) notFound();
 
   const [membersRes, matchesRes, predictions, bqRes] = await Promise.all([
@@ -58,16 +59,7 @@ export const getGroupData = cache(async (groupId: string) => {
       .select('user_id, role, joined_at, profiles(username, avatar_url)')
       .eq('group_id', groupId)
       .order('joined_at'),
-    supabase
-      .from('matches')
-      .select(
-        'id, matchday, round_name, kickoff, status, home_score, away_score, live_home, live_away, live_status, live_minute, ' +
-          'home:teams!matches_home_team_id_fkey(name, short_name, tla), ' +
-          'away:teams!matches_away_team_id_fkey(name, short_name, tla)',
-      )
-      .eq('competition', group.competition)
-      .eq('season', group.season)
-      .order('kickoff'),
+    loadGroupMatches<Match & LiveCols & { competition: string; home_team_id: number | null; away_team_id: number | null }>(supabase, group as GroupScope),
     fetchAllPredictions(supabase, groupId),
     supabase.from('bonus_questions').select('*').eq('group_id', groupId).order('deadline'),
   ]);
@@ -81,7 +73,7 @@ export const getGroupData = cache(async (groupId: string) => {
   const me = members.find((m) => m.userId === user.id);
   if (!me) notFound();
 
-  const matches = withLive((matchesRes.data ?? []) as unknown as (Match & LiveCols)[]) as Match[];
+  const matches = withLive(matchesRes) as (Match & { competition: string })[];
   const bonusQuestions = (bqRes.data ?? []) as BonusQuestion[];
 
   let bonusAnswers: BonusAnswerLite[] = [];
@@ -124,15 +116,22 @@ export const getGroupData = cache(async (groupId: string) => {
     ? cup(cupPlayers, group.cup_start_matchday, ptsOf, statusOf)
     : null;
 
-  // etichette dei turni: "Giornata 15" oppure "Ottavi · andata"
+  // etichette dei turni: "Giornata 15", "Ottavi · andata" oppure "Settimana 15–21 dic"
   const roundNames = new Map<number, string>();
   for (const m of matches) if (m.round_name && !roundNames.has(m.matchday)) roundNames.set(m.matchday, m.round_name);
   const roundLabel = (md: number) => roundNames.get(md) ?? `Giornata ${md}`;
-  const compInfo = (group as any).competitions as { name: string; kind: string } | null;
+  const compInfo = (group as any).comp as { name: string; kind: string } | null;
+  const codes = group.competitions as string[];
+  const nameOf = (code: string) => COMPETITIONS.find((c) => c.code === code)?.name ?? code;
   const competition = {
     code: group.competition as string,
-    name: compInfo?.name ?? COMPETITIONS.find((c) => c.code === group.competition)?.name ?? group.competition,
+    // più competizioni: "Serie A + 4"
+    name: codes.length > 1 ? `${compInfo?.name ?? nameOf(group.competition)} + ${codes.length - 1}` : compInfo?.name ?? nameOf(group.competition),
     kind: compInfo?.kind ?? 'league',
+    codes,
+    weekly: !!group.weekly,
+    onlyTeamsOf: (group.only_teams_of as string | null) ?? null,
+    nameOf,
   };
   const season = seasonLabel(competition.kind, group.season);
 

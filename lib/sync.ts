@@ -1,7 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/server';
 import { assignRounds, competitionOf, stabilizeRounds, type StoredRound } from '@/lib/competitions';
-import { leaguePhaseMatchdays, liveDays, pairLive, syncMonths, toRows, type EspnEvent, type Ours, type Team } from '@/lib/espn';
-import { matchdayStatus, type MatchLite } from '@/lib/engine';
+import { leaguePhaseMatchdays, liveDays, TEAM_OFFSET, pairLive, syncMonths, toRows, type EspnEvent, type Ours, type Team } from '@/lib/espn';
 import { notifyAfterSync } from '@/lib/notify';
 
 type FdTeam = { id: number | null; name: string | null; shortName?: string; tla?: string };
@@ -58,6 +57,14 @@ async function espnGet(slug: string, dates: string) {
   return ((await res.json()) as { events?: EspnEvent[] }).events ?? [];
 }
 
+/** ESPN: numeri delle squadre di un campionato. */
+async function espnTeams(slug: string) {
+  const res = await fetch(`${ESPN}/${slug}/teams`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`ESPN ${slug} squadre ${res.status}`);
+  const json = (await res.json()) as { sports?: { leagues?: { teams?: { team: { id: string } }[] }[] }[] };
+  return (json.sports?.[0]?.leagues?.[0]?.teams ?? []).map((t) => Number(t.team.id)).filter(Number.isFinite);
+}
+
 /** ESPN: i giorni in corso (controllo di ogni minuto), i mesi vicini, o l'intera stagione una volta al giorno. */
 async function fromEspn(slug: string, mode: 'live' | 'near' | 'full') {
   const dates = mode === 'live' ? liveDays() : mode === 'full' ? syncMonths(Date.now(), 6, 7) : syncMonths();
@@ -72,10 +79,12 @@ export async function syncCompetition(code: string, live = false) {
   if (!comp) throw new Error(`competizione sconosciuta ${code}`);
   const db = createAdminClient();
 
+  // una volta al giorno: coppe ESPN scaricate per intero, elenco squadre dei campionati rinfrescato
+  const { data: c } = await db.from('competitions').select('last_full_sync_at, team_ids').eq('code', code).single();
+  const full = !c?.last_full_sync_at || Date.now() - +new Date(c.last_full_sync_at) > 24 * 3600_000
+    || (comp.kind === 'league' && !(c?.team_ids as number[] | null)?.length);
   let fetched: { season: number | null; rows: Norm[]; partial: boolean };
   if (comp.source === 'espn') {
-    const { data: c } = await db.from('competitions').select('last_full_sync_at').eq('code', code).single();
-    const full = !c?.last_full_sync_at || Date.now() - +new Date(c.last_full_sync_at) > 24 * 3600_000;
     fetched = await fromEspn(comp.espn, full ? 'full' : live ? 'live' : 'near');
   } else {
     fetched = await fromFootballData(code);
@@ -145,26 +154,24 @@ export async function syncCompetition(code: string, live = false) {
   if (existing.size) {
     const before = new Map<number, string>((stored ?? []).map((r) => [r.id as number, r.status as string]));
     const finished = rows.filter((r) => r.status === 'FINISHED' && before.has(r.id) && before.get(r.id) !== 'FINISHED').map((r) => r.id);
-    // il turno è "concluso" guardando tutte le partite salvate, non solo i mesi appena scaricati
-    const all = new Map<number, { matchday: number; kickoff: string; status: string }>(
-      (stored ?? []).map((r) => [r.id as number, { matchday: r.matchday as number, kickoff: r.kickoff as string, status: r.status as string }]));
-    for (const r of rows) all.set(r.id, { matchday: r.matchday, kickoff: r.kickoff, status: r.status });
-    const lite = (st: (id: number, cur: string) => string): MatchLite[] =>
-      [...all].map(([id, r]) => ({ id, matchday: r.matchday, kickoff: r.kickoff, status: st(id, r.status), home_score: null, away_score: null }));
-    const prev = lite((id, cur) => before.get(id) ?? cur);
-    const next = lite((_, cur) => cur);
-    const mds = [...new Set(finished.map((id) => all.get(id)!.matchday))];
-    const completed = mds.filter((md) => matchdayStatus(prev, md) !== 'done' && matchdayStatus(next, md) === 'done');
     try {
-      notified = (await notifyAfterSync(code, season, finished, completed)).sent;
+      notified = (await notifyAfterSync(code, season, finished)).sent;
     } catch (e) {
       console.error('notifiche non inviate', e);
     }
   }
 
+  // squadre del campionato, per il filtro "solo le squadre di" delle leghe settimanali:
+  // i numeri di questa fonte e quelli dell'altra (ESPN ha un elenco squadre per campionato)
+  let teamIds: number[] | undefined;
+  if (comp.kind === 'league' && full) {
+    const espnIds = await espnTeams(comp.espn).catch(() => [] as number[]);
+    teamIds = [...new Set([...teams.keys(), ...espnIds.map((id) => TEAM_OFFSET + id)])];
+  }
+
   const now = new Date().toISOString();
   await db.from('competitions')
-    .update({ current_season: season, last_synced_at: now, ...(comp.source === 'espn' && !fetched.partial ? { last_full_sync_at: now } : {}) })
+    .update({ current_season: season, last_synced_at: now, ...(full ? { last_full_sync_at: now } : {}), ...(teamIds ? { team_ids: teamIds } : {}) })
     .eq('code', code);
 
   return { code, season, teams: teams.size, matches: rows.length, changed: changed.length, notified };
@@ -213,11 +220,11 @@ export async function syncDue(max = MAX_PER_RUN, onlyLive = false) {
       .gte('kickoff', new Date(now - 3 * 3600_000).toISOString())
       .lte('kickoff', new Date(now + 15 * 60_000).toISOString())
       .neq('status', 'FINISHED'),
-    db.from('groups').select('competition'),
+    db.from('groups').select('competitions'),
   ]);
 
   const live = new Set((liveRows ?? []).map((r) => r.competition as string));
-  const used = new Set((groupRows ?? []).map((r) => r.competition as string));
+  const used = new Set((groupRows ?? []).flatMap((r) => r.competitions as string[]));
   const age = (c: { last_synced_at: string | null }) => (c.last_synced_at ? +new Date(c.last_synced_at) : 0);
   const known = (comps ?? []).filter((c) => competitionOf(c.code));
   const isEspn = (code: string) => competitionOf(code)!.source === 'espn';

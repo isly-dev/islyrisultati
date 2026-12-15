@@ -22,9 +22,24 @@ const matches = ROUNDS.flatMap((pairs, r) => pairs.map(([h, a], i) => ({
   score: { fullTime: { home: null as number | null, away: null as number | null } },
 })));
 
+// Coppa Italia nella stessa settimana della giornata 2: Juventus (in Serie A) e una partita tra squadre di Serie C
+const espnTeam = (id: string, name: string, abbreviation: string) => ({ id, displayName: name, shortDisplayName: name, abbreviation });
+const coppa = [['901', espnTeam('111', 'Juventus', 'JUV'), espnTeam('950', 'Pro Vercelli', 'PRO')], ['902', espnTeam('951', 'Alessandria', 'ALE'), espnTeam('952', 'Novara', 'NOV')]]
+  .map(([id, home, away]) => ({
+    id, date: matches.find((m) => m.matchday === 2)!.utcDate, season: { year: 2026, slug: 'round-of-16' },
+    status: { type: { name: 'STATUS_SCHEDULED', state: 'pre' } },
+    competitions: [{ competitors: [{ homeAway: 'home', score: '0', team: home }, { homeAway: 'away', score: '0', team: away }] }],
+  }));
+
 createServer((req, res) => {
-  // al posto di ESPN: nessuna partita, così i test non dipendono da internet
-  if (req.url?.startsWith('/espn/')) { res.setHeader('content-type', 'application/json'); res.end('{"events":[]}'); return; }
+  // al posto di ESPN, così i test non dipendono da internet: squadre di Serie A e due partite di Coppa Italia
+  if (req.url?.startsWith('/espn/')) {
+    res.setHeader('content-type', 'application/json');
+    if (req.url.startsWith('/espn/ita.1/teams')) { res.end(JSON.stringify({ sports: [{ leagues: [{ teams: [{ team: { id: '111' } }] }] }] })); return; }
+    if (req.url.startsWith('/espn/ita.coppa_italia/scoreboard')) { res.end(JSON.stringify({ events: coppa })); return; }
+    res.end('{"events":[]}');
+    return;
+  }
   if (req.url === '/finisci') {
     matches.filter((m) => m.matchday === 1).forEach((m, i) => {
       m.utcDate = new Date(now - (5 - i) * HOUR).toISOString();

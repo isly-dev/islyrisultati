@@ -98,6 +98,8 @@ test('date da chiedere a ESPN', () => {
 
 test('fasi ESPN: turni numerati, preliminari e trentaduesimi', () => {
   assert.equal(stageOf('seventh-round'), 'ROUND_7');
+  assert.equal(stageOf('3rd-round'), 'ROUND_3');
+  assert.equal(stageOf('1st-round'), 'ROUND_1');
   assert.equal(stageOf('first-preliminary-round'), 'PRELIMINARY_1');
   assert.equal(stageOf('round-of-64'), 'ROUND_OF_64');
   assert.equal(stageOf('qualifying-round'), 'QUALIFICATION');
