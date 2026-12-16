@@ -183,4 +183,13 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 .turf .display { color: #eef5ef; }
 [data-theme=schedina] .turf .display { text-shadow: 2px 2px 0 #0b2c1a; }
 
+/* ───────── In piedi: stadio di notte, uguale in tutti gli stili ───────── */
+.arena { background: linear-gradient(#04100a, #0f3b24 340px); }
+.arena .display { color: #eef5ef; }
+[data-theme=schedina] .arena .score { color: rgb(var(--ink)); }
+[data-theme=schedina] .arena .display { text-shadow: 2px 2px 0 #1f3a2b; }
+.arena-pitch { background: repeating-linear-gradient(#17613a 0 48px, #1f7a4b 48px 96px); border-top: 2px solid rgb(238 245 239 / .6); }
+.arena-man { transition: left .75s cubic-bezier(.5,-.3,.3,1.2), top .75s cubic-bezier(.5,-.3,.3,1.2), width .75s; }
+@media (prefers-reduced-motion: reduce) { .arena-man { transition: none; } }
+
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }

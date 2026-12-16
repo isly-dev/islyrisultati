@@ -23,6 +23,16 @@ Ogni gioco segue una competizione, scelta quando lo crei: Serie A, Premier Leagu
 
 Le regole dei punti si configurano per ogni gruppo. Di default sono come Kicktipp: esatto 4, differenza 3, esito 2.
 
+## In piedi
+
+La scheda "In piedi" (ex Panoramica) trasforma i risultati esatti in un gioco a eliminazione: a ogni gol cade chi non può più prendere l'esatto. I punti della lega non cambiano.
+
+- Si ricalcola sempre dal punteggio attuale: se il VAR toglie un gol, chi era caduto si rialza.
+- Chi è fuori può gufare uno ancora in piedi: un gufo a testa per partita, senza ripensamenti.
+- Se l'esatto lo prende uno solo (con almeno 3 pronostici), si può condividere l'immagine "Ultimo in piedi". Dentro l'app Android per ora parte solo il testo.
+
+Per i gufi va eseguita `supabase/migrations/0013_in_piedi.sql`; senza, tutto il resto funziona.
+
 ## Partitella e campi
 
 Chi entra per la prima volta sceglie se giocare ai risultati, a calcetto o a tutti e due. Una partitella non ha bisogno di un gruppo.
@@ -149,7 +159,7 @@ app/
   join/[code]/             link d'invito
   g/[id]/                  home del gruppo
   g/[id]/pronostici/       inserimento pronostici + Jolly
-  g/[id]/panoramica/       tabella pronostici di tutti
+  g/[id]/panoramica/       In piedi: giornata, partita in diretta e tabella di tutti
   g/[id]/classifica/       generale · scontri diretti · coppa
   g/[id]/statistiche/      le tue statistiche e grafico
   g/[id]/bonus/            domande bonus

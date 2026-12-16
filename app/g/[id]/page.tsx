@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getGroupData } from '@/lib/group';
+import { fate } from '@/lib/alive';
 import { isLocked, key } from '@/lib/engine';
 import { fmtKickoff, fmtRange } from '@/lib/format';
 import { Entry, Meter, Section } from '@/components/ui';
@@ -69,6 +70,13 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
         </span>
         <span className="font-cond text-[30px] font-bold tabular-nums">{done}/{mdMatches.length}</span>
       </Link>
+
+      {live.slice(0, 2).map((m) => {
+        const p = predictions.find((x) => x.user_id === me.userId && x.match_id === m.id), f = fate(m, p);
+        const up = predictions.filter((x) => x.match_id === m.id && memberById.has(x.user_id) && fate(m, x) === 'alive').length;
+        return <Entry key={m.id} href={`${base}/panoramica/${m.id}`} title={f === 'alive' ? 'Sei ancora in piedi' : f === 'out' ? 'Sei fuori: gufa chi resta' : 'Chi resta in piedi?'}
+          sub={`${m.home?.short_name} ${m.home_score ?? 0}–${m.away_score ?? 0} ${m.away?.short_name}${p ? `, hai detto ${p.home}–${p.away}` : ''}`} big={up} red />;
+      })}
 
       <Section right={`${d.members.length} giocatori`}>La tua lega</Section>
       <Entry href={`${base}/classifica`} title="Classifica generale" sub={gapText} big={`${myStanding.rank}°`} />

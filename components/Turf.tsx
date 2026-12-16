@@ -1,6 +1,6 @@
 import { spots } from '@/lib/pickup';
 
-const SHIRT = 'M13 2 L3 8 L7 17 L11 15 V34 H29 V15 L33 17 L37 8 L27 2 C25 6 15 6 13 2Z';
+export const SHIRT = 'M13 2 L3 8 L7 17 L11 15 V34 H29 V15 L33 17 L37 8 L27 2 C25 6 15 6 13 2Z';
 
 export type Look = 'chiari' | 'scuri' | 'tu' | 'vuoto';
 const LOOKS: Record<Look, { fill: string; stroke: string; dash?: string }> = {
