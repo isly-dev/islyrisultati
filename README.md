@@ -1,4 +1,4 @@
-# Isly Risultati
+# Isly Calcio
 
 Gioco di pronostici di calcio tra amici, in stile Kicktipp: gruppi privati, pronostici per giornata, classifica, scontri diretti, coppa a eliminazione e panoramica dei pronostici. È una PWA: dal telefono si può installare con "Aggiungi a schermata Home".
 

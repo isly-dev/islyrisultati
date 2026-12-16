@@ -30,7 +30,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   return (
     <main>
       <div className="flex items-center justify-between border-b border-ink pb-1 pt-2.5">
-        <span className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Risultati</span></span>
+        <span className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Calcio</span></span>
         <Link href="/impostazioni" className="flex min-h-[44px] items-center text-sm text-muted">Impostazioni</Link>
       </div>
 

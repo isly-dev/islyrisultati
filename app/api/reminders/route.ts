@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
       const link = `${appUrl}/g/${g.id}/pronostici?g=${d.matchday}`;
       const rows = ms.map((m) => `<tr><td style="padding:6px 0;border-bottom:1px solid #d9d2c3">${esc(m.home?.short_name ?? '?')} – ${esc(m.away?.short_name ?? '?')}</td><td style="padding:6px 0;border-bottom:1px solid #d9d2c3;text-align:right;color:#6d675c">${esc(fmtKickoff(m.kickoff))}</td></tr>`).join('');
       const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;background:#fbf8f1;color:#141414;padding:24px;border:1px solid #d9d2c3">
-<p style="margin:0;font-size:22px;font-weight:800;text-transform:uppercase">Isly <span style="color:#c8231b">Risultati</span></p>
+<p style="margin:0;font-size:22px;font-weight:800;text-transform:uppercase">Isly <span style="color:#c8231b">Calcio</span></p>
 <p>Ciao ${esc(name)}, nel gioco <b>${esc(g.name)}</b> ti mancano ${ms.length} pronostic${ms.length === 1 ? 'o' : 'i'} per <b>${esc(round)}</b>. La prima partita inizia ${esc(fmtKickoff(d.deadline))}.</p>
 <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}</table>
 <p style="margin:24px 0"><a href="${link}" style="background:#141414;color:#fbf8f1;padding:12px 20px;text-decoration:none;font-weight:700;text-transform:uppercase">Inserisci i pronostici</a></p>

@@ -1,4 +1,4 @@
-# Isly Risultati
+# Isly Calcio
 
 App per il telefono, in italiano: pronostici sul calcio tra amici, calcetto e prenotazione dei campi. Next.js 15 (App Router, Server Actions), Supabase (Postgres, Auth, RLS), Tailwind 3, Capacitor per Android. Come funziona e come si configura: `README.md`. `docs/PROMPT_CLAUDE_CODE.md` è vecchio: non seguirlo.
 
@@ -13,7 +13,7 @@ Sul branch `claude/partitella`, non ancora in `main` né online:
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
 - **Stili:** cinque, si scelgono in Impostazioni. Notte (blu e rosso) e Giorno (lo stesso, chiaro) sono nuovi.
 
-Provato con login e database simulati. Con Supabase vero no, e nemmeno `tests/e2e/giro.spec.ts` dopo le ultime modifiche.
+Provato con Supabase locale: `tests/e2e/giro.spec.ts` e `tests/e2e/partitella.spec.ts` (ospite, prenotazione, gestore) passano. In piedi e gufi solo con test di logica.
 
 Prima di pubblicare: eseguire su Supabase `0011`, `0012`, `0013` in quest'ordine, poi `supabase/campi_termoli.sql` dopo aver controllato telefoni e prezzi. Il 16 dicembre i push su GitHub non facevano partire Vercel.
 
@@ -30,7 +30,7 @@ Prima di pubblicare: eseguire su Supabase `0011`, `0012`, `0013` in quest'ordine
 
 - Notifiche di In piedi, al massimo due a partita: "Sei fuori" e "Sei rimasto solo tu". Proposte, da confermare.
 - Fischio finale della partitella: risultato, voti, squadre pari. Oggi le squadre sono a caso.
-- Nome: si pensa a "Isly Calcio". Non cambiarlo senza chiedere. L'ID Android `dev.isly.risultati` resta com'è.
+- Nome: dal 16 dicembre è "Isly Calcio". Indirizzo (`islyrisultati.vercel.app`) e ID Android (`dev.isly.risultati`) restano quelli. Il nome sotto l'icona cambia col prossimo APK.
 - Immagine "Ultimo in piedi" dentro l'app Android: oggi parte solo il testo.
 - Nuovo APK, perché i link `/p/` si aprano nell'app.
 

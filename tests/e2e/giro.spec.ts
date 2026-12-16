@@ -1,31 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-
-const MAILPIT = 'http://127.0.0.1:54324/api/v1';
-const admin = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
-
-async function codeFor(email: string) {
-  let code: string | undefined;
-  await expect.poll(async () => {
-    const list = await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-    if (!list.messages?.length) return undefined;
-    const mail = await (await fetch(`${MAILPIT}/message/${list.messages[0].ID}`)).json();
-    code = mail.Text.match(/\b\d{6}\b/)?.[0];
-    return code;
-  }, { message: `codice per ${email}` }).toBeTruthy();
-  return code!;
-}
-
-async function login(page: Page, email: string) {
-  // via le email delle esecuzioni precedenti, o si legge un codice vecchio
-  await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${email}`)}`, { method: 'DELETE' });
-  await page.getByLabel('La tua email').fill(email);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByPlaceholder('000000').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Conferma codice' }).click();
-}
-
-const phone = async (browser: Browser) => (await browser.newContext()).newPage();
+import { admin, login, noSideScroll, phone } from './aiuti';
 
 /** Scrive una giornata intera col tastierino: le caselle avanzano da sole. */
 async function typeAll(page: Page, digits: string) {
@@ -33,10 +8,6 @@ async function typeAll(page: Page, digits: string) {
   const pad = page.getByRole('dialog', { name: 'Tastierino' });
   for (const d of digits) await pad.getByRole('button', { name: d, exact: true }).click();
   await expect(pad).toBeHidden();
-}
-
-async function noSideScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), page.url()).toBeLessThanOrEqual(0);
 }
 
 test('il giro completo con due giocatori', async ({ browser, request }) => {
@@ -209,7 +180,7 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   const base = new URL(dario.url()).pathname;
 
   // l'elenco in pagina iniziale, già visto prima di creare la lega, la mostra subito
-  await dario.getByRole('link', { name: 'Isly Risultati' }).click();
+  await dario.getByRole('link', { name: 'Isly Calcio' }).click();
   await expect(dario.getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
   await dario.getByRole('link', { name: 'Impostazioni' }).click();
   await dario.getByLabel('Nome', { exact: true }).fill('Dario B');

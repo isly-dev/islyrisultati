@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Section } from '@/components/ui';
 
-export const metadata: Metadata = { title: 'Scarica Isly Risultati' };
+export const metadata: Metadata = { title: 'Scarica Isly Calcio' };
 
 const APK = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/app/isly-risultati.apk?download=isly-risultati.apk`;
 
@@ -19,7 +19,7 @@ export default function Scarica() {
   return (
     <main className="pt-8">
       <h1 className="display text-[clamp(40px,12vw,54px)]">Scarica l&apos;app</h1>
-      <p className="mb-2 mt-3 text-sm text-muted">Isly <span className="text-accent">Risultati</span>: pronostici di calcio con gli amici</p>
+      <p className="mb-2 mt-3 text-sm text-muted">Isly <span className="text-accent">Calcio</span>: pronostici, calcetto e campi con gli amici</p>
 
       <Section>Android</Section>
       <div className="ticket my-3">
@@ -36,7 +36,7 @@ export default function Scarica() {
       <Steps items={[
         'Apri questo sito con Safari e vai alla pagina iniziale.',
         'Tocca Condividi e poi "Aggiungi alla schermata Home".',
-        'Apri Isly Risultati dalla nuova icona.',
+        'Apri Isly Calcio dalla nuova icona.',
       ]} />
 
       <Section>Sei al computer?</Section>

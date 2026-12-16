@@ -42,7 +42,7 @@ function LoginForm() {
   return (
     <main className="flex min-h-[90dvh] flex-col justify-center gap-8">
       <div className="text-center">
-        <h1 className="display text-[56px]">Isly <span className="text-accent">Risultati</span></h1>
+        <h1 className="display text-[56px]">Isly <span className="text-accent">Calcio</span></h1>
         <p className="mt-2 text-muted">Giochi di pronostici di calcio con gli amici</p>
       </div>
 

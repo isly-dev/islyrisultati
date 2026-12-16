@@ -45,7 +45,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
   return (
     <main>
       <div className="flex items-end justify-between border-b border-ink pb-2.5 pt-[18px]">
-        <Link href="/" className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Risultati</span></Link>
+        <Link href="/" className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Calcio</span></Link>
         <span className="text-right text-[13px] leading-tight text-muted">{group.name}<br />{d.seasonText}</span>
       </div>
 
