@@ -1,5 +1,18 @@
 // Panoramica: partita in evidenza e classifica che si muove. Logica pura, testata.
 
+import { isVoid } from '@/lib/alive';
+import { isFinished, isLive, isLocked, type MatchLite } from '@/lib/engine';
+import { fmtKickoff } from '@/lib/format';
+
+/** A che punto è una partita, e come si dice. */
+export function matchState(m: MatchLite & { minute?: string | null }, now = Date.now()) {
+  const state = isVoid(m) ? 'void' as const : isFinished(m) ? 'done' as const : isLocked(m, now) ? 'live' as const : 'next' as const;
+  const label = state === 'void' ? 'Rinviata' : state === 'done' ? 'Finita' : state === 'next' ? fmtKickoff(m.kickoff)
+    : m.status === 'PAUSED' ? 'Intervallo' : m.minute ? `In diretta, ${m.minute}` : isLive(m) ? 'In diretta'
+    : now - +new Date(m.kickoff) > 3 * 3600_000 ? 'Risultato in arrivo' : 'Sta per iniziare';
+  return { state, label };
+}
+
 export type BoardMatch = {
   id: number; home: string; away: string; tla: string; state: 'next' | 'live' | 'done' | 'void';
   hs: number | null; as: number | null; label: string; kickoff: string;

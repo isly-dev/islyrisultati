@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoFocus, board, headline, strip, tally, type BoardMatch, type Cells } from '../lib/board';
+import { autoFocus, board, headline, matchState, strip, tally, type BoardMatch, type Cells } from '../lib/board';
 
 const m = (id: number, state: BoardMatch['state'], h = 15): BoardMatch => ({ id, home: 'A', away: 'B', tla: 'A B', state, hs: 1, as: 0, label: '', kickoff: `2026-12-19T${h}:00:00Z` });
 const c = (pts: number, kind: any = pts ? 'tendency' : 'miss') => ({ text: '1–0', pts, kind, joker: false });
@@ -41,4 +41,15 @@ test('il conto: esatti, a punti, sbagliati; chi non ha giocato resta fuori', () 
 test('a pari punti stessa posizione', () => {
   const r = board([{ id: 'a', name: 'A', round: 3, total: 0 }, { id: 'b', name: 'B', round: 3, total: 0 }, { id: 'c', name: 'C', round: 1, total: 0 }], {}, null, false);
   assert.deepEqual(r.map((x) => x.rank), [1, 1, 3]);
+});
+test('a che punto è una partita', () => {
+  const now = Date.UTC(2026, 11, 19, 16), at = (status: string, h: number, minute: string | null = null) =>
+    matchState({ id: 1, matchday: 1, kickoff: new Date(now + h * 3600_000).toISOString(), status, home_score: null, away_score: null, minute }, now);
+  assert.equal(at('TIMED', 2).state, 'next');
+  assert.deepEqual(at('IN_PLAY', -1, "63'"), { state: 'live', label: "In diretta, 63'" });
+  assert.equal(at('PAUSED', -1).label, 'Intervallo');
+  assert.equal(at('TIMED', -0.1).label, 'Sta per iniziare');
+  assert.equal(at('TIMED', -5).label, 'Risultato in arrivo');
+  assert.deepEqual(at('FINISHED', -3), { state: 'done', label: 'Finita' });
+  assert.equal(at('POSTPONED', -3).state, 'void');
 });

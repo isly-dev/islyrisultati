@@ -278,3 +278,15 @@ test("dal browser si invita a scaricare l'app, e si può chiudere", async ({ pag
   await page.waitForLoadState('networkidle');
   await expect(strip).toHaveCount(0);
 });
+
+test('le partite di un campionato: risultati, orari e turni, senza una lega', async ({ page }) => {
+  await page.goto('/login');
+  await login(page, `partite-${Date.now()}@isly.test`);
+  await page.getByRole('link', { name: /Partite e risultati/ }).click();
+  await expect(page.getByRole('heading', { name: 'Partite' })).toBeVisible();
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+  await page.getByRole('link', { name: /^Coppa Italia/ }).click();
+  await expect(page).toHaveURL(/c=CI/);
+  await page.goto('/partite?c=NIENTE&g=999');
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+});

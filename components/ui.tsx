@@ -38,7 +38,7 @@ export function Meter({ value, total }: { value: number; total: number }) {
   );
 }
 
-export function Tabs({ items, active }: { items: { href: string; label: string; key: string }[]; active: string }) {
+export function Tabs({ items, active }: { items: { href: string; label: ReactNode; key: string }[]; active: string }) {
   return (
     <div className="-mx-[18px] mb-2 flex overflow-x-auto border-b border-line px-[18px]">
       {items.map((t) => (
