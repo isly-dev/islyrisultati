@@ -1,8 +1,8 @@
-import { isVoid, scoreNow } from '@/lib/alive';
-import { isFinished, isLocked, key, standingsUpTo } from '@/lib/engine';
-import { fmtKickoff, teamLabel } from '@/lib/format';
+import { scoreNow } from '@/lib/alive';
+import { isLocked, key, standingsUpTo } from '@/lib/engine';
+import { teamLabel } from '@/lib/format';
 import { getGroupData, parseMatchday } from '@/lib/group';
-import type { BoardMatch, Cells } from '@/lib/board';
+import { matchState, type BoardMatch, type Cells } from '@/lib/board';
 import { Board } from './Board';
 
 export const metadata = { title: 'Panoramica' };
@@ -16,13 +16,12 @@ export default async function Panoramica({ params, searchParams }: { params: Pro
   const totals = new Map(standingsUpTo(d.members.map((m) => m.userId), d.engine.stats, md).map((s) => [s.userId, s.total]));
 
   const matches: BoardMatch[] = ms.map((m) => {
-    const state = isVoid(m) ? 'void' : isFinished(m) ? 'done' : isLocked(m) ? 'live' : 'next';
+    const { state, label } = matchState(m);
     const s = state === 'next' || state === 'void' ? null : scoreNow(m);
     return {
       id: m.id, home: teamLabel(m.home), away: teamLabel(m.away), tla: `${m.home?.tla ?? '?'} ${m.away?.tla ?? '?'}`, state, kickoff: m.kickoff,
       hs: s?.home ?? null, as: s?.away ?? null,
-      label: state === 'void' ? 'Rinviata' : state === 'done' ? 'Finita' : state === 'next' ? fmtKickoff(m.kickoff)
-        : m.status === 'PAUSED' ? 'Intervallo' : m.minute ? `In diretta, ${m.minute}` : m.status === 'IN_PLAY' || m.status === 'LIVE' ? 'In diretta' : 'Sta per iniziare',
+      label,
     };
   });
   const cells: Cells = Object.fromEntries(ms.map((m) => [m.id, Object.fromEntries(d.members.map(({ userId }) => {

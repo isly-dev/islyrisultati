@@ -9,6 +9,7 @@ Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account.
 - **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
+- **Partite** (`app/partite`): risultati, diretta e orari di ogni competizione, un turno alla volta. Serve l'accesso, non una lega.
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
 - **Stili:** solo tre, si scelgono in Impostazioni: Giorno, Notte (predefinito) e Tabellone. Stadio 3D e Schedina sono stati tolti.
@@ -23,6 +24,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - **"Isly Calcio" sta in alto in ogni pagina** (`components/Brand.tsx`) e porta alla pagina iniziale. Un nuovo gioco si crea solo da lì.
 - **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota.
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
+- **Dal browser si invita a scaricare l'app** (`components/GetApp.tsx`), con una striscia che si chiude per 7 giorni. Mai sulle pagine di invito.
 - **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa.
 - **Si paga al campo.** L'app non prende soldi.
 - **Panoramica:** le partite entrano al fischio d'inizio, quelle in corso stanno in alto. Niente griglia con tutte le partite.
