@@ -282,9 +282,9 @@ test('toccando una partita si vede chi ha segnato, i rigori e i cartellini', asy
   await expect(page.getByRole('link', { name: /Partite e risultati/ })).toBeVisible();
   await page.goto('/partite?c=SA');
   await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();
-  for (const [who, what, when] of [['Paulo Dybala', 'Gol su rigore', "12'"], ['Dusan Vlahovic', 'Rigore sbagliato', "20'"], ['Weston McKennie', 'Ammonizione', "31'"]]) {
+  for (const [who, what, when] of [['Paulo Dybala', 'Gol su rigore', "12'"], ['Dusan Vlahovic', 'Rigore sbagliato', "20'"], ['Weston McKennie', 'Ammonizione', "31'"], ['Kenan Yildiz', 'VAR: gol annullato', "25'"], ['Possesso palla', '58%', '42%'], ['Tiri in porta', '7', '3']]) {
     await expect(page.getByText(who)).toBeVisible();
-    await expect(page.getByText(what)).toBeVisible();
+    await expect(page.getByText(what, { exact: true })).toBeVisible();
     await expect(page.getByText(when, { exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();

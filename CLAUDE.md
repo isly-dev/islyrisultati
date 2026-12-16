@@ -9,7 +9,7 @@ Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account.
 - **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
-- **Partite** (`app/partite`): tutte le partite di una competizione; `g/[id]/partite` solo quelle della lega. L'elenco (`components/MatchList.tsx`) parte dalla diretta o dall'ultima finita: sopra le passate, sotto le future. Toccando una partita iniziata si aprono gol, rigori e cartellini (`lib/matchDetails.ts`, letti da ESPN al momento, non salvati).
+- **Partite** (`app/partite`): tutte le partite di una competizione; `g/[id]/partite` solo quelle della lega. L'elenco (`components/MatchList.tsx`) parte dalla diretta o dall'ultima finita: sopra le passate, sotto le future. Toccando una partita iniziata si aprono possesso palla, tiri in porta, gol, rigori, cartellini e VAR (`lib/matchDetails.ts`, letti da ESPN al momento, non salvati).
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
 - **Stili:** solo tre, si scelgono in Impostazioni: Giorno, Notte (predefinito) e Tabellone. Stadio 3D e Schedina sono stati tolti.

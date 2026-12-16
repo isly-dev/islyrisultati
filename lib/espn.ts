@@ -143,18 +143,36 @@ export function espnIdOf(m: Ours, events: EspnEvent[]) {
 // ───────────── Cosa è successo in una partita ─────────────
 
 export type Summary = {
-  header?: { competitions?: { competitors?: { homeAway: 'home' | 'away'; team?: { id: string }; shootoutScore?: number }[] }[] };
+  header?: { competitions?: { competitors?: { homeAway: 'home' | 'away'; team?: { id: string; displayName?: string }; shootoutScore?: number }[] }[] };
   keyEvents?: {
     type: { type?: string }; scoringPlay?: boolean; period?: { number?: number }; clock?: { displayValue?: string };
     team?: { id?: string }; participants?: { athlete?: { displayName?: string } }[];
   }[];
+  // la cronaca: il VAR c'è solo qui, e la squadra ha solo il nome
+  commentary?: { text?: string; play?: { period?: { number?: number }; clock?: { displayValue?: string }; team?: { displayName?: string }; participants?: { athlete?: { displayName?: string } }[] } }[];
+  boxscore?: { teams?: { homeAway?: string; statistics?: { name: string; displayValue?: string }[] }[] };
 };
-export type Moment = { kind: 'gol' | 'rigore' | 'autogol' | 'sbagliato' | 'parato' | 'giallo' | 'rosso'; side: 'home' | 'away'; minute: string; player: string | null; half: string };
+export type VarKind = 'var-gol-no' | 'var-gol-si' | 'var-rigore-no' | 'var-rigore-si' | 'var-rosso-no' | 'var-rosso-si' | 'var-cartellino' | 'var';
+export type Moment = { kind: 'gol' | 'rigore' | 'autogol' | 'sbagliato' | 'parato' | 'giallo' | 'rosso' | VarKind; side: 'home' | 'away'; minute: string; player: string | null; half: string };
 
 const HALVES = ['Primo tempo', 'Secondo tempo', 'Supplementari', 'Supplementari'];
 
-/** Gol, rigori e cartellini in ordine. L'autogol sta dalla parte di chi ci guadagna, come fa ESPN. */
-export function moments(s: Summary): { moments: Moment[]; shootout: [number, number] | null } {
+/** "VAR Decision: No Goal Lecce 1-2 Genoa." → cosa ha deciso. */
+function varKind(text: string): VarKind | null {
+  const d = text.match(/^VAR Decision: (.*)/i)?.[1];
+  if (!d) return null;
+  if (/^card (upgraded|changed)/i.test(d)) return 'var-cartellino';
+  const m = d.match(/^(no )?(goal|penalty|red card)/i);
+  if (!m) return 'var';
+  const what = { goal: 'gol', penalty: 'rigore', 'red card': 'rosso' }[m[2].toLowerCase() as 'goal' | 'penalty' | 'red card'] as 'gol' | 'rigore' | 'rosso';
+  return `var-${what}-${m[1] ? 'no' : 'si'}`;
+}
+
+/** "45'+4'" → 45.04: il recupero viene dopo il 45 e prima del 46. */
+const clock = (s: string) => { const [m, extra] = s.match(/\d+/g) ?? ['0']; return Number(m) + Number(extra ?? 0) / 100; };
+
+/** Gol, rigori, cartellini e VAR in ordine. L'autogol sta dalla parte di chi ci guadagna, come fa ESPN. */
+export function moments(s: Summary): { moments: Moment[]; shootout: [number, number] | null; possession: [number, number] | null; onTarget: [number, number] | null } {
   const teams = s.header?.competitions?.[0]?.competitors ?? [];
   const out: Moment[] = [];
   for (const k of s.keyEvents ?? []) {
@@ -166,9 +184,26 @@ export function moments(s: Summary): { moments: Moment[]; shootout: [number, num
     if (!kind || !side || !half) continue;
     out.push({ kind, side, minute: k.clock?.displayValue ?? '', player: k.participants?.[0]?.athlete?.displayName ?? null, half });
   }
+  for (const { text, play } of s.commentary ?? []) {
+    const kind = varKind(text ?? '');
+    const side = teams.find((x) => x.team?.displayName && x.team.displayName === play?.team?.displayName)?.homeAway;
+    const half = HALVES[(play?.period?.number ?? 1) - 1];
+    if (kind && side && half) out.push({ kind, side, minute: play?.clock?.displayValue ?? '', player: play?.participants?.[0]?.athlete?.displayName ?? null, half });
+  }
+  out.sort((a, b) => HALVES.indexOf(a.half) - HALVES.indexOf(b.half) || clock(a.minute) - clock(b.minute));
+
+  const stat = (side: string, name: string) => Number(s.boxscore?.teams?.find((t) => t.homeAway === side)?.statistics?.find((x) => x.name === name)?.displayValue);
+  const ball = stat('home', 'possessionPct');
+  const known = ball > 0 && ball < 100; // senza possesso ESPN non segue la partita: anche i tiri sarebbero zeri finti
+  const shots: [number, number] = [stat('home', 'shotsOnTarget'), stat('away', 'shotsOnTarget')];
   const pen = (x: string) => teams.find((c) => c.homeAway === x)?.shootoutScore;
   const h = pen('home'), a = pen('away');
-  return { moments: out, shootout: h != null && a != null ? [h, a] : null };
+  return {
+    moments: out,
+    shootout: h != null && a != null ? [h, a] : null,
+    possession: known ? [Math.round(ball), 100 - Math.round(ball)] : null,
+    onTarget: known && shots.every(Number.isFinite) ? shots : null,
+  };
 }
 
 /**

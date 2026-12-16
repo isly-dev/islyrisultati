@@ -5,15 +5,30 @@ import type { Moment, moments } from '@/lib/espn';
 
 const WORDS: Record<Moment['kind'], string> = {
   gol: 'Gol', rigore: 'Gol su rigore', autogol: 'Autogol', sbagliato: 'Rigore sbagliato', parato: 'Rigore parato', giallo: 'Ammonizione', rosso: 'Espulsione',
+  'var-gol-no': 'VAR: gol annullato', 'var-gol-si': 'VAR: gol confermato', 'var-rigore-no': 'VAR: niente rigore', 'var-rigore-si': 'VAR: rigore assegnato',
+  'var-rosso-no': 'VAR: niente rosso', 'var-rosso-si': 'VAR: cartellino rosso', 'var-cartellino': 'VAR: cartellino cambiato', var: 'Controllo VAR',
 };
 
 function Icon({ kind }: { kind: Moment['kind'] }) {
   if (kind === 'giallo' || kind === 'rosso') return <i aria-hidden className="mx-0.5 block h-4 w-3 shrink-0 rounded-[2px]" style={{ background: `var(--${kind})` }} />;
+  if (kind.startsWith('var')) return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent"><rect x="1.5" y="2.5" width="13" height="9" rx="1.5" /><path d="M5.5 14.5h5" /></svg>
+  );
   const missed = kind === 'sbagliato' || kind === 'parato';
   return (
     <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`shrink-0 ${missed ? 'text-danger' : kind === 'autogol' ? 'text-muted' : 'text-up'}`}>
       <circle cx="8" cy="8" r="6.5" />{missed ? <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" /> : <circle cx="8" cy="8" r="2.2" fill="currentColor" />}
     </svg>
+  );
+}
+
+/** Un numero per parte e la barra che li confronta. */
+function Stat({ name, pair: [h, a], unit = '' }: { name: string; pair: [number, number]; unit?: string }) {
+  return (
+    <div className="py-1">
+      <p className="flex items-baseline justify-between"><b className="font-cond text-base tabular-nums">{h}{unit}</b><span className="text-xs font-semibold text-muted">{name}</span><b className="font-cond text-base tabular-nums">{a}{unit}</b></p>
+      <span aria-hidden className="mt-1 flex h-1.5 gap-[3px]"><i className="bg-ink" style={{ flexGrow: h || (a ? 0 : 1) }} /><i className="bg-muted opacity-50" style={{ flexGrow: a || (h ? 0 : 1) }} /></span>
+    </div>
   );
 }
 
@@ -42,6 +57,8 @@ export function MatchDetails({ id, stamp, children }: { id: number; stamp: strin
           {data === undefined && <p className="py-2 text-center text-muted">Un attimo…</p>}
           {data === 'error' && <p className="py-2 text-center text-danger">Non riesco a leggere i dettagli. Chiudi e riprova.</p>}
           {data === null && <p className="py-2 text-center text-muted">Per questa partita non ci sono dettagli.</p>}
+          {data && data !== 'error' && data.possession && <Stat name="Possesso palla" pair={data.possession} unit="%" />}
+          {data && data !== 'error' && data.onTarget && <Stat name="Tiri in porta" pair={data.onTarget} />}
           {data && data !== 'error' && !list.length && <p className="py-2 text-center text-muted">Nessun gol e nessun cartellino.</p>}
           {list.map((m, i) => {
             const home = m.side === 'home';
