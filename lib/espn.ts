@@ -18,7 +18,7 @@ export const TEAM_OFFSET = 10_000_000;
 export type Team = { id: number; name: string; short_name: string; tla: string | null };
 export type Row = {
   id: number; utcDate: string; status: string; stage: string | null; matchday: number | null;
-  home: Team | null; away: Team | null; homeScore: number | null; awayScore: number | null;
+  home: Team | null; away: Team | null; homeScore: number | null; awayScore: number | null; minute: string | null;
 };
 
 /** Stato ESPN → stato football-data, quello che usa tutta l'app. */
@@ -96,6 +96,7 @@ export function toRows(events: EspnEvent[]): { season: number | null; rows: Row[
       away: team(away?.team),
       homeScore: score(home?.score),
       awayScore: score(away?.score),
+      minute: status === 'IN_PLAY' ? e.status.displayClock ?? null : null,
     };
   });
   const league = rows.filter((r) => r.stage === 'LEAGUE_STAGE');
@@ -123,6 +124,53 @@ function same(a: Ours['home'], b: EspnTeam | undefined) {
   return s;
 }
 
+/** Le partite ESPN allo stesso orario (±10 minuti), dalla più somigliante. */
+function lookalikes(m: Ours, events: EspnEvent[]) {
+  return events.filter((e) => Math.abs(+new Date(e.date) - +new Date(m.kickoff)) <= 10 * 60_000).map((e) => {
+    const c = e.competitions[0].competitors;
+    const h = c.find((x) => x.homeAway === 'home'), a = c.find((x) => x.homeAway === 'away');
+    const sh = same(m.home, h?.team), sa = same(m.away, a?.team);
+    return { e, h, a, s: sh + sa, both: sh > 0 && sa > 0 };
+  }).sort((x, y) => y.s - x.s);
+}
+
+/** Il numero ESPN di una partita di football-data, solo se almeno una squadra è riconosciuta. */
+export function espnIdOf(m: Ours, events: EspnEvent[]) {
+  const best = lookalikes(m, events)[0];
+  return best && best.s >= 2 ? best.e.id : null;
+}
+
+// ───────────── Cosa è successo in una partita ─────────────
+
+export type Summary = {
+  header?: { competitions?: { competitors?: { homeAway: 'home' | 'away'; team?: { id: string }; shootoutScore?: number }[] }[] };
+  keyEvents?: {
+    type: { type?: string }; scoringPlay?: boolean; period?: { number?: number }; clock?: { displayValue?: string };
+    team?: { id?: string }; participants?: { athlete?: { displayName?: string } }[];
+  }[];
+};
+export type Moment = { kind: 'gol' | 'rigore' | 'autogol' | 'sbagliato' | 'parato' | 'giallo' | 'rosso'; side: 'home' | 'away'; minute: string; player: string | null; half: string };
+
+const HALVES = ['Primo tempo', 'Secondo tempo', 'Supplementari', 'Supplementari'];
+
+/** Gol, rigori e cartellini in ordine. L'autogol sta dalla parte di chi ci guadagna, come fa ESPN. */
+export function moments(s: Summary): { moments: Moment[]; shootout: [number, number] | null } {
+  const teams = s.header?.competitions?.[0]?.competitors ?? [];
+  const out: Moment[] = [];
+  for (const k of s.keyEvents ?? []) {
+    const t = k.type.type ?? '';
+    const kind: Moment['kind'] | null = t === 'yellow-card' ? 'giallo' : t === 'red-card' ? 'rosso' : t === 'own-goal' ? 'autogol'
+      : t === 'penalty---saved' ? 'parato' : t.startsWith('penalty') ? (k.scoringPlay ? 'rigore' : 'sbagliato') : k.scoringPlay ? 'gol' : null;
+    const side = teams.find((x) => x.team?.id === k.team?.id)?.homeAway;
+    const half = HALVES[(k.period?.number ?? 1) - 1]; // il quinto "tempo" sono i rigori finali: c'è il totale
+    if (!kind || !side || !half) continue;
+    out.push({ kind, side, minute: k.clock?.displayValue ?? '', player: k.participants?.[0]?.athlete?.displayName ?? null, half });
+  }
+  const pen = (x: string) => teams.find((c) => c.homeAway === x)?.shootoutScore;
+  const h = pen('home'), a = pen('away');
+  return { moments: out, shootout: h != null && a != null ? [h, a] : null };
+}
+
 /**
  * Abbina le partite ESPN alle nostre: stesso orario (±10 minuti) e squadre riconoscibili.
  * Se allo stesso orario c'è una sola partita per parte basta l'orario; altrimenti serve almeno una squadra.
@@ -133,14 +181,8 @@ export function pairLive(ours: Ours[], events: EspnEvent[]): Map<number, Live & 
   const out = new Map<number, Live & { final: boolean }>();
   const near = (a: string, b: string) => Math.abs(+new Date(a) - +new Date(b)) <= 10 * 60_000;
   for (const m of ours) {
-    const cands = events.filter((e) => near(e.date, m.kickoff));
-    const scored = cands.map((e) => {
-      const c = e.competitions[0].competitors;
-      const h = c.find((x) => x.homeAway === 'home'), a = c.find((x) => x.homeAway === 'away');
-      const sh = same(m.home, h?.team), sa = same(m.away, a?.team);
-      return { e, h, a, s: sh + sa, both: sh > 0 && sa > 0 };
-    }).sort((x, y) => y.s - x.s);
-    const alone = cands.length === 1 && ours.filter((o) => near(o.kickoff, m.kickoff)).length === 1;
+    const scored = lookalikes(m, events);
+    const alone = scored.length === 1 && ours.filter((o) => near(o.kickoff, m.kickoff)).length === 1;
     const best = scored[0];
     if (!best || (best.s < 2 && !alone)) continue;
     const status = mapStatus(best.e.status);
@@ -183,5 +225,6 @@ export function withLive<M extends { status: string; home_score: number | null; 
   return rows.map(({ live_home, live_away, live_status, live_minute, ...m }) =>
     m.status !== 'FINISHED' && live_status && live_home != null && live_away != null
       ? { ...m, status: live_status, home_score: live_home, away_score: live_away, minute: live_minute }
-      : { ...m, minute: null as string | null });
+      // le coppe ESPN hanno già stato e punteggio giusti: qui serve solo il minuto
+      : { ...m, minute: m.status === 'IN_PLAY' ? live_minute ?? null : null });
 }

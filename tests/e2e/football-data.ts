@@ -40,6 +40,15 @@ createServer((req, res) => {
     if (req.url.startsWith('/espn/ita.1/teams')) { res.end(JSON.stringify({ sports: [{ leagues: [{ teams: [{ team: { id: '111' } }] }] }] })); return; }
     if (req.url.startsWith('/espn/ita.coppa_italia/scoreboard')) { res.end(JSON.stringify({ events: coppa })); return; }
     if (req.url.startsWith('/espn/ita.1/scoreboard')) { res.end(JSON.stringify({ events: serieA })); return; }
+    if (req.url.startsWith('/espn/ita.1/summary?event=801')) {
+      const k = (type: string, team: string, minute: string, player: string, scoringPlay: boolean) =>
+        ({ type: { type }, scoringPlay, period: { number: 1 }, clock: { displayValue: minute }, team: { id: team }, participants: [{ athlete: { displayName: player } }] });
+      res.end(JSON.stringify({
+        header: { competitions: [{ competitors: [{ homeAway: 'home', team: { id: '104' } }, { homeAway: 'away', team: { id: '111' } }] }] },
+        keyEvents: [k('penalty---scored', '104', "12'", 'Paulo Dybala', true), k('penalty---missed', '111', "20'", 'Dusan Vlahovic', false), k('yellow-card', '111', "31'", 'Weston McKennie', false)],
+      }));
+      return;
+    }
     res.end('{"events":[]}');
     return;
   }

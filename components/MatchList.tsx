@@ -1,4 +1,5 @@
 import { Kit, Section } from '@/components/ui';
+import { MatchDetails } from '@/components/MatchDetails';
 import { StartHere } from '@/components/StartHere';
 import { matchState, startMatch } from '@/lib/board';
 import { hasScore } from '@/lib/engine';
@@ -41,17 +42,21 @@ export function MatchList({ matches, nameOf }: { matches: Row[]; nameOf?: (code:
               <ul>
                 {rows.map((m) => {
                   const { state, label } = matchState(m, now);
-                  return (
-                    <li key={m.id} id={m.id === start ? 'adesso' : undefined}
-                      className="grid min-h-[64px] scroll-mt-[calc(230px+var(--top))] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line py-2.5">
+                  const score = state !== 'next' && hasScore(m) ? `${m.home_score}–${m.away_score}` : '–';
+                  const line = (
+                    <span className="grid min-h-[64px] w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2.5">
                       <Side team={m.home} />
                       <span className="min-w-[68px] text-center">
-                        <b className={`block whitespace-nowrap font-cond text-[26px] font-bold leading-none tabular-nums ${state === 'live' ? 'text-accent' : ''}`}>
-                          {state === 'next' ? fmtTime(m.kickoff) : hasScore(m) ? `${m.home_score}–${m.away_score}` : '–'}
-                        </b>
-                        {state !== 'next' && <small className={`mt-1 block text-xs ${state === 'live' ? 'font-semibold text-accent' : 'text-muted'}`}>{label}</small>}
+                        <b className={`block whitespace-nowrap font-cond text-[26px] font-bold leading-none tabular-nums ${state === 'live' ? 'text-accent' : ''}`}>{state === 'next' ? fmtTime(m.kickoff) : score}</b>
+                        {state !== 'next' && <small className={`mt-1 block text-xs ${state === 'live' ? 'font-semibold text-accent' : 'text-muted'}`}>{state === 'live' && m.minute ? <><span className="sr-only">In diretta, </span>{m.minute}</> : label}</small>}
                       </span>
                       <Side team={m.away} away />
+                    </span>
+                  );
+                  return (
+                    <li key={m.id} id={m.id === start ? 'adesso' : undefined}
+                      className="scroll-mt-[calc(230px+var(--top))] border-b border-line">
+                      {hasScore(m) ? <MatchDetails id={m.id} stamp={`${m.status} ${score} ${m.minute ?? ''}`}>{line}</MatchDetails> : line}
                     </li>
                   );
                 })}

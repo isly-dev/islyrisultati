@@ -26,7 +26,7 @@ export const MAX_PER_RUN = 8;
 /** Partita nel formato comune alle due fonti. */
 type Norm = {
   id: number; utcDate: string; status: string; stage: string | null; matchday: number | null;
-  home: Team | null; away: Team | null; homeScore: number | null; awayScore: number | null;
+  home: Team | null; away: Team | null; homeScore: number | null; awayScore: number | null; minute?: string | null;
 };
 
 /** football-data.org: calendario e risultati della stagione corrente. Una sola chiamata API. */
@@ -101,7 +101,7 @@ export async function syncCompetition(code: string, live = false) {
 
   // i turni già salvati non cambiano numero (scontri diretti e coppa ci contano sopra)
   const { data: stored, error: se } = await db.from('matches')
-    .select('id, matchday, round_name, stage, status, kickoff, home_team_id, away_team_id, home_score, away_score').eq('competition', code).eq('season', season);
+    .select('id, matchday, round_name, stage, status, kickoff, home_team_id, away_team_id, home_score, away_score, live_minute').eq('competition', code).eq('season', season);
   if (se) throw se;
   const existing = new Map<number, StoredRound>((stored ?? []).map((r) => [r.id as number, { matchday: r.matchday as number, round_name: r.round_name as string | null }]));
 
@@ -135,6 +135,7 @@ export async function syncCompetition(code: string, live = false) {
     away_team_id: m.away?.id ?? null,
     home_score: m.homeScore,
     away_score: m.awayScore,
+    ...(comp.source === 'espn' ? { live_minute: m.minute ?? null } : {}),
     updated_at: new Date().toISOString(),
   }, old.get(m.id)));
   // si scrivono solo le partite cambiate: ogni scrittura arriva in diretta ai telefoni aperti
@@ -142,7 +143,7 @@ export async function syncCompetition(code: string, live = false) {
     const o = old.get(r.id);
     return !o || o.matchday !== r.matchday || o.round_name !== r.round_name || o.status !== r.status
       || +new Date(o.kickoff) !== +new Date(r.kickoff) || o.home_team_id !== r.home_team_id || o.away_team_id !== r.away_team_id
-      || o.home_score !== r.home_score || o.away_score !== r.away_score;
+      || o.home_score !== r.home_score || o.away_score !== r.away_score || (r.live_minute !== undefined && o.live_minute !== r.live_minute);
   });
   if (changed.length) {
     const r = await db.from('matches').upsert(changed);

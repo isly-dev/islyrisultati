@@ -274,6 +274,23 @@ test('il fischio finale di ESPN è ufficiale, anche se football-data è in ritar
   expect(await roma()).toEqual({ status: 'FINISHED', home_score: 2, away_score: 0 });
 });
 
+test('toccando una partita si vede chi ha segnato, i rigori e i cartellini', async ({ page, request }) => {
+  // senza accesso i dettagli non si leggono
+  expect((await request.get('/api/partite/1011', { maxRedirects: 0 })).status()).toBe(307);
+  await page.goto('/login');
+  await login(page, `dettagli-${Date.now()}@isly.test`);
+  await expect(page.getByRole('link', { name: /Partite e risultati/ })).toBeVisible();
+  await page.goto('/partite?c=SA');
+  await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();
+  for (const [who, what, when] of [['Paulo Dybala', 'Gol su rigore', "12'"], ['Dusan Vlahovic', 'Rigore sbagliato', "20'"], ['Weston McKennie', 'Ammonizione', "31'"]]) {
+    await expect(page.getByText(who)).toBeVisible();
+    await expect(page.getByText(what)).toBeVisible();
+    await expect(page.getByText(when, { exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();
+  await expect(page.getByText('Paulo Dybala')).toHaveCount(0);
+});
+
 test("dal browser si invita a scaricare l'app, e si può chiudere", async ({ page }) => {
   await page.goto('/login');
   const strip = page.getByRole('complementary', { name: "Scarica l'app" });
