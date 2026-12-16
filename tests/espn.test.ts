@@ -128,7 +128,33 @@ test('cosa è successo: gol, rigori segnati e sbagliati, autogol, cartellini', (
     ['sbagliato', 'home', "85'", 'Kessié', 'Secondo tempo'], ['rosso', 'home', "100'", 'Due', 'Supplementari'],
   ]);
   assert.deepEqual(r.shootout, [4, 3]);
-  assert.deepEqual(moments({}), { moments: [], shootout: null });
+  assert.deepEqual(moments({}), { moments: [], shootout: null, possession: null, onTarget: null });
+});
+
+test('VAR dalla cronaca, al suo posto fra gli altri, e possesso palla', () => {
+  const c = (text: string, minute: string, team: string, period = 1) => ({ text, play: { period: { number: period }, clock: { displayValue: minute }, team: { displayName: team }, participants: [{ athlete: { displayName: 'Stulic' } }] } });
+  const s = (home: string) => ({
+    header: { competitions: [{ competitors: [{ homeAway: 'home' as const, team: { id: '1', displayName: 'Lecce' } }, { homeAway: 'away' as const, team: { id: '2', displayName: 'Genoa' } }] }] },
+    keyEvents: [
+      { type: { type: 'yellow-card' }, period: { number: 1 }, clock: { displayValue: "45'+6'" }, team: { id: '1' } },
+      { type: { type: 'goal' }, scoringPlay: true, period: { number: 2 }, clock: { displayValue: "46'" }, team: { id: '2' } },
+    ],
+    commentary: [
+      c('VAR Decision: No Goal Lecce 1-2 Genoa.', "45'+4'", 'Lecce'), c('Delay in match (Genoa). VAR checking.', "50'", 'Genoa', 2), c('VAR Decision: Penalty Genoa.', "51'", 'Genoa', 2),
+      c('VAR Decision: No Penalty Lecce.', "60'", 'Lecce', 2), c('VAR Decision: Card upgraded Tizio (Genoa).', "70'", 'Genoa', 2), c('VAR Decision: No Red Card Caio (Lecce).', "80'", 'Lecce', 2),
+      c('VAR Decision: Goal Lecce 2-2 Genoa (Stulic).', "85'", 'Lecce', 2), { text: 'Match ends.' },
+    ],
+    boxscore: { teams: [{ homeAway: 'home', statistics: [{ name: 'possessionPct', displayValue: home }, { name: 'shotsOnTarget', displayValue: '0' }] }, { homeAway: 'away', statistics: [{ name: 'shotsOnTarget', displayValue: '4' }] }] },
+  });
+  const r = moments(s('62.7'));
+  assert.deepEqual(r.moments.map((m) => [m.kind, m.side, m.minute]), [
+    ['var-gol-no', 'home', "45'+4'"], ['giallo', 'home', "45'+6'"], ['gol', 'away', "46'"], ['var-rigore-si', 'away', "51'"], ['var-rigore-no', 'home', "60'"],
+    ['var-cartellino', 'away', "70'"], ['var-rosso-no', 'home', "80'"], ['var-gol-si', 'home', "85'"],
+  ]);
+  assert.deepEqual(r.possession, [63, 37]);
+  assert.deepEqual(r.onTarget, [0, 4]);
+  assert.equal(moments(s('0.0')).onTarget, null);
+  assert.equal(moments(s('0.0')).possession, null); // ESPN non lo sa
 });
 
 test('la partita giusta su ESPN, o nessuna', () => {

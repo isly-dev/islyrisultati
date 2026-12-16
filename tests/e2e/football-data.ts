@@ -44,7 +44,9 @@ createServer((req, res) => {
       const k = (type: string, team: string, minute: string, player: string, scoringPlay: boolean) =>
         ({ type: { type }, scoringPlay, period: { number: 1 }, clock: { displayValue: minute }, team: { id: team }, participants: [{ athlete: { displayName: player } }] });
       res.end(JSON.stringify({
-        header: { competitions: [{ competitors: [{ homeAway: 'home', team: { id: '104' } }, { homeAway: 'away', team: { id: '111' } }] }] },
+        header: { competitions: [{ competitors: [{ homeAway: 'home', team: { id: '104', displayName: 'AS Roma' } }, { homeAway: 'away', team: { id: '111', displayName: 'Juventus' } }] }] },
+        commentary: [{ text: 'VAR Decision: No Goal AS Roma 1-0 Juventus.', play: { period: { number: 1 }, clock: { displayValue: "25'" }, team: { displayName: 'Juventus' }, participants: [{ athlete: { displayName: 'Kenan Yildiz' } }] } }],
+        boxscore: { teams: [{ homeAway: 'home', statistics: [{ name: 'possessionPct', displayValue: '58.4' }, { name: 'shotsOnTarget', displayValue: '7' }] }, { homeAway: 'away', statistics: [{ name: 'shotsOnTarget', displayValue: '3' }] }] },
         keyEvents: [k('penalty---scored', '104', "12'", 'Paulo Dybala', true), k('penalty---missed', '111', "20'", 'Dusan Vlahovic', false), k('yellow-card', '111', "31'", 'Weston McKennie', false)],
       }));
       return;
