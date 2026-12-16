@@ -4,18 +4,18 @@ App per il telefono, in italiano: pronostici sul calcio tra amici, calcetto e pr
 
 ## A che punto siamo (16 dicembre 2026)
 
-Sul branch `claude/partitella`, non ancora in `main` né online:
+Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account.
-- **Campi** (`app/campi`, `app/gestore`): orari liberi per chi gioca, calendario per il gestore.
+- **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
 - **Stili:** cinque, si scelgono in Impostazioni. Notte (blu e rosso) e Giorno (lo stesso, chiaro) sono nuovi.
 
 Provato con Supabase locale: `tests/e2e/giro.spec.ts` e `tests/e2e/partitella.spec.ts` (ospite, prenotazione, gestore) passano. In piedi e gufi solo con test di logica.
 
-Prima di pubblicare: eseguire su Supabase `0011`, `0012`, `0013` in quest'ordine, poi `supabase/campi_termoli.sql` dopo aver controllato telefoni e prezzi. Il 16 dicembre i push su GitHub non facevano partire Vercel.
+Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabase/campi_termoli.sql`); a Via Pertini e Via Asia manca il telefono.
 
 ## Decisioni prese
 

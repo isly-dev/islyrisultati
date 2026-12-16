@@ -321,3 +321,8 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .arena-man { transition: none; } }
 
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* Segnaposto dei campi sulla mappa (app/campi/PitchMap.tsx): ruota la forma, non il segnaposto, o Leaflet lo sposta */
+.pin::before { content: ''; position: absolute; inset: 0; rotate: -45deg; border: 3px solid #fff; border-radius: 50% 50% 50% 0; background: rgb(var(--red)); box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
+.pin::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: #fff; }
+.leaflet-popup-content a { font-weight: 700; font-size: 15px; color: #141414 !important; }

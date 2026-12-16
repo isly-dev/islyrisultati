@@ -31,10 +31,10 @@ export async function myPickups(userId: string): Promise<Pickup[]> {
   return (data ?? []) as Pickup[];
 }
 
-export type Pitch = { id: string; name: string; city: string; address: string | null; phone: string | null; kind: string | null; price: number | null; managed: boolean };
+export type Pitch = { id: string; name: string; city: string; address: string | null; phone: string | null; kind: string | null; price: number | null; managed: boolean; lat: number | null; lng: number | null };
 
 export async function getPitches(): Promise<Pitch[]> {
-  const { data, error } = await (await createClient()).from('pitches').select('id, name, city, address, phone, kind, price, managed').order('city').order('name');
+  const { data, error } = await (await createClient()).from('pitches').select('id, name, city, address, phone, kind, price, managed, lat, lng').order('city').order('name');
   if (error) { console.error('campi non letti', error.message); return []; }
   return data as Pitch[];
 }

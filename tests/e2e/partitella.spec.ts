@@ -3,6 +3,26 @@ import { admin, login, noSideScroll, phone } from './aiuti';
 
 const noErrors = (p: Page, log: string[]) => p.on('pageerror', (e) => log.push(String(e)));
 
+test('si sceglie la città e si vedono i campi sulla mappa, anche senza account', async ({ browser }) => {
+  await admin().from('pitches').insert([
+    { name: 'Campo Nord', city: 'Vasto', address: 'Via Nord 1', phone: '0873 111222', lat: 42.11, lng: 14.7 },
+    { name: 'Campo Sud', city: 'Vasto', address: 'Via Sud 2', lat: 42.1, lng: 14.71 },
+    { name: 'Campo Altrove', city: 'Larino', address: 'Via Altrove 3' },
+  ]);
+  const p = await phone(browser);
+  await p.route('https://tile.openstreetmap.org/**', (r) => r.abort()); // i test non usano la rete
+  await p.goto('/campi');
+  await p.getByRole('link', { name: 'Vasto' }).click();
+  const map = p.getByRole('region', { name: 'Mappa dei campi di Vasto' });
+  await expect(map.getByRole('button', { name: /Campo (Nord|Sud)/ })).toHaveCount(2);
+  await expect(p.getByText('Campo Altrove')).toHaveCount(0);
+  await expect(p.getByRole('link', { name: 'Chiama' })).toHaveAttribute('href', 'tel:0873111222');
+  await map.getByRole('button', { name: 'Campo Nord' }).click();
+  await map.getByRole('link', { name: 'Campo Nord ›' }).click();
+  await expect(p).toHaveURL(/#campo-/);
+  await noSideScroll(p);
+});
+
 test('partitella con un ospite, poi campo prenotato e confermato dal gestore', async ({ browser }) => {
   const errors: string[] = [];
   const db = admin();
