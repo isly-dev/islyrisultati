@@ -39,6 +39,14 @@ export function board(players: BoardPlayer[], cells: Cells, focus: BoardMatch | 
 }
 export type Row = ReturnType<typeof board>[number];
 
+/** Quanti hanno l'esatto, quanti prendono punti, quanti hanno sbagliato. Chi non ha pronosticato non conta. */
+export function tally(rows: Row[], focus: BoardMatch | null) {
+  if (focus?.state !== 'live' && focus?.state !== 'done') return null;
+  const n = (...k: Cell['kind'][]) => rows.filter((r) => k.includes(r.cell.kind)).length;
+  const t = { exact: n('exact'), points: n('diff', 'tendency'), miss: n('miss') };
+  return t.exact + t.points + t.miss ? t : null;
+}
+
 const list = (l: string[]) => (l.length > 3 ? `${l.slice(0, 2).join(', ')} e altri ${l.length - 2}` : l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
 
 /** La frase sotto il risultato. picked = partita scelta a mano. */

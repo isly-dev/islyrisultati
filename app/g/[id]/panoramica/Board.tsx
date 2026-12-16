@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { autoFocus, board, headline, strip, type BoardMatch, type BoardPlayer, type Cell, type Cells } from '@/lib/board';
+import { autoFocus, board, headline, strip, tally, type BoardMatch, type BoardPlayer, type Cell, type Cells } from '@/lib/board';
 
 const ROW = 46;
 const chip = (c: Cell, open: boolean) =>
-  c.kind === 'exact' ? 'bg-[#c6ff3d] text-[#06100b]' : c.kind === 'diff' || c.kind === 'tendency' ? 'bg-[#2b7a4c] text-white'
+  c.kind === 'exact' ? 'bg-[--exact] text-[--exact-on]' : c.kind === 'diff' || c.kind === 'tendency' ? 'bg-[--pts] text-[--pts-on]'
     : open || c.text === null ? 'bg-tint text-ink' : 'bg-tint text-muted line-through';
 
 export function Board({ base, title, prev, next, matches, cells, players, me }: {
@@ -42,14 +42,15 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
   const focus = matches.find((m) => m.id === pick) ?? scored ?? autoFocus(matches);
   const rows = board(players, cells, focus, all);
   const hot = flash && goal?.id === focus?.id ? goal!.side : null;
+  const count = tally(rows, focus);
   const line = strip(matches), played = matches.filter((m) => m.state === 'done').length;
   const arrow = 'grid h-11 w-11 place-items-center font-cond text-2xl';
   const tile = 'score !h-[84px] !w-[72px] !text-[56px] transition-colors';
   const open = (id: string) => { setWho(id); if (!sheet.current?.open) sheet.current?.showModal(); };
 
   return (
-    <>
-      <section className="turf -mx-[18px] pt-[var(--top)]">
+    <div className="board">
+      <section className="turf board-hero -mx-[18px] flex flex-col pt-[var(--top)]">
         <div className="flex items-center justify-between gap-2 px-[18px] pt-1">
           <div className="-ml-3 flex min-w-0 items-center">
             {prev ? <Link href={prev} className={arrow} aria-label="Giornata precedente">‹</Link> : <span className={arrow} />}
@@ -57,28 +58,35 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
             {next ? <Link href={next} className={arrow} aria-label="Giornata successiva">›</Link> : <span className={arrow} />}
           </div>
           {matches.length <= 12
-            ? <span role="img" aria-label={`${played} partite finite su ${matches.length}`} className="flex shrink-0 gap-1">{matches.map((m) => <i key={m.id} className={`h-2 w-2.5 rounded-[3px] ${m.state === 'live' ? 'bg-[#c6ff3d]' : m.state === 'done' ? 'bg-[#eef5ef]' : 'bg-[#eef5ef]/30'}`} />)}</span>
+            ? <span role="img" aria-label={`${played} partite finite su ${matches.length}`} className="flex shrink-0 gap-1">{matches.map((m) => <i key={m.id} className={`h-2 w-2.5 rounded-[3px] ${m.state === 'live' ? 'bg-[--hot]' : m.state === 'done' ? 'bg-[--hero-ink]' : 'bg-[--hero-ink] opacity-30'}`} />)}</span>
             : <span className="shrink-0 text-sm font-semibold">{played} di {matches.length}</span>}
         </div>
 
         {focus ? (
-          <Link href={`${base}/panoramica/${focus.id}`} className="block px-[18px] pb-4 pt-2" aria-label={`${focus.home} ${focus.hs ?? ''} ${focus.away} ${focus.as ?? ''}: apri In piedi`}>
+          <Link href={`${base}/panoramica/${focus.id}`} className={`board-match block px-[18px] pb-4 pt-2 ${focus.hs === null ? 'blank' : ''}`} aria-label={`${focus.home} ${focus.hs ?? ''} ${focus.away} ${focus.as ?? ''}: apri In piedi`}>
             <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-[17px] font-bold">
               <span className="break-words text-right leading-tight">{focus.home}</span>
               <span className="flex gap-3"><b className={`${tile} ${hot === 'h' ? 'goal' : ''}`}>{focus.hs ?? '–'}</b><b className={`${tile} ${hot === 'a' ? 'goal' : ''}`}>{focus.as ?? '–'}</b></span>
               <span className="break-words leading-tight">{focus.away}</span>
             </span>
-            <span className="mt-4 block text-center text-[15px] font-bold text-[#c6ff3d]">{hot ? `Gol! ${focus.label.replace('In diretta, ', '')}` : focus.label}</span>
+            <span className="mt-4 block text-center text-[15px] font-bold text-[--hot]"><span className="board-label">{hot ? `Gol! ${focus.label.replace('In diretta, ', '')}` : focus.label}</span></span>
             <span aria-live="polite" className="mt-0.5 block min-h-[27px] text-center text-lg font-bold">{headline(rows, focus, me, pick !== null, over)}</span>
-            {focus.state !== 'next' && focus.state !== 'void' && <span className="mx-auto mt-2.5 flex h-9 w-fit items-center rounded-full border border-[#eef5ef]/50 px-4 text-sm font-semibold">In piedi ›</span>}
+            {count && (
+              <span className="mt-2.5 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
+                {([['exact', count.exact === 1 ? 'esatto' : 'esatti'], ['points', 'a punti'], ['miss', count.miss === 1 ? 'sbagliato' : 'sbagliati']] as const).map(([k, label]) => (
+                  <span key={k} className={`count-${k} whitespace-nowrap border py-1.5 [border-radius:10px]`}><b className="font-cond text-xl leading-none">{count[k]}</b> {label}</span>
+                ))}
+              </span>
+            )}
+            {focus.state !== 'next' && focus.state !== 'void' && <span className="mx-auto mt-2.5 flex h-9 w-fit items-center rounded-full border border-current px-4 text-sm font-semibold">In piedi ›</span>}
           </Link>
         ) : <p className="px-[18px] py-8 text-center">Nessuna partita in questa giornata.</p>}
 
         {line.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto bg-black/30 px-[18px] py-2.5 [scrollbar-width:none]" role="group" aria-label="Partite">
+          <div className="board-strip flex gap-2 overflow-x-auto bg-black/30 px-[18px] py-2.5 [scrollbar-width:none]" role="group" aria-label="Partite">
             {line.map((m) => (
               <button key={m.id} type="button" aria-pressed={m.id === focus?.id} aria-label={`${m.home} ${m.hs} ${m.away} ${m.as}, ${m.label}`} onClick={() => setPick(pick === m.id ? null : m.id)}
-                className={`min-h-[54px] w-[82px] shrink-0 border-2 text-center [border-radius:10px] ${m.id === focus?.id ? 'border-[#c6ff3d]' : 'border-transparent'} ${m.state === 'live' ? 'bg-[#eef5ef] text-[#06100b]' : 'bg-[#0d3a22] text-[#d3e2d8]'}`}>
+                className={`min-h-[54px] w-[82px] shrink-0 border-2 text-center [border-radius:10px] ${m.id === focus?.id ? 'border-[--hot]' : 'border-[--chip-line]'} ${m.state === 'live' ? 'bg-[--live] text-[--live-on]' : 'bg-[--chip] text-[--chip-on]'}`}>
                 <span className="block font-cond text-[22px] leading-none">{m.hs}–{m.as}</span><span className="text-[13px] font-semibold">{m.tla}</span>
               </button>
             ))}
@@ -99,13 +107,14 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
           const i = rows.findIndex((r) => r.id === p.id), r = rows[i], mine = p.id === me;
           return (
             <li key={p.id} className="board-row absolute inset-x-0 top-0" style={{ height: ROW, transform: `translateY(${i * ROW}px)` }}>
-              <button type="button" onClick={() => open(p.id)} className={`grid h-full w-full grid-cols-[28px_32px_minmax(0,1fr)_52px_30px_48px] items-center border-b border-line px-[18px] text-left ${mine ? 'bg-tint' : ''}`}>
-                <span className="font-cond text-xl">{r.rank}</span>
-                <span className={`text-[13px] font-bold ${r.delta > 0 ? 'text-up' : 'text-danger'}`}>{r.delta > 0 ? `▲${r.delta}` : r.delta < 0 ? `▼${-r.delta}` : ''}</span>
-                <b className={`truncate font-semibold ${mine ? 'text-accent' : ''}`}>{p.name}</b>
-                <span className={`mx-auto w-[46px] rounded-md py-0.5 text-center font-cond text-lg leading-tight ${chip(r.cell, focus?.state === 'next')}`}>{r.cell.text ?? '–'}</span>
-                <span className="text-right text-sm font-bold text-accent">{r.cell.pts ? `+${r.cell.pts}` : ''}</span>
-                <span className="text-right font-cond text-2xl tabular-nums">{r.points}</span>
+              <button type="button" onClick={() => open(p.id)} className={`board-line grid h-full w-full items-center border-b border-line px-[18px] text-left ${mine ? 'mine bg-tint' : ''}`}>
+                <span className="board-rank font-cond text-xl" data-medal={r.points > 0 && r.rank <= 3 ? r.rank : undefined}>{r.rank}</span>
+                <span aria-hidden className={`board-face face-${[...p.id].reduce((n, x) => n + x.charCodeAt(0), 0) % 6}`}>{[...p.name][0]?.toUpperCase()}</span>
+                <span className={`board-delta text-[13px] font-bold ${r.delta > 0 ? 'text-up' : 'text-danger'}`}>{r.delta > 0 ? `▲${r.delta}` : r.delta < 0 ? `▼${-r.delta}` : ''}</span>
+                <b className={`board-name truncate font-semibold ${mine ? 'text-accent' : ''}`}>{p.name}</b>
+                <span className={`board-cell mx-auto w-[46px] rounded-md py-0.5 text-center font-cond text-lg leading-tight ${chip(r.cell, focus?.state === 'next')}`}>{r.cell.text ?? '–'}</span>
+                <span className="board-pts text-right text-sm font-bold text-accent">{r.cell.pts ? `+${r.cell.pts}` : ''}</span>
+                <span className="board-total text-right font-cond text-2xl tabular-nums">{r.points}</span>
               </button>
             </li>
           );
@@ -114,16 +123,16 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
       <p className="mt-4 text-center text-sm text-muted">Tocca un nome per vedere la sua schedina accanto alla tua.</p>
 
       <dialog ref={sheet} aria-label="Schedina" onClick={(e) => { if (e.target === sheet.current) sheet.current?.close(); }}
-        className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-md bg-[#fbf8f1] p-0 text-[#141414] backdrop:bg-black/60 [border-radius:22px_22px_0_0]">
+        className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-md slip bg-[--slip] p-0 text-[--slip-ink] backdrop:bg-black/60 [border-radius:22px_22px_0_0]">
         {who && <Slip who={who} me={me} rows={rows} matches={matches} cells={cells} all={all} turn={setWho} close={() => sheet.current?.close()} />}
       </dialog>
-    </>
+    </div>
   );
 }
 
 const paper = (c: Cell, m: BoardMatch) =>
-  c.kind === 'exact' ? 'bg-[#17613a] text-white' : c.kind === 'diff' || c.kind === 'tendency' ? 'bg-[#b9dcb0]'
-    : m.state === 'next' || m.state === 'void' ? 'bg-[#e6dfcf]' : c.text ? 'text-[#6b6455] line-through' : 'text-[#6b6455]';
+  c.kind === 'exact' ? 'bg-[--slip-exact] text-white' : c.kind === 'diff' || c.kind === 'tendency' ? 'bg-[--slip-pts]'
+    : m.state === 'next' || m.state === 'void' ? 'bg-[--slip-next]' : c.text ? 'text-[--slip-mut] line-through' : 'text-[--slip-mut]';
 
 /** La schedina di uno, con la tua accanto. */
 function Slip({ who, me, rows, matches, cells, all, turn, close }: {
@@ -149,17 +158,17 @@ function Slip({ who, me, rows, matches, cells, all, turn, close }: {
         <div className="min-w-0 text-center"><h2 className="truncate font-cond text-[32px] uppercase leading-tight">{r.name}</h2><p className="text-[15px] font-semibold">{r.rank}° con {r.points} punti{all ? '' : ' nella giornata'}</p></div>
         <button type="button" onClick={() => go(1)} aria-label="Giocatore successivo" className="grid h-11 w-11 place-items-center font-cond text-3xl">›</button>
       </div>
-      <div className={`mt-2 grid ${cols} gap-1 border-b-[3px] border-[#141414] pb-1.5 text-sm font-bold`}><span>Partita</span><span /><span className="truncate">{both ? r.name : 'Tu'}</span>{both && <span>Tu</span>}</div>
+      <div className={`mt-2 grid ${cols} gap-1 border-b-[3px] border-[--slip-btn] pb-1.5 text-sm font-bold`}><span>Partita</span><span /><span className="truncate">{both ? r.name : 'Tu'}</span>{both && <span>Tu</span>}</div>
       <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {matches.map((m) => (
-          <li key={m.id} className={`grid ${cols} min-h-[50px] items-center gap-1 border-b border-[#d8d0be] py-1`}>
+          <li key={m.id} className={`grid ${cols} min-h-[50px] items-center gap-1 border-b border-[--slip-line] py-1`}>
             <span className="min-w-0 text-sm font-semibold leading-tight"><span className="block truncate">{m.home}</span><span className="block truncate">{m.away}</span></span>
-            <span className={`text-center font-cond text-xl ${m.state === 'live' ? 'text-[#c8231b]' : ''}`}>{m.hs != null ? `${m.hs}–${m.as}` : ''}</span>
+            <span className={`text-center font-cond text-xl ${m.state === 'live' ? 'text-[--slip-live]' : ''}`}>{m.hs != null ? `${m.hs}–${m.as}` : ''}</span>
             {cell(m, who)}{both && cell(m, me)}
           </li>
         ))}
       </ul>
-      <button type="button" onClick={close} className="mt-3 min-h-[50px] bg-[#141414] text-[17px] font-bold text-[#fbf8f1] [border-radius:12px]">Chiudi</button>
+      <button type="button" onClick={close} className="mt-3 min-h-[50px] bg-[--slip-btn] text-[17px] font-bold text-[--slip-btn-on] [border-radius:12px]">Chiudi</button>
     </div>
   );
 }

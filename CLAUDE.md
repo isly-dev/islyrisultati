@@ -10,7 +10,8 @@ Sul branch `claude/partitella`, non ancora in `main` né online:
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account.
 - **Campi** (`app/campi`, `app/gestore`): orari liberi per chi gioca, calendario per il gestore.
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
-- **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti.
+- **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
+- **Stili:** cinque, si scelgono in Impostazioni. Notte (blu e rosso) e Giorno (lo stesso, chiaro) sono nuovi.
 
 Provato con login e database simulati. Con Supabase vero no, e nemmeno `tests/e2e/giro.spec.ts` dopo le ultime modifiche.
 
@@ -36,7 +37,7 @@ Prima di pubblicare: eseguire su Supabase `0011`, `0012`, `0013` in quest'ordine
 ## Regole
 
 - Testi in italiano semplice, frasi corte, niente emoji.
-- Gli stili sono in `lib/style.ts` e `app/globals.css` (Stadio 3D è il predefinito). Usa le variabili (`bg-paper`, `text-ink`, `text-accent`) e prova ogni schermata in tutti gli stili, a 390 px.
+- Gli stili sono in `lib/style.ts` e `app/globals.css` (Stadio 3D è il predefinito). Usa le variabili (`bg-paper`, `text-ink`, `text-accent`; per la Panoramica `--hero`, `--hot`, `--exact`…), mai colori fissi, e prova ogni schermata in tutti gli stili, a 390 px.
 - Niente stemmi dei club né loghi di altre app: sigle e colori.
 - La logica sta in `lib/`, pura e con test in `tests/`. Partitelle, prenotazioni e gufi passano solo dal server: tabelle e funzioni sono chiuse alle API pubbliche.
 - Le migrazioni già scritte non si modificano: se ne aggiunge una nuova.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoFocus, board, headline, strip, type BoardMatch, type Cells } from '../lib/board';
+import { autoFocus, board, headline, strip, tally, type BoardMatch, type Cells } from '../lib/board';
 
 const m = (id: number, state: BoardMatch['state'], h = 15): BoardMatch => ({ id, home: 'A', away: 'B', tla: 'A B', state, hs: 1, as: 0, label: '', kickoff: `2026-12-19T${h}:00:00Z` });
 const c = (pts: number, kind: any = pts ? 'tendency' : 'miss') => ({ text: '1–0', pts, kind, joker: false });
@@ -30,6 +30,13 @@ test('la frase per chi guarda', () => {
   assert.equal(headline(r, done, 'b', false, true), 'Hai vinto la giornata!');
   assert.equal(headline(r, done, 'a', false, true), 'La giornata è di Bruno!');
   assert.equal(headline(r, done, 'b', true, true), 'Esatto per te');
+});
+test('il conto: esatti, a punti, sbagliati; chi non ha giocato resta fuori', () => {
+  const cs: Cells = { 1: { a: c(2), b: c(4, 'exact'), c: { text: null, pts: 0, kind: null, joker: false } } };
+  assert.deepEqual(tally(board(players, cs, m(1, 'live'), false), m(1, 'live')), { exact: 1, points: 1, miss: 0 });
+  assert.deepEqual(tally(board(players, cells, m(1, 'done'), false), m(1, 'done')), { exact: 1, points: 0, miss: 2 });
+  assert.equal(tally(board(players, cells, m(1, 'next'), false), m(1, 'next')), null);
+  assert.equal(tally(board(players, {}, m(1, 'live'), false), m(1, 'live')), null);
 });
 test('a pari punti stessa posizione', () => {
   const r = board([{ id: 'a', name: 'A', round: 3, total: 0 }, { id: 'b', name: 'B', round: 3, total: 0 }, { id: 'c', name: 'C', round: 1, total: 0 }], {}, null, false);

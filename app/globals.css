@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
- * Tre stili, scelti da ognuno nella pagina iniziale (cookie "stile", di default "stadio").
+ * Gli stili, scelti da ognuno in Impostazioni (cookie "stile", di default "stadio").
  * Colori, font e ombre sono variabili: i componenti sono gli stessi per tutti.
  */
 
@@ -28,6 +28,13 @@
   --sh-key: 0 4px 0 rgb(var(--rule)), 0 8px 12px -8px rgb(var(--shadow) / .45);
   --sh-inset: inset 0 3px 4px -2px rgb(var(--shadow) / .45);
   --sh-sheet: 0 30px 60px -20px rgb(var(--shadow) / .5), 0 0 0 1px rgb(var(--rule));
+  /* Panoramica: prato e lime; Notte e Giorno hanno i loro */
+  --hero: #17613a; --hero-ink: #eef5ef; --hot: #c6ff3d;
+  --chip: #0d3a22; --chip-on: #d3e2d8; --chip-line: transparent; --live: #eef5ef; --live-on: #06100b;
+  --exact: #c6ff3d; --exact-on: #06100b; --pts: #2b7a4c; --pts-on: #fff;
+  --slip: #fbf8f1; --slip-ink: #141414; --slip-mut: #6b6455; --slip-line: #d8d0be; --slip-live: #c8231b;
+  --slip-exact: #17613a; --slip-pts: #b9dcb0; --slip-next: #e6dfcf; --slip-btn: #141414; --slip-btn-on: #fbf8f1;
+  --c-exact: #c6ff3d; --c-exact-line: #c6ff3d; --c-points: #0d3a22; --c-points-line: #7fc04a; --c-miss: #0d3a22; --c-miss-line: transparent; --c-ink: #eef5ef;
   /* nell'app Android le misure delle barre di sistema arrivano da Capacitor */
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -95,6 +102,67 @@
   --sh-inset: inset 0 2px 4px rgb(0 0 0 / .6);
   --sh-sheet: none;
 }
+
+/* Notte: blu scuro e rosso. */
+[data-theme=notte] {
+  color-scheme: dark;
+  --table: 6 13 24;
+  --paper: 13 24 40;
+  --tint: 26 39 64;
+  --ink: 255 255 255;
+  --mut: 157 176 202;
+  --rule: 42 61 88;
+  --red: 255 107 120;
+  --on: 6 13 24;
+  --danger: 255 138 147;
+  --green: 74 222 128;
+  --shadow: 0 0 0;
+  --sh-lift: 0 10px 20px -14px #000;
+  --sh-press: 0 8px 18px -10px #d31b30;
+  --sh-key: none;
+  --sh-inset: none;
+  --sh-sheet: none;
+  --hero: #0b1a30; --hero-ink: #fff; --hot: #ff6b78;
+  --chip: #0d1828; --chip-on: #c9d6e8; --chip-line: #2a3d58; --live: #1a2740; --live-on: #ff9aa3;
+  --exact: #22a352; --exact-on: #04140a; --pts: #17472f; --pts-on: #fff;
+  --slip: #0d1828; --slip-ink: #fff; --slip-mut: #9db0ca; --slip-line: #22324b; --slip-live: #ff7a86;
+  --slip-exact: #187a3d; --slip-pts: #17472f; --slip-next: #1a2740; --slip-btn: #d31b30; --slip-btn-on: #fff;
+  --glow: radial-gradient(120% 260px at 80% -60px, #8f1022, rgb(90 10 24 / .5) 45%, transparent 75%);
+  --card: linear-gradient(#0b1a30, #0f1f36 62%, #17472f 62.5%, #123c26); --card-line: #2a3d58;
+  --row: #0d1828; --row-line: #1d2c43; --me: linear-gradient(90deg, #5a4308, #2d2408); --me-line: #f5b921; --me-ink: #ffd75e;
+  --c-exact: #17472f; --c-exact-line: #22a352; --c-points: #1d2c43; --c-points-line: #4a607f; --c-miss: #43151f; --c-miss-line: #b2293b; --c-ink: #fff;
+}
+
+/* Giorno: lo stesso disegno, chiaro. */
+[data-theme=giorno] {
+  color-scheme: light;
+  --table: 243 246 251;
+  --paper: 255 255 255;
+  --tint: 229 236 246;
+  --ink: 13 27 48;
+  --mut: 80 96 119;
+  --rule: 211 220 233;
+  --red: 200 20 42;
+  --on: 255 255 255;
+  --danger: 190 30 45;
+  --green: 17 115 58;
+  --shadow: 40 60 95;
+  --sh-lift: 0 8px 18px -14px rgb(40 60 95 / .6);
+  --sh-press: 0 8px 18px -10px #d0162d;
+  --sh-key: none;
+  --sh-inset: none;
+  --sh-sheet: none;
+  --hero: #fff; --hero-ink: #0d1b30; --hot: #c8142a;
+  --chip: #fff; --chip-on: #3d4f6b; --chip-line: #d3dce9; --live: #e5ecf6; --live-on: #c8142a;
+  --exact: #157a3f; --exact-on: #fff; --pts: #c4ead0; --pts-on: #0b3d20;
+  --slip: #fff; --slip-ink: #0d1b30; --slip-mut: #506077; --slip-line: #dde4ee; --slip-live: #c8142a;
+  --slip-exact: #157a3f; --slip-pts: #c4ead0; --slip-next: #e5ecf6; --slip-btn: #c8142a; --slip-btn-on: #fff;
+  --glow: radial-gradient(120% 260px at 80% -60px, #ffc2c9, rgb(255 214 219 / .6) 45%, transparent 75%);
+  --card: linear-gradient(#fff, #eaf1fb 62%, #bfe5c4 62.5%, #a9d9b1); --card-line: #cdd8e7;
+  --row: #fff; --row-line: #dde4ee; --me: linear-gradient(90deg, #ffe9a8, #fff7de); --me-line: #d99a00; --me-ink: #6b4a00;
+  --c-exact: #e3f6e9; --c-exact-line: #157a3f; --c-points: #fff; --c-points-line: #8296b3; --c-miss: #fdebed; --c-miss-line: #c8142a; --c-ink: #0d1b30;
+}
+:is([data-theme=notte], [data-theme=giorno]) { --font-text: var(--f-inter); --font-cond: var(--f-barlow-cond); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -178,6 +246,18 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 [data-theme=tabellone] .score::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #0b0b0b; }
 [data-theme=tabellone] .display { font-weight: 700; letter-spacing: .02em; text-shadow: none; }
 
+/* ───────── Notte e Giorno ───────── */
+:is([data-theme=notte], [data-theme=giorno]) .sheet { display: flow-root; background: var(--glow) no-repeat, rgb(var(--table)); }
+:is([data-theme=notte], [data-theme=giorno]) :is(.ticket, .card, .lift) { border-radius: 14px; }
+:is([data-theme=notte], [data-theme=giorno]) .ticket::before { display: none; }
+:is([data-theme=notte], [data-theme=giorno]) :is(.btn, .btn-primary, .btn-ghost, .input, .chip) { border-radius: 12px; }
+:is([data-theme=notte], [data-theme=giorno]) .btn-primary { background: #d31b30; color: #fff; }
+:is([data-theme=notte], [data-theme=giorno]) .border-ink { border-color: rgb(var(--rule)); }
+:is([data-theme=notte], [data-theme=giorno]) .section { border-color: #d31b30; }
+:is([data-theme=notte], [data-theme=giorno]) .score { border: 1px solid rgb(var(--rule)); border-radius: 10px; background: rgb(var(--tint)); }
+:is([data-theme=notte], [data-theme=giorno]) .display { text-shadow: none; }
+:is([data-theme=notte], [data-theme=giorno]) :is(.turf, .arena) .score { border: 0; background: #fff; color: #0d1b30; }
+
 /* ───────── Calcetto: prato pieno fino ai bordi, uguale in tutti gli stili ───────── */
 .turf { background: #17613a; color: #eef5ef; }
 .turf .display { color: #eef5ef; }
@@ -185,9 +265,51 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 
 /* ───────── Panoramica: le righe si scambiano di posto, la casella del gol si accende ───────── */
 .board-row { transition: transform .7s cubic-bezier(.3,1.2,.4,1); }
-.turf .score.goal { background: #c6ff3d; color: #06100b; }
+.board-hero { background: var(--hero); color: var(--hero-ink); }
+.board-hero .score.goal { background: var(--hot); color: #06100b; }
+.board-line { grid-template-columns: 28px 32px minmax(0, 1fr) 52px 30px 48px; }
+.board-face { display: none; }
+.count-exact { background: var(--c-exact); border-color: var(--c-exact-line); color: var(--exact-on); }
+.count-points { background: var(--c-points); border-color: var(--c-points-line); color: var(--c-ink); }
+.count-miss { background: var(--c-miss); border-color: var(--c-miss-line); color: var(--c-ink); }
 [data-theme=schedina] .turf .score:not(.goal) { color: rgb(var(--ink)); }
 @media (prefers-reduced-motion: reduce) { .board-row { transition: none; } }
+
+/* Notte e Giorno: cartellino della partita, medaglie, iniziali, la tua riga in oro */
+:is([data-theme=notte], [data-theme=giorno]) {
+  & .board { --font-cond: var(--f-inter); }
+  & .board .font-cond { font-weight: 800; }
+  & .board h1, & .board h2 { text-transform: none; letter-spacing: -.01em; }
+  & .board-hero { background: none; padding-bottom: 4px; }
+  & .board-strip { order: 1; background: none; padding-block: 4px 10px; }
+  & .board-strip button { border-width: 1.5px; width: 92px; }
+  & .board-strip .font-cond { font-size: 19px; line-height: 1.2; }
+  & .board-match { order: 2; margin-inline: 12px; padding: 14px 12px 12px; border: 1px solid var(--card-line); border-radius: 16px; background: var(--card); }
+  & .board-hero .score { width: auto !important; height: auto !important; min-width: 34px; background: none; color: inherit; font-size: 50px !important; line-height: 1; }
+  & .board-hero .score.goal { background: none; color: var(--hot); }
+  & .board-hero .score + .score { display: flex; gap: 12px; }
+  & .board-match:not(.blank) .score + .score::before { content: '–'; font-weight: 600; opacity: .55; }
+  & .board-label { display: inline-block; padding: 3px 12px; border-radius: 8px; background: #d31b30; color: #fff; font-size: 14px; }
+  & .count-exact { color: var(--c-ink); }
+  & .board-row { padding: 2px 12px; }
+  & .board-line { grid-template-columns: 28px 30px minmax(0, 1fr) 28px 50px 32px 40px; gap: 3px; padding: 0 8px; border: 1px solid var(--row-line); border-radius: 10px; background: var(--row); }
+  & .board-line.mine { background: var(--me); border-color: var(--me-line); }
+  & .board-line.mine .board-name { color: var(--me-ink); }
+  & .board-name { font-weight: 700; }
+  & .board-rank { width: 24px; padding: 2px 0; border-radius: 6px; text-align: center; font-size: 15px; line-height: 20px; }
+  & .board-rank[data-medal] { color: #101010; background: #f5b921; }
+  & .board-rank[data-medal="2"] { background: #c3cddb; }
+  & .board-rank[data-medal="3"] { background: #e08b3c; }
+  & .board-face { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 14px; font-weight: 700; background: #8a4b12; }
+  & .face-1 { background: #27566e; } & .face-2 { background: #5b3a8c; } & .face-3 { background: #2f5d3a; } & .face-4 { background: #8a2b4b; } & .face-5 { background: #3d4f86; }
+  & .board-delta, & .board-cell, & .board-pts, & .board-total { order: 1; }
+  & .board-cell { font-size: 15px; line-height: 1.5; }
+  & .board-pts { color: rgb(var(--green)); }
+  & .board-total { font-size: 19px; }
+  & .slip .font-cond { font-size: 16px; }
+  & .slip h2.font-cond { font-size: 26px; }
+  & .slip button.font-cond { font-size: 28px; font-weight: 600; }
+}
 
 /* ───────── In piedi: stadio di notte, uguale in tutti gli stili ───────── */
 .arena { background: linear-gradient(#04100a, #0f3b24 340px); }
