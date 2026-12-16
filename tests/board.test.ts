@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoFocus, board, headline, matchState, strip, tally, type BoardMatch, type Cells } from '../lib/board';
+import { autoFocus, board, headline, matchState, startMatch, strip, tally, type BoardMatch, type Cells } from '../lib/board';
 
 const m = (id: number, state: BoardMatch['state'], h = 15): BoardMatch => ({ id, home: 'A', away: 'B', tla: 'A B', state, hs: 1, as: 0, label: '', kickoff: `2026-12-19T${h}:00:00Z` });
 const c = (pts: number, kind: any = pts ? 'tendency' : 'miss') => ({ text: '1–0', pts, kind, joker: false });
@@ -52,4 +52,13 @@ test('a che punto è una partita', () => {
   assert.equal(at('TIMED', -5).label, 'Risultato in arrivo');
   assert.deepEqual(at('FINISHED', -3), { state: 'done', label: 'Finita' });
   assert.equal(at('POSTPONED', -3).state, 'void');
+});
+test("l'elenco parte dalla diretta, se no dall'ultima finita, se no dalla prossima", () => {
+  const now = Date.UTC(2026, 11, 19, 16);
+  const g = (id: number, status: string, h: number) => ({ id, matchday: 1, kickoff: new Date(now + h * 3600_000).toISOString(), status, home_score: 1, away_score: 0 });
+  const old = g(1, 'TIMED', -200), a = g(2, 'FINISHED', -50), b = g(3, 'FINISHED', -20), l = g(4, 'IN_PLAY', -1), n = g(5, 'TIMED', 5), n2 = g(6, 'TIMED', 9);
+  assert.equal(startMatch([old, a, b, l, n], now)!.id, 4);
+  assert.equal(startMatch([old, a, b, n], now)!.id, 3); // una vecchia senza risultato non conta
+  assert.equal(startMatch([n, n2], now)!.id, 5);
+  assert.equal(startMatch([], now), undefined);
 });

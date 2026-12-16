@@ -83,6 +83,8 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
           sub={`${m.home?.short_name} ${m.home_score ?? 0}–${m.away_score ?? 0} ${m.away?.short_name}${p ? `, hai detto ${p.home}–${p.away}` : ''}`} big={up} red />;
       })}
 
+      <Entry href={`${base}/partite#adesso`} title="Partite e risultati" sub={live.length ? (live.length === 1 ? '1 partita in diretta' : `${live.length} partite in diretta`) : `Tutte quelle di ${d.competition.name}`} big="›" />
+
       <Section right={`${d.members.length} giocatori`}>La tua lega</Section>
       <Entry href={`${base}/classifica`} title="Classifica generale" sub={gapText} big={`${myStanding.rank}°`} />
       {oppId && h2hNow && (

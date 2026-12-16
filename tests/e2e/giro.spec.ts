@@ -179,6 +179,12 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await expect(dario.getByRole('heading', { name: /^Settimana / })).toBeVisible();
   const base = new URL(dario.url()).pathname;
 
+  // Partite della lega: tutte le sue competizioni
+  await dario.getByRole('link', { name: /Partite e risultati/ }).click();
+  await expect(dario.getByRole('heading', { name: 'Coppa Italia' }).first()).toBeVisible();
+  await expect(dario.getByRole('heading', { name: 'Serie A' }).first()).toBeAttached();
+  await dario.goto(base);
+
   // l'elenco in pagina iniziale, già visto prima di creare la lega, la mostra subito
   await dario.getByRole('button', { name: /cambia gioco/ }).click();
   await expect(dario.getByRole('dialog').getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
@@ -241,6 +247,11 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await dario.goto(`${base}/pronostici`);
   await expect(dario.getByText(/^Giornata \d/)).toBeVisible();
 
+  // ora la lega ha solo la Serie A: le partite di coppa spariscono anche da Partite
+  await dario.goto(`${base}/partite`);
+  await expect(dario.getByRole('listitem').first()).toBeAttached();
+  await expect(dario.getByText('Coppa Italia')).toHaveCount(0);
+
   // eliminare: serve scrivere ELIMINA
   await dario.goto(`${base}/gruppo`);
   await dario.getByLabel('Scrivi ELIMINA per confermare').fill('elimina');
@@ -261,6 +272,23 @@ test('il fischio finale di ESPN è ufficiale, anche se football-data è in ritar
   // football-data la dà ancora da giocare: il risultato resta
   expect(await sync('code=SA')).toMatchObject({ ok: true, results: [{ changed: 0 }] });
   expect(await roma()).toEqual({ status: 'FINISHED', home_score: 2, away_score: 0 });
+});
+
+test('toccando una partita si vede chi ha segnato, i rigori e i cartellini', async ({ page, request }) => {
+  // senza accesso i dettagli non si leggono
+  expect((await request.get('/api/partite/1011', { maxRedirects: 0 })).status()).toBe(307);
+  await page.goto('/login');
+  await login(page, `dettagli-${Date.now()}@isly.test`);
+  await expect(page.getByRole('link', { name: /Partite e risultati/ })).toBeVisible();
+  await page.goto('/partite?c=SA');
+  await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();
+  for (const [who, what, when] of [['Paulo Dybala', 'Gol su rigore', "12'"], ['Dusan Vlahovic', 'Rigore sbagliato', "20'"], ['Weston McKennie', 'Ammonizione', "31'"]]) {
+    await expect(page.getByText(who)).toBeVisible();
+    await expect(page.getByText(what)).toBeVisible();
+    await expect(page.getByText(when, { exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();
+  await expect(page.getByText('Paulo Dybala')).toHaveCount(0);
 });
 
 test("dal browser si invita a scaricare l'app, e si può chiudere", async ({ page }) => {
@@ -285,8 +313,9 @@ test('le partite di un campionato: risultati, orari e turni, senza una lega', as
   await page.getByRole('link', { name: /Partite e risultati/ }).click();
   await expect(page.getByRole('heading', { name: 'Partite' })).toBeVisible();
   await expect(page.getByRole('listitem').first()).toBeVisible();
+  await expect(page.locator('#adesso')).toBeInViewport();
   await page.getByRole('link', { name: /^Coppa Italia/ }).click();
   await expect(page).toHaveURL(/c=CI/);
-  await page.goto('/partite?c=NIENTE&g=999');
+  await page.goto('/partite?c=NIENTE');
   await expect(page.getByRole('listitem').first()).toBeVisible();
 });

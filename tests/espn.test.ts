@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  leaguePhaseMatchdays, liveDays, mapStatus, pairLive, syncMonths, TEAM_OFFSET, toRows, withLive,
+  espnIdOf, leaguePhaseMatchdays, liveDays, mapStatus, moments, pairLive, syncMonths, TEAM_OFFSET, toRows, withLive,
   type EspnEvent, type Ours,
 } from '../lib/espn';
 import { assignRounds } from '../lib/competitions';
@@ -9,7 +9,7 @@ import { stageOf } from '../lib/espn';
 let passed = 0;
 const test = (name: string, fn: () => void) => { fn(); passed++; console.log('✓', name); };
 
-const st = (name: string, state: 'pre' | 'in' | 'post', clock?: string) => ({ displayClock: clock, type: { name, state } });
+const st = (name: string, state: 'pre' | 'in' | 'post', clock?: string): EspnEvent['status'] => ({ displayClock: clock, type: { name, state } });
 const ev = (id: string, date: string, home: [string, string, string], away: [string, string, string], status = st('STATUS_SCHEDULED', 'pre'), score: [string, string] = ['0', '0'], slug?: string): EspnEvent => ({
   id, date, season: { year: 2026, slug },
   status,
@@ -99,6 +99,45 @@ test('il punteggio dal vivo vale finché non arriva quello ufficiale', () => {
   assert.deepEqual([official.status, official.home_score, official.minute], ['FINISHED', 2, null]);
   const none = withLive([{ ...base, live_home: null, live_away: null, live_status: null, live_minute: null }])[0];
   assert.equal(none.status, 'TIMED');
+});
+
+test('coppe da ESPN: il minuto arriva, ma solo mentre si gioca', () => {
+  const min = (s: EspnEvent['status']) => toRows([ev('1', '2026-12-16T20:00Z', ['1', 'A', 'A'], ['2', 'B', 'B'], s)]).rows[0].minute;
+  assert.equal(min(st('STATUS_FIRST_HALF', 'in', "31'")), "31'");
+  assert.equal(min(st('STATUS_HALFTIME', 'in', "45'")), null);
+  assert.equal(min(st('STATUS_FULL_TIME', 'post', "90'")), null);
+  const cup = { status: 'IN_PLAY', home_score: 0, away_score: 1, live_home: null, live_away: null, live_status: null, live_minute: "31'" };
+  assert.equal(withLive([cup])[0].minute, "31'");
+  assert.equal(withLive([{ ...cup, status: 'FINISHED' }])[0].minute, null);
+});
+
+test('cosa è successo: gol, rigori segnati e sbagliati, autogol, cartellini', () => {
+  const k = (type: string, team: string, minute: string, player?: string, scoringPlay = false, period = 1) =>
+    ({ type: { type }, scoringPlay, period: { number: period }, clock: { displayValue: minute }, team: { id: team }, participants: player ? [{ athlete: { displayName: player } }] : [] });
+  const r = moments({
+    header: { competitions: [{ competitors: [{ homeAway: 'home', team: { id: '1' }, shootoutScore: 4 }, { homeAway: 'away', team: { id: '2' }, shootoutScore: 3 }] }] },
+    keyEvents: [
+      { type: { type: 'kickoff' } }, k('goal---header', '1', "14'", 'Barella', true), k('penalty---saved', '2', "30'", 'Esposito'), k('yellow-card', '2', "45'+1'"),
+      k('substitution', '1', "46'", 'Uno', false, 2), k('penalty---scored', '2', "60'", 'Zaccagni', true, 2), k('own-goal', '1', "79'", 'Moreno', true, 2),
+      k('penalty---missed', '1', "85'", 'Kessié', false, 2), k('red-card', '1', "100'", 'Due', false, 3), k('penalty---scored', '1', "120'", 'Tre', true, 5),
+    ],
+  });
+  assert.deepEqual(r.moments.map((m) => [m.kind, m.side, m.minute, m.player, m.half]), [
+    ['gol', 'home', "14'", 'Barella', 'Primo tempo'], ['parato', 'away', "30'", 'Esposito', 'Primo tempo'], ['giallo', 'away', "45'+1'", null, 'Primo tempo'],
+    ['rigore', 'away', "60'", 'Zaccagni', 'Secondo tempo'], ['autogol', 'home', "79'", 'Moreno', 'Secondo tempo'],
+    ['sbagliato', 'home', "85'", 'Kessié', 'Secondo tempo'], ['rosso', 'home', "100'", 'Due', 'Supplementari'],
+  ]);
+  assert.deepEqual(r.shootout, [4, 3]);
+  assert.deepEqual(moments({}), { moments: [], shootout: null });
+});
+
+test('la partita giusta su ESPN, o nessuna', () => {
+  const t = (name: string, tla: string) => ({ name, short_name: name, tla });
+  const m: Ours = { id: 1, kickoff: '2026-12-19T14:00:00Z', home: t('Juventus', 'JUV'), away: t('Torino', 'TOR') };
+  const other = ev('a', '2026-12-19T14:00Z', ['1', 'Sassuolo', 'SAS'], ['2', 'Parma', 'PAR']), right = ev('b', '2026-12-19T14:00Z', ['3', 'Juventus', 'JUV'], ['4', 'Torino', 'TOR']);
+  assert.equal(espnIdOf(m, [other, right]), 'b');
+  assert.equal(espnIdOf(m, [other]), null);
+  assert.equal(espnIdOf(m, []), null);
 });
 
 test('date da chiedere a ESPN', () => {

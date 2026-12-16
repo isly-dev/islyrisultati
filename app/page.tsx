@@ -50,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         </Link>
       ))}
 
-      <Link href="/partite" className="lift mt-6 flex min-h-[64px] items-center justify-between gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
+      <Link href="/partite#adesso" className="lift mt-6 flex min-h-[64px] items-center justify-between gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
         <span><b className="block font-semibold">Partite e risultati</b><small className="text-sm text-muted">In diretta, finite e da giocare</small></span>
         <span aria-hidden className="font-cond text-2xl">›</span>
       </Link>

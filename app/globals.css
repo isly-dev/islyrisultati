@@ -16,6 +16,8 @@
   --slip: #fbf8f1; --slip-ink: #141414; --slip-mut: #6b6455; --slip-line: #d8d0be; --slip-live: #c8231b;
   --slip-exact: #17613a; --slip-pts: #b9dcb0; --slip-next: #e6dfcf; --slip-btn: #141414; --slip-btn-on: #fbf8f1;
   --c-exact: #c6ff3d; --c-exact-line: #c6ff3d; --c-points: #0d3a22; --c-points-line: #7fc04a; --c-miss: #0d3a22; --c-miss-line: transparent; --c-ink: #eef5ef;
+  /* cartellini: colori veri, uguali in ogni stile */
+  --giallo: #f5c518; --rosso: #d31b30;
   /* nell'app Android le misure delle barre di sistema arrivano da Capacitor */
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -121,6 +123,9 @@ body { background: rgb(var(--table)); color: rgb(var(--ink)); min-height: 100dvh
   .input { @apply w-full border border-line bg-paper px-4 py-3 text-base text-ink shadow-inset outline-none placeholder:text-muted focus:border-accent; }
   .chip { @apply border border-line bg-paper px-2.5 py-1 font-cond text-[15px] font-semibold text-ink; }
   .label { @apply mb-1 block font-cond text-sm font-bold uppercase tracking-wider text-muted; }
+  /* resta sotto "Isly Calcio" mentre si scorre */
+  .stuck { @apply sticky top-[calc(56px+var(--top))] z-10 -mx-[18px] bg-paper px-[18px]; }
+  .stuck > * { @apply mb-0; }
   .section { @apply mb-1 mt-6 flex justify-between border-t-[3px] border-ink pt-2 font-cond text-sm font-bold uppercase tracking-wider; }
   .score { @apply grid h-12 w-11 place-items-center border-[1.5px] border-ink bg-gradient-to-b from-tint to-paper font-cond text-[26px] font-bold tabular-nums shadow-inset; }
   .display { @apply font-cond font-extrabold uppercase leading-[.92]; text-shadow: 3px 3px 0 rgb(var(--tint)), 4px 4px 0 rgb(var(--rule)); }

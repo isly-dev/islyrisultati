@@ -40,9 +40,9 @@ export function Meter({ value, total }: { value: number; total: number }) {
 
 export function Tabs({ items, active }: { items: { href: string; label: ReactNode; key: string }[]; active: string }) {
   return (
-    <div className="-mx-[18px] mb-2 flex overflow-x-auto border-b border-line px-[18px]">
+    <div data-tabs className="relative -mx-[18px] mb-2 flex overflow-x-auto border-b border-line px-[18px]">
       {items.map((t) => (
-        <Link key={t.key} href={t.href}
+        <Link key={t.key} href={t.href} aria-current={t.key === active ? 'page' : undefined}
           className={`whitespace-nowrap border-b-[3px] px-3 py-3 font-cond text-base font-bold uppercase tracking-wide ${t.key === active ? 'border-accent text-ink' : 'border-transparent text-muted'}`}>
           {t.label}
         </Link>
