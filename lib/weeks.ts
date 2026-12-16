@@ -3,6 +3,8 @@
 // La stessa formula è in SQL (public.week_of, migrazione 0010): il database ci conta il Jolly.
 // Logica pura, testata.
 
+import type { Lang, T } from './i18n';
+
 const EPOCH = Date.UTC(2024, 0, 2); // martedì 2 gennaio 2024
 const DAY = 86_400_000;
 
@@ -15,14 +17,25 @@ function romeDay(iso: string) {
 
 export const weekOf = (kickoff: string) => Math.floor((romeDay(kickoff) - EPOCH) / DAY / 7);
 
-const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const MONTHS = {
+  it: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
 
 /** "Settimana 15–21 dic" oppure "Settimana 29 dic – 4 gen". */
-export function weekLabel(week: number) {
+export function weekLabel(week: number, lang: Lang = 'it') {
+  const name = { it: 'Settimana', en: 'Week' }[lang], months = MONTHS[lang];
   const a = new Date(EPOCH + week * 7 * DAY), b = new Date(EPOCH + (week * 7 + 6) * DAY);
   return a.getUTCMonth() === b.getUTCMonth()
-    ? `Settimana ${a.getUTCDate()}–${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}`
-    : `Settimana ${a.getUTCDate()} ${MONTHS[a.getUTCMonth()]} – ${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}`;
+    ? `${name} ${a.getUTCDate()}–${b.getUTCDate()} ${months[b.getUTCMonth()]}`
+    : `${name} ${a.getUTCDate()} ${months[a.getUTCMonth()]} – ${b.getUTCDate()} ${months[b.getUTCMonth()]}`;
+}
+
+/** Il nome di un turno. Nel database sta in italiano: "Giornata 15", "Ottavi · andata" oppure "Settimana 15–21 dic". */
+export function roundText(name: string | null | undefined, matchday: number, t: T) {
+  if (!name) return t('Giornata {n}', { n: matchday });
+  if (name.startsWith('Settimana ')) return weekLabel(matchday, t.lang);
+  return name.split(' · ').map(t.any).join(' · ');
 }
 
 /**

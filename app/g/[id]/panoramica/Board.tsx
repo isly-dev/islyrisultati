@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { autoFocus, board, headline, strip, tally, type BoardMatch, type BoardPlayer, type Cell, type Cells } from '@/lib/board';
+import { useT } from '@/components/Lang';
+import { ordinal } from '@/lib/i18n';
 
 const ROW = 46;
 const chip = (c: Cell, open: boolean) =>
@@ -12,6 +14,7 @@ const chip = (c: Cell, open: boolean) =>
 export function Board({ base, title, prev, next, matches, cells, players, me }: {
   base: string; title: string; prev: string | null; next: string | null; matches: BoardMatch[]; cells: Cells; players: BoardPlayer[]; me: string;
 }) {
+  const t = useT();
   const [pick, setPick] = useState<number | null>(null);
   const [goal, setGoal] = useState<{ id: number; side: 'h' | 'a' } | null>(null); // l'ultimo gol visto con la pagina aperta
   const [flash, setFlash] = useState(false);
@@ -33,8 +36,8 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
   }, [matches]);
   useEffect(() => {
     if (!flash) return;
-    const t = setTimeout(() => setFlash(false), 6000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setFlash(false), 6000);
+    return () => clearTimeout(timer);
   }, [flash, goal]);
 
   const over = matches.length > 0 && !matches.some((m) => m.state === 'live' || m.state === 'next');
@@ -53,37 +56,37 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
       <section className="turf board-hero -mx-[18px] flex flex-col">
         <div className="flex items-center justify-between gap-2 px-[18px] pt-1">
           <div className="-ml-3 flex min-w-0 items-center">
-            {prev ? <Link href={prev} className={arrow} aria-label="Giornata precedente">‹</Link> : <span className={arrow} />}
+            {prev ? <Link href={prev} className={arrow} aria-label={t('Giornata precedente')}>‹</Link> : <span className={arrow} />}
             <h1 className="truncate font-cond text-[22px] uppercase leading-tight">{title}</h1>
-            {next ? <Link href={next} className={arrow} aria-label="Giornata successiva">›</Link> : <span className={arrow} />}
+            {next ? <Link href={next} className={arrow} aria-label={t('Giornata successiva')}>›</Link> : <span className={arrow} />}
           </div>
           {matches.length <= 12
-            ? <span role="img" aria-label={`${played} partite finite su ${matches.length}`} className="flex shrink-0 gap-1">{matches.map((m) => <i key={m.id} className={`h-2 w-2.5 rounded-[3px] ${m.state === 'live' ? 'bg-[--hot]' : m.state === 'done' ? 'bg-[--hero-ink]' : 'bg-[--hero-ink] opacity-30'}`} />)}</span>
-            : <span className="shrink-0 text-sm font-semibold">{played} di {matches.length}</span>}
+            ? <span role="img" aria-label={t('{n} partite finite su {totale}', { n: played, totale: matches.length })} className="flex shrink-0 gap-1">{matches.map((m) => <i key={m.id} className={`h-2 w-2.5 rounded-[3px] ${m.state === 'live' ? 'bg-[--hot]' : m.state === 'done' ? 'bg-[--hero-ink]' : 'bg-[--hero-ink] opacity-30'}`} />)}</span>
+            : <span className="shrink-0 text-sm font-semibold">{t('{n} di {totale}', { n: played, totale: matches.length })}</span>}
         </div>
 
         {focus ? (
-          <Link href={`${base}/panoramica/${focus.id}`} className={`board-match block px-[18px] pb-4 pt-2 ${focus.hs === null ? 'blank' : ''}`} aria-label={`${focus.home} ${focus.hs ?? ''} ${focus.away} ${focus.as ?? ''}: apri In piedi`}>
+          <Link href={`${base}/panoramica/${focus.id}`} className={`board-match block px-[18px] pb-4 pt-2 ${focus.hs === null ? 'blank' : ''}`} aria-label={`${focus.home} ${focus.hs ?? ''} ${focus.away} ${focus.as ?? ''}: ${t('apri In piedi')}`}>
             <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-[17px] font-bold">
               <span className="break-words text-right leading-tight">{focus.home}</span>
               <span className="flex gap-3"><b className={`${tile} ${hot === 'h' ? 'goal' : ''}`}>{focus.hs ?? '–'}</b><b className={`${tile} ${hot === 'a' ? 'goal' : ''}`}>{focus.as ?? '–'}</b></span>
               <span className="break-words leading-tight">{focus.away}</span>
             </span>
-            <span className="mt-4 block text-center text-[15px] font-bold text-[--hot]"><span className="board-label">{hot ? `Gol! ${focus.label.replace('In diretta, ', '')}` : focus.label}</span></span>
-            <span aria-live="polite" className="mt-0.5 block min-h-[27px] text-center text-lg font-bold">{headline(rows, focus, me, pick !== null, over)}</span>
+            <span className="mt-4 block text-center text-[15px] font-bold text-[--hot]"><span className="board-label">{hot ? `${t('Gol!')} ${focus.label.replace(t('In diretta, {minuto}', { minuto: '' }), '')}` : focus.label}</span></span>
+            <span aria-live="polite" className="mt-0.5 block min-h-[27px] text-center text-lg font-bold">{headline(rows, focus, me, pick !== null, over, t)}</span>
             {count && (
               <span className="mt-2.5 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
-                {([['exact', count.exact === 1 ? 'esatto' : 'esatti'], ['points', 'a punti'], ['miss', count.miss === 1 ? 'sbagliato' : 'sbagliati']] as const).map(([k, label]) => (
+                {([['exact', t(count.exact === 1 ? 'esatto' : 'esatti')], ['points', t('a punti')], ['miss', t(count.miss === 1 ? 'sbagliato' : 'sbagliati')]] as const).map(([k, label]) => (
                   <span key={k} className={`count-${k} whitespace-nowrap border py-1.5 [border-radius:10px]`}><b className="font-cond text-xl leading-none">{count[k]}</b> {label}</span>
                 ))}
               </span>
             )}
-            {focus.state !== 'next' && focus.state !== 'void' && <span className="mx-auto mt-2.5 flex h-9 w-fit items-center rounded-full border border-current px-4 text-sm font-semibold">In piedi ›</span>}
+            {focus.state !== 'next' && focus.state !== 'void' && <span className="mx-auto mt-2.5 flex h-9 w-fit items-center rounded-full border border-current px-4 text-sm font-semibold">{t('In piedi')} ›</span>}
           </Link>
-        ) : <p className="px-[18px] py-8 text-center">Nessuna partita in questa giornata.</p>}
+        ) : <p className="px-[18px] py-8 text-center">{t('Nessuna partita in questa giornata.')}</p>}
 
         {line.length > 0 && (
-          <div className="board-strip flex gap-2 overflow-x-auto bg-black/30 px-[18px] py-2.5 [scrollbar-width:none]" role="group" aria-label="Partite">
+          <div className="board-strip flex gap-2 overflow-x-auto bg-black/30 px-[18px] py-2.5 [scrollbar-width:none]" role="group" aria-label={t('Partite')}>
             {line.map((m) => (
               <button key={m.id} type="button" aria-pressed={m.id === focus?.id} aria-label={`${m.home} ${m.hs} ${m.away} ${m.as}, ${m.label}`} onClick={() => setPick(pick === m.id ? null : m.id)}
                 className={`min-h-[54px] w-[82px] shrink-0 border-2 text-center [border-radius:10px] ${m.id === focus?.id ? 'border-[--hot]' : 'border-[--chip-line]'} ${m.state === 'live' ? 'bg-[--live] text-[--live-on]' : 'bg-[--chip] text-[--chip-on]'}`}>
@@ -95,9 +98,9 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
       </section>
 
       <div className="flex items-center justify-between py-2.5">
-        <h2 className="text-[17px] font-semibold">Classifica</h2>
-        <div role="group" aria-label="Classifica di" className="flex gap-0.5 border border-line bg-paper p-[3px] [border-radius:11px]">
-          {[['Giornata', false], ['Generale', true]].map(([label, v]) => (
+        <h2 className="text-[17px] font-semibold">{t('Classifica')}</h2>
+        <div role="group" aria-label={t('Classifica di')} className="flex gap-0.5 border border-line bg-paper p-[3px] [border-radius:11px]">
+          {[[t('Giornata'), false], [t('Generale'), true]].map(([label, v]) => (
             <button key={String(label)} type="button" aria-pressed={all === v} onClick={() => setAll(v as boolean)} className={`min-h-[40px] px-3.5 text-sm font-semibold [border-radius:8px] ${all === v ? 'bg-ink text-paper' : 'text-muted'}`}>{label}</button>
           ))}
         </div>
@@ -120,9 +123,9 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
           );
         })}
       </ul>
-      <p className="mt-4 text-center text-sm text-muted">Tocca un nome per vedere la sua schedina accanto alla tua.</p>
+      <p className="mt-4 text-center text-sm text-muted">{t('Tocca un nome per vedere la sua schedina accanto alla tua.')}</p>
 
-      <dialog ref={sheet} aria-label="Schedina" onClick={(e) => { if (e.target === sheet.current) sheet.current?.close(); }}
+      <dialog ref={sheet} aria-label={t('Schedina')} onClick={(e) => { if (e.target === sheet.current) sheet.current?.close(); }}
         className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-md slip bg-[--slip] p-0 text-[--slip-ink] backdrop:bg-black/60 [border-radius:22px_22px_0_0]">
         {who && <Slip who={who} me={me} rows={rows} matches={matches} cells={cells} all={all} turn={setWho} close={() => sheet.current?.close()} />}
       </dialog>
@@ -138,6 +141,7 @@ const paper = (c: Cell, m: BoardMatch) =>
 function Slip({ who, me, rows, matches, cells, all, turn, close }: {
   who: string; me: string; rows: ReturnType<typeof board>; matches: BoardMatch[]; cells: Cells; all: boolean; turn: (id: string) => void; close: () => void;
 }) {
+  const t = useT();
   const i = rows.findIndex((r) => r.id === who), r = rows[i], both = who !== me;
   if (!r) return null;
   const cols = both ? 'grid-cols-[minmax(0,1fr)_44px_86px_86px]' : 'grid-cols-[minmax(0,1fr)_44px_86px]';
@@ -147,18 +151,18 @@ function Slip({ who, me, rows, matches, cells, all, turn, close }: {
     return (
       <span className="grid grid-cols-[46px_1fr] items-center gap-1.5">
         <b className={`rounded-md py-0.5 text-center font-cond text-lg font-normal leading-tight ${paper(c, m)}`}>{c.text ?? '–'}</b>
-        <small className="text-[13px] font-bold leading-none">{c.pts ? `+${c.pts}` : ''}{c.joker && <span className="block text-[11px]">Jolly</span>}</small>
+        <small className="text-[13px] font-bold leading-none">{c.pts ? `+${c.pts}` : ''}{c.joker && <span className="block text-[11px]">{t('Jolly')}</span>}</small>
       </span>
     );
   };
   return (
     <div className="flex max-h-[92dvh] flex-col px-[18px] pb-[calc(16px+var(--bottom))] pt-3">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => go(-1)} aria-label="Giocatore precedente" className="grid h-11 w-11 place-items-center font-cond text-3xl">‹</button>
-        <div className="min-w-0 text-center"><h2 className="truncate font-cond text-[32px] uppercase leading-tight">{r.name}</h2><p className="text-[15px] font-semibold">{r.rank}° con {r.points} punti{all ? '' : ' nella giornata'}</p></div>
-        <button type="button" onClick={() => go(1)} aria-label="Giocatore successivo" className="grid h-11 w-11 place-items-center font-cond text-3xl">›</button>
+        <button type="button" onClick={() => go(-1)} aria-label={t('Giocatore precedente')} className="grid h-11 w-11 place-items-center font-cond text-3xl">‹</button>
+        <div className="min-w-0 text-center"><h2 className="truncate font-cond text-[32px] uppercase leading-tight">{r.name}</h2><p className="text-[15px] font-semibold">{t(all ? '{posto} con {n} punti' : '{posto} con {n} punti nella giornata', { posto: ordinal(r.rank, t.lang), n: r.points })}</p></div>
+        <button type="button" onClick={() => go(1)} aria-label={t('Giocatore successivo')} className="grid h-11 w-11 place-items-center font-cond text-3xl">›</button>
       </div>
-      <div className={`mt-2 grid ${cols} gap-1 border-b-[3px] border-[--slip-btn] pb-1.5 text-sm font-bold`}><span>Partita</span><span /><span className="truncate">{both ? r.name : 'Tu'}</span>{both && <span>Tu</span>}</div>
+      <div className={`mt-2 grid ${cols} gap-1 border-b-[3px] border-[--slip-btn] pb-1.5 text-sm font-bold`}><span>{t('Partita')}</span><span /><span className="truncate">{both ? r.name : t('Tu')}</span>{both && <span>{t('Tu')}</span>}</div>
       <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {matches.map((m) => (
           <li key={m.id} className={`grid ${cols} min-h-[50px] items-center gap-1 border-b border-[--slip-line] py-1`}>
@@ -168,7 +172,7 @@ function Slip({ who, me, rows, matches, cells, all, turn, close }: {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={close} className="mt-3 min-h-[50px] bg-[--slip-btn] text-[17px] font-bold text-[--slip-btn-on] [border-radius:12px]">Chiudi</button>
+      <button type="button" onClick={close} className="mt-3 min-h-[50px] bg-[--slip-btn] text-[17px] font-bold text-[--slip-btn-on] [border-radius:12px]">{t('Chiudi')}</button>
     </div>
   );
 }

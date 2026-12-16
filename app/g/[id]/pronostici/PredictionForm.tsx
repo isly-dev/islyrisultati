@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { savePredictions } from '@/app/actions';
 import { Kit } from '@/components/ui';
+import { useT } from '@/components/Lang';
 
 export type FormMatch = {
   id: number;
@@ -27,6 +28,7 @@ const LIVE = new Set(['IN_PLAY', 'PAUSED']);
 const buzz = (ms: number) => navigator.vibrate?.(ms);
 
 export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: string; matches: FormMatch[]; jokerEnabled: boolean }) {
+  const t = useT();
   const [vals, setVals] = useState<Record<number, Val>>(() =>
     Object.fromEntries(matches.map((m) => [m.id, { h: m.pred?.[0] ?? null, a: m.pred?.[1] ?? null }])),
   );
@@ -84,7 +86,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
         matches.map((m) => ({ matchId: m.id, home: vals[m.id].h, away: vals[m.id].a })),
         joker,
       );
-      setToast(res.ok ? { ok: true, text: `Salvati ${res.saved} pronostici` } : { ok: false, text: res.error ?? 'Errore' });
+      setToast(res.ok ? { ok: true, text: t('Salvati {n} pronostici', { n: res.saved ?? 0 }) } : { ok: false, text: res.error ?? t('Errore') });
       setTimeout(() => setToast(null), 3000);
     });
   }
@@ -94,8 +96,8 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
   return (
     <div>
       <p className="mb-1 mt-2.5 text-[13px] text-muted">
-        Tocca una casella per scrivere il risultato col tastierino.
-        {jokerEnabled && <> Timbra il <b className="text-accent">Jolly</b> su una partita: vale doppio{jokerLocked ? ' (già giocato)' : ''}.</>}
+        {t('Tocca una casella per scrivere il risultato col tastierino.')}
+        {jokerEnabled && <> {t('Timbra il')} <b className="text-accent">{t('Jolly')}</b> {t('su una partita: vale doppio')}{jokerLocked ? ` ${t('(già giocato)')}` : ''}.</>}
       </p>
 
       {matches.map((m) => {
@@ -107,7 +109,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
               <span>{m.kickoff}</span>
               {m.locked ? (
                 <span className={`font-semibold ${LIVE.has(m.status) ? 'text-accent' : ''}`}>
-                  {LIVE.has(m.status) ? (m.minute ? `In corso · ${m.minute}` : 'In corso') : m.status === 'FINISHED' ? 'Finale' : 'Chiusa'}
+                  {LIVE.has(m.status) ? (m.minute ? `${t('In corso')} · ${m.minute}` : t('In corso')) : m.status === 'FINISHED' ? t('Finale') : t('Chiusa')}
                   {m.result && ` ${m.result[0]}–${m.result[1]}`}
                 </span>
               ) : jokerEnabled && (
@@ -115,7 +117,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
                   className={`min-h-[30px] border-[1.5px] px-2 font-cond text-[13px] font-bold uppercase tracking-wide transition disabled:opacity-35 ${isJ
                     ? '-rotate-[4deg] border-accent bg-accent text-paper shadow-[2px_3px_0_rgb(var(--ink)/.5)]'
                     : 'border-line text-muted'}`}>
-                  Jolly ×2
+                  {t('Jolly ×2')}
                 </button>
               )}
             </div>
@@ -128,7 +130,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
                   <span className="flex gap-1"><span className="score">{m.pred?.[0] ?? '·'}</span><span className="score">{m.pred?.[1] ?? '·'}</span></span>
                   {m.pts != null && (
                     <span className="font-cond text-[15px] font-bold text-accent">
-                      +{m.pts}{m.joker ? ' Jolly' : ''}{m.contrarian ? ' controcorrente' : ''}{LIVE.has(m.status) ? ' provv.' : ''}
+                      +{m.pts}{m.joker ? ` ${t('Jolly')}` : ''}{m.contrarian ? ` ${t('controcorrente')}` : ''}{LIVE.has(m.status) ? ` ${t('provv.')}` : ''}
                     </span>
                   )}
                 </span>
@@ -138,13 +140,13 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
                     const active = pad?.id === m.id && pad.side === side;
                     return (
                       <span key={side} className="flex flex-col items-center">
-                        <button type="button" onClick={() => step(m.id, side, 1)} className="h-[22px] w-11 text-[11px] text-muted" aria-label="Più">▲</button>
+                        <button type="button" onClick={() => step(m.id, side, 1)} className="h-[22px] w-11 text-[11px] text-muted" aria-label={t('Più')}>▲</button>
                         <button type="button" onClick={() => { setPad({ id: m.id, side }); setOpen(m.id); }}
-                          aria-label={`Gol ${side === 'h' ? m.home.name : m.away.name}`}
+                          aria-label={t('Gol {squadra}', { squadra: side === 'h' ? m.home.name : m.away.name })}
                           className={`score transition ${v[side] == null ? 'border-line text-muted' : ''} ${active ? '-translate-y-[3px] !border-accent bg-paper bg-none shadow-[0_0_0_3px_rgb(var(--red)/.25),0_8px_14px_-6px_rgb(var(--shadow)/.45)]' : ''}`}>
                           {v[side] ?? '·'}
                         </button>
-                        <button type="button" onClick={() => step(m.id, side, -1)} className="h-[22px] w-11 text-[11px] text-muted" aria-label="Meno">▼</button>
+                        <button type="button" onClick={() => step(m.id, side, -1)} className="h-[22px] w-11 text-[11px] text-muted" aria-label={t('Meno')}>▼</button>
                       </span>
                     );
                   })}
@@ -168,15 +170,15 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
 
       <div className={`mt-4 pb-1.5 ${dirty || pending ? 'sticky bottom-[calc(78px+var(--bottom))]' : ''}`}>
         <button onClick={save} disabled={pending || !dirty} className="btn-primary w-full">
-          {pending ? 'Salvataggio…' : dirty ? 'Salva pronostici' : 'Tutto salvato'}
+          {pending ? t('Salvataggio…') : dirty ? t('Salva pronostici') : t('Tutto salvato')}
         </button>
       </div>
-      <p className="mt-2 text-right text-xs text-muted">{filled}/{matches.length} inseriti</p>
+      <p className="mt-2 text-right text-xs text-muted">{filled}/{matches.length} {t('inseriti')}</p>
 
       {pad && padMatch && (
         <>
-          <button aria-label="Chiudi tastierino" className="fixed inset-0 z-40 bg-black/20" onClick={() => setPad(null)} />
-          <div role="dialog" aria-label="Tastierino" className="fixed inset-x-0 bottom-0 z-50 animate-[up_.18s_ease-out] border-t-2 border-ink bg-tint px-3.5 pb-[calc(14px+var(--bottom))] pt-3 shadow-[0_-18px_40px_-10px_rgb(var(--shadow)/.5)]">
+          <button aria-label={t('Chiudi tastierino')} className="fixed inset-0 z-40 bg-black/20" onClick={() => setPad(null)} />
+          <div role="dialog" aria-label={t('Tastierino')} className="fixed inset-x-0 bottom-0 z-50 animate-[up_.18s_ease-out] border-t-2 border-ink bg-tint px-3.5 pb-[calc(14px+var(--bottom))] pt-3 shadow-[0_-18px_40px_-10px_rgb(var(--shadow)/.5)]">
             <style>{'@keyframes up{from{transform:translateY(100%)}}'}</style>
             <div className="mx-auto max-w-md">
               <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 font-semibold">
@@ -190,11 +192,11 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <Key key={n} onClick={() => typeDigit(n)}>{n}</Key>)}
-                <Key onClick={backspace} small>Canc</Key>
+                <Key onClick={backspace} small>{t('Canc')}</Key>
                 <Key onClick={() => typeDigit(0)}>0</Key>
                 <button type="button" onClick={() => setPad(null)}
                   className="min-h-[54px] bg-ink font-cond text-lg font-bold uppercase tracking-wide text-paper shadow-press transition active:translate-y-1 active:shadow-none">
-                  Fatto
+                  {t('Fatto')}
                 </button>
               </div>
             </div>

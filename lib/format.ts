@@ -1,29 +1,45 @@
-const TZ = 'Europe/Rome';
+import type { Lang, T } from '@/lib/i18n';
 
-export const fmtKickoff = (iso: string) =>
-  new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: TZ })
+const TZ = 'Europe/Rome';
+const LOCALE = { it: 'it-IT', en: 'en-GB' }; // tutte e due con le 24 ore
+
+export const fmtKickoff = (iso: string, lang: Lang) =>
+  new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: TZ })
     .format(new Date(iso))
     .replace(/^./, (c) => c.toUpperCase());
 
-export const fmtDay = (iso: string) =>
-  new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ })
+export const fmtDay = (iso: string, lang: Lang) =>
+  new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ })
     .format(new Date(iso))
     .replace(/^./, (c) => c.toUpperCase());
 
 export const fmtTime = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
 
-export function fmtRange(isos: string[]) {
+export function fmtRange(isos: string[], lang: Lang) {
   if (!isos.length) return '';
-  const d = (iso: string) => new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
+  const d = (iso: string) => new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', timeZone: TZ }).format(new Date(iso));
   const first = d(isos[0]), last = d(isos[isos.length - 1]);
   if (first === last) return first;
   const [fd, fm] = first.split(' '), [ld, lm] = last.split(' ');
   return fm === lm ? `${fd} – ${ld} ${lm}` : `${first} – ${last}`;
 }
 
-export const teamLabel = (t: { short_name: string | null; name: string } | null) =>
-  t ? (t.short_name ?? t.name).replace(/^(AC|FC|SS|SSC|US|ACF|AS)\s+/i, '').replace(/\s+(FC|Calcio|BC)$/i, '') : 'Da definire';
+/** 'YYYY-MM-DD' scritto come serve. */
+export const dayPart = (day: string, lang: Lang, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(LOCALE[lang], { timeZone: 'UTC', ...o }).format(new Date(`${day}T12:00:00Z`)).replace(/^./, (c) => c.toUpperCase());
+
+/** Una data o un turno dentro una frase: in inglese giorni e mesi restano con la maiuscola. */
+export const inline = (s: string, lang: Lang) => (lang === 'it' ? s.toLowerCase() : s);
+
+/** 6,50 € oppure €6.50 */
+export function euro(v: number, lang: Lang) {
+  const s = Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return lang === 'it' ? `${s.replace('.', ',')} €` : `€${s}`;
+}
+
+export const teamLabel = (team: { short_name: string | null; name: string } | null, t: T) =>
+  team ? (team.short_name ?? team.name).replace(/^(AC|FC|SS|SSC|US|ACF|AS)\s+/i, '').replace(/\s+(FC|Calcio|BC)$/i, '') : t('Da definire');
 
 /** Destinazione dopo il login: solo percorsi interni, mai altri siti (nemmeno "//sito" o "/\\sito"). */
 export const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : '/');

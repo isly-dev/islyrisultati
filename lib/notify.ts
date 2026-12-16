@@ -2,6 +2,8 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/server';
 import { computeGroup, headToHead, key, matchdayList, matchdayStatus, standingsUpTo, type PredLite, type Rules } from '@/lib/engine';
 import { resultText, roundText, type ResultItem } from '@/lib/notifyText';
+import type { T } from '@/lib/i18n';
+import { roundText as roundName } from '@/lib/weeks';
 import { loadGroupMatches } from '@/lib/groupMatches';
 import { sendPush, type PushItem } from '@/lib/push';
 
@@ -43,7 +45,7 @@ export async function notifyAfterSync(competition: string, season: number, justF
     const byId = new Map(matches.map((m) => [m.id as number, m]));
     const finishedIds = justFinished.filter((id) => byId.has(id));
     if (!finishedIds.length) continue;
-    const label = (md: number) => matches.find((m) => m.matchday === md && m.round_name)?.round_name ?? `Giornata ${md}`;
+    const label = (md: number, t: T) => roundName(matches.find((m) => m.matchday === md && m.round_name)?.round_name, md, t);
     const mds = matchdayList(matches);
     const statusOf = (md: number) => matchdayStatus(matches, md);
     const completedMds = [...new Set(finishedIds.map((id) => byId.get(id).matchday as number))].filter((md) => statusOf(md) === 'done');
@@ -67,7 +69,7 @@ export async function notifyAfterSync(competition: string, season: number, justF
       if (mine.length) {
         items.push({
           userId: u, kind: 'results', ref: `${g.id}:${finishedIds.filter((id) => engine.scored.has(key(u, id))).sort().join(',')}`,
-          msg: resultText(mine, g.name), url: `${appUrl}/g/${g.id}`,
+          msg: (t) => resultText(mine, g.name, t), url: `${appUrl}/g/${g.id}`,
         });
       }
     }
@@ -85,12 +87,12 @@ export async function notifyAfterSync(competition: string, season: number, justF
         const opp = f ? (f.home === u ? f.away : f.home) : null;
         items.push({
           userId: u, kind: 'round', ref: `${g.id}:${md}`,
-          msg: roundText({
-            label: label(md),
+          msg: (t) => roundText({
+            label: label(md, t),
             pts: engine.stats.get(u)?.byMatchday[md] ?? 0,
             rank: now.get(u)!, prevRank: before.get(u)!,
             h2h: f && opp ? { opponent: nameOf.get(opp) ?? '?', mine: f.home === u ? f.homePts : f.awayPts, theirs: f.home === u ? f.awayPts : f.homePts } : null,
-          }, g.name),
+          }, g.name, t),
           url: `${appUrl}/g/${g.id}/classifica`,
         });
       }

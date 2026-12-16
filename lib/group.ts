@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { COMPETITIONS, seasonLabel } from '@/lib/competitions';
 import { withLive, type LiveCols } from '@/lib/espn';
 import { loadGroupMatches, type GroupScope } from '@/lib/groupMatches';
+import { getT } from '@/lib/lang';
+import { roundText } from '@/lib/weeks';
 import {
   computeGroup, cup, currentMatchday, headToHead, openMatchday, matchdayList, matchdayStatus, standingsUpTo,
   type BonusAnswerLite, type MatchLite, type PredLite, type Rules,
@@ -49,6 +51,7 @@ export const getUser = cache(async () => {
 export const getGroupData = cache(async (groupId: string) => {
   const supabase = await createClient();
   const user = await getUser();
+  const t = await getT();
 
   const { data: group } = await supabase.from('groups').select('*, comp:competitions!groups_competition_fkey(name, kind)').eq('id', groupId).maybeSingle();
   if (!group) notFound();
@@ -67,7 +70,7 @@ export const getGroupData = cache(async (groupId: string) => {
   const members: Member[] = (membersRes.data ?? []).map((r: any) => ({
     userId: r.user_id,
     role: r.role,
-    username: r.profiles?.username ?? 'Giocatore',
+    username: r.profiles?.username ?? t('Giocatore'),
     avatarUrl: r.profiles?.avatar_url ?? null,
   }));
   const me = members.find((m) => m.userId === user.id);
@@ -119,14 +122,15 @@ export const getGroupData = cache(async (groupId: string) => {
   // etichette dei turni: "Giornata 15", "Ottavi · andata" oppure "Settimana 15–21 dic"
   const roundNames = new Map<number, string>();
   for (const m of matches) if (m.round_name && !roundNames.has(m.matchday)) roundNames.set(m.matchday, m.round_name);
-  const roundLabel = (md: number) => roundNames.get(md) ?? `Giornata ${md}`;
+  const roundLabel = (md: number) => roundText(roundNames.get(md), md, t);
   const compInfo = (group as any).comp as { name: string; kind: string } | null;
   const codes = group.competitions as string[];
-  const nameOf = (code: string) => COMPETITIONS.find((c) => c.code === code)?.name ?? code;
+  const nameOf = (code: string) => t.any(COMPETITIONS.find((c) => c.code === code)?.name ?? code);
+  const mainName = compInfo ? t.any(compInfo.name) : nameOf(group.competition);
   const competition = {
     code: group.competition as string,
     // più competizioni: "Serie A + 4"
-    name: codes.length > 1 ? `${compInfo?.name ?? nameOf(group.competition)} + ${codes.length - 1}` : compInfo?.name ?? nameOf(group.competition),
+    name: codes.length > 1 ? `${mainName} + ${codes.length - 1}` : mainName,
     kind: compInfo?.kind ?? 'league',
     codes,
     weekly: !!group.weekly,
@@ -139,6 +143,7 @@ export const getGroupData = cache(async (groupId: string) => {
     competition,
     seasonText: `${competition.name} ${season}`,
     roundLabel,
+    toBeDecided: t('Da definire'),
     group: group as {
       id: string; name: string; season: number; competition: string; invite_code: string;
       owner_id: string; rules: Partial<Rules>; h2h_start_matchday: number | null; cup_start_matchday: number | null;

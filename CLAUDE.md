@@ -1,6 +1,6 @@
 # Isly Calcio
 
-App per il telefono, in italiano: pronostici sul calcio tra amici, calcetto e prenotazione dei campi. Next.js 15 (App Router, Server Actions), Supabase (Postgres, Auth, RLS), Tailwind 3, Capacitor per Android. Come funziona e come si configura: `README.md`. `docs/PROMPT_CLAUDE_CODE.md` è vecchio: non seguirlo.
+App per il telefono, in italiano e in inglese: pronostici sul calcio tra amici, calcetto e prenotazione dei campi. Next.js 15 (App Router, Server Actions), Supabase (Postgres, Auth, RLS), Tailwind 3, Capacitor per Android. Come funziona e come si configura: `README.md`. `docs/PROMPT_CLAUDE_CODE.md` è vecchio: non seguirlo.
 
 ## A che punto siamo (16 dicembre 2026)
 
@@ -12,6 +12,7 @@ Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 - **Partite** (`app/partite`): tutte le partite di una competizione; `g/[id]/partite` solo quelle della lega. L'elenco (`components/MatchList.tsx`) parte dalla diretta o dall'ultima finita: sopra le passate, sotto le future. Toccando una partita iniziata si aprono possesso palla, tiri in porta, gol, rigori, cartellini e VAR (`lib/matchDetails.ts`, letti da ESPN al momento, non salvati).
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
+- **Lingue:** italiano e inglese. Vale la scelta in Impostazioni (cookie `lingua`), se no la lingua del telefono: italiano se è la prima, inglese per tutte le altre. Per notifiche ed email la lingua sta in `profiles.push_prefs.lang`.
 - **Stili:** solo tre, si scelgono in Impostazioni: Giorno, Notte (predefinito) e Tabellone. Stadio 3D e Schedina sono stati tolti.
 
 Provato con Supabase locale: `tests/e2e/giro.spec.ts` e `tests/e2e/partitella.spec.ts` (ospite, prenotazione, gestore) passano. In piedi e gufi solo con test di logica.
@@ -35,12 +36,14 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - Notifiche di In piedi, al massimo due a partita: "Sei fuori" e "Sei rimasto solo tu". Proposte, da confermare.
 - Fischio finale della partitella: risultato, voti, squadre pari. Oggi le squadre sono a caso.
 - Nome: dal 16 dicembre è "Isly Calcio". Indirizzo (`islyrisultati.vercel.app`) e ID Android (`dev.isly.risultati`) restano quelli. Il nome sotto l'icona cambia col prossimo APK.
+- Email col codice: il testo in due lingue (`supabase/templates/accesso.html`) non è ancora online, serve `supabase config push`.
 - Immagine "Ultimo in piedi" dentro l'app Android: oggi parte solo il testo.
 - Nuovo APK, perché i link `/p/` si aprano nell'app.
 
 ## Regole
 
 - Testi in italiano semplice, frasi corte, niente emoji.
+- Ogni testo passa da `t('testo italiano')`: `await getT()` sul server (`lib/lang.ts`), `useT()` nei componenti client (`components/Lang.tsx`). L'inglese va in `lib/en.ts`; se manca, il typecheck si ferma. Nel database turni ed errori restano in italiano e si traducono quando si mostrano.
 - Gli stili sono in `lib/style.ts` e `app/globals.css` (Notte è il predefinito). Usa le variabili (`bg-paper`, `text-ink`, `text-accent`; per la Panoramica `--hero`, `--hot`, `--exact`…), mai colori fissi, e prova ogni schermata in tutti gli stili, a 390 px.
 - Niente stemmi dei club né loghi di altre app: sigle e colori.
 - La logica sta in `lib/`, pura e con test in `tests/`. Partitelle, prenotazioni e gufi passano solo dal server: tabelle e funzioni sono chiuse alle API pubbliche.

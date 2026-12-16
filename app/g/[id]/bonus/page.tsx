@@ -3,15 +3,17 @@ import { answerBonus, createBonusQuestion, deleteBonusQuestion, setBonusCorrect 
 import { fmtKickoff } from '@/lib/format';
 import { normAnswer } from '@/lib/engine';
 import { Avatar, Header } from '@/components/ui';
+import { getT } from '@/lib/lang';
 
 export default async function Bonus({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const t = await getT();
   const d = await getGroupData(id);
   const now = new Date();
 
   return (
     <main>
-      <Header title="Domande bonus" subtitle="Pronostici sulla stagione" back={`/g/${id}`} />
+      <Header title={t('Domande bonus')} subtitle={t('Pronostici sulla stagione')} back={`/g/${id}`} />
 
       <div className="space-y-3">
         {d.bonusQuestions.map((q) => {
@@ -25,12 +27,12 @@ export default async function Bonus({ params }: { params: Promise<{ id: string }
                 <p className="flex-1 font-semibold">{q.question}</p>
                 <span className="font-cond text-2xl font-bold text-accent">+{q.points}</span>
               </div>
-              <p className="text-xs text-muted">{open ? `Risposte entro ${fmtKickoff(q.deadline)}` : 'Risposte chiuse'}{q.correct_answer && ` · Soluzione: ${q.correct_answer.split('|')[0]}`}</p>
+              <p className="text-xs text-muted">{open ? t('Risposte entro {quando}', { quando: fmtKickoff(q.deadline, t.lang) }) : t('Risposte chiuse')}{q.correct_answer && ` · ${t('Soluzione: {testo}', { testo: q.correct_answer.split('|')[0] })}`}</p>
 
               {open ? (
                 <form action={answerBonus.bind(null, id, q.id)} className="flex gap-2">
-                  <input name="answer" className="input" defaultValue={mine?.answer} placeholder="La tua risposta" maxLength={80} required />
-                  <button className="btn-primary">{mine ? 'Cambia' : 'Invia'}</button>
+                  <input name="answer" className="input" defaultValue={mine?.answer} placeholder={t('La tua risposta')} maxLength={80} required />
+                  <button className="btn-primary">{mine ? t('Cambia') : t('Invia')}</button>
                 </form>
               ) : (
                 <div className="space-y-1">
@@ -41,40 +43,40 @@ export default async function Bonus({ params }: { params: Promise<{ id: string }
                       <div key={a.user_id} className="flex items-center gap-2 text-sm">
                         <Avatar name={m?.username ?? '?'} size={22} />
                         <span className="flex-1 truncate text-muted">{m?.username}</span>
-                        <span className={ok ? 'font-bold text-accent' : ''}>{a.answer}{ok && ' · giusta'}</span>
+                        <span className={ok ? 'font-bold text-accent' : ''}>{a.answer}{ok && ` · ${t('giusta')}`}</span>
                       </div>
                     );
                   })}
-                  {!all.length && <p className="text-sm text-muted">Nessuna risposta.</p>}
+                  {!all.length && <p className="text-sm text-muted">{t('Nessuna risposta.')}</p>}
                 </div>
               )}
 
               {d.isAdmin && (
                 <div className="flex gap-2 border-t border-line pt-3">
                   <form action={setBonusCorrect.bind(null, id, q.id)} className="flex flex-1 gap-2">
-                    <input name="correct" className="input py-2 text-sm" defaultValue={q.correct_answer ?? ''} placeholder="Soluzione (alternative con |)" />
+                    <input name="correct" className="input py-2 text-sm" defaultValue={q.correct_answer ?? ''} placeholder={t('Soluzione (alternative con |)')} />
                     <button className="btn-ghost py-2 text-sm">OK</button>
                   </form>
                   <form action={deleteBonusQuestion.bind(null, id, q.id)}>
-                    <button className="btn-ghost py-2 text-sm text-danger" aria-label="Elimina">Elimina</button>
+                    <button className="btn-ghost py-2 text-sm text-danger" aria-label={t('Elimina')}>{t('Elimina')}</button>
                   </form>
                 </div>
               )}
             </div>
           );
         })}
-        {!d.bonusQuestions.length && <p className="card text-center text-sm text-muted">Nessuna domanda bonus per ora.</p>}
+        {!d.bonusQuestions.length && <p className="card text-center text-sm text-muted">{t('Nessuna domanda bonus per ora.')}</p>}
       </div>
 
       {d.isAdmin && (
         <form action={createBonusQuestion.bind(null, id)} className="card mt-5 space-y-3">
-          <p className="label">Nuova domanda (admin)</p>
-          <input name="question" className="input" placeholder="Chi vince lo scudetto?" required />
+          <p className="label">{t('Nuova domanda (admin)')}</p>
+          <input name="question" className="input" placeholder={t('Chi vince lo scudetto?')} required />
           <div className="grid grid-cols-2 gap-2">
-            <div><label className="label">Punti</label><input name="points" type="number" min={1} max={50} defaultValue={10} className="input" /></div>
-            <div><label className="label">Scadenza</label><input name="deadline" type="datetime-local" className="input" required /></div>
+            <div><label className="label">{t('Punti')}</label><input name="points" type="number" min={1} max={50} defaultValue={10} className="input" /></div>
+            <div><label className="label">{t('Scadenza')}</label><input name="deadline" type="datetime-local" className="input" required /></div>
           </div>
-          <button className="btn-primary w-full">Aggiungi domanda</button>
+          <button className="btn-primary w-full">{t('Aggiungi domanda')}</button>
         </form>
       )}
     </main>

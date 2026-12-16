@@ -22,7 +22,7 @@ export function Shirt({ look, width = 34 }: { look: Look; width?: number }) {
 export type Spot = { name: string; look: Look };
 
 /** Il campo visto dalla tribuna, con una maglia per ogni posto: chiari in alto, scuri in basso. */
-export function Turf({ teams }: { teams: [Spot[], Spot[]] }) {
+export function Turf({ teams, label }: { teams: [Spot[], Spot[]]; label: string }) {
   const s = spots(teams[0].length);
   const x = (y: number) => s.edge(y);
   const band = (a: number, b: number) => `M0 ${a}H358V${b}H0Z`;
@@ -45,7 +45,7 @@ export function Turf({ teams }: { teams: [Spot[], Spot[]] }) {
         </g>
         <path d={`M150 ${s.top} V2 H208 V${s.top}`} fill="none" stroke="#eef5ef" strokeWidth="3" />
       </svg>
-      <ul aria-label="In campo">
+      <ul aria-label={label}>
         {teams.map((team, side) => team.map((p, i) => {
           const at = s.places[side][i];
           return (

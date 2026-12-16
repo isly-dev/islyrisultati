@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fate, inPlay, names, needText, stage } from '../lib/alive';
 import type { MatchLite } from '../lib/engine';
+import { translator } from '../lib/i18n';
+
+const t = translator('it');
 
 const now = Date.parse('2026-12-20T20:00:00Z');
 const m = (status: string, h: number | null, a: number | null, kickoff = '2026-12-20T19:00:00Z'): MatchLite => ({ id: 1, matchday: 1, kickoff, status, home_score: h, away_score: a });
@@ -29,14 +32,14 @@ test('prima del via, appena iniziata, rinviata, senza pronostico', () => {
 });
 test('cosa ti serve', () => {
   const s = { home: 1, away: 0 };
-  assert.equal(needText({ home: 1, away: 1 }, s, 'Roma', 'Torino'), 'Ti serve 1 gol Torino, poi basta così.');
-  assert.equal(needText({ home: 2, away: 2 }, s, 'Roma', 'Torino'), 'Ti servono 1 gol Roma e 2 gol Torino, poi basta così.');
-  assert.match(needText(s, s, 'Roma', 'Torino'), /non deve segnare più nessuno/);
+  assert.equal(needText({ home: 1, away: 1 }, s, 'Roma', 'Torino', t), 'Ti serve 1 gol Torino, poi basta così.');
+  assert.equal(needText({ home: 2, away: 2 }, s, 'Roma', 'Torino', t), 'Ti servono 1 gol Roma e 2 gol Torino, poi basta così.');
+  assert.match(needText(s, s, 'Roma', 'Torino', t), /non deve segnare più nessuno/);
 });
 test('nomi', () => {
-  assert.equal(names(['Luca']), 'Luca');
-  assert.equal(names(['Luca', 'Gigi']), 'Luca e Gigi');
-  assert.equal(names(['a', 'b', 'c', 'd', 'e']), 'a, b, c e altri 2');
+  assert.equal(names(['Luca'], t), 'Luca');
+  assert.equal(names(['Luca', 'Gigi'], t), 'Luca e Gigi');
+  assert.equal(names(['a', 'b', 'c', 'd', 'e'], t), 'a, b, c e altri 2');
 });
 test('maglie dentro lo schermo e mai una sull\'altra, da 1 a 40 persone', () => {
   for (let n = 1; n <= 40; n++) for (const outs of [0, 1, n - 1]) {

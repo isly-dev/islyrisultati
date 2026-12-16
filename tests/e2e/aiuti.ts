@@ -19,10 +19,10 @@ async function codeFor(email: string) {
 export async function login(page: Page, email: string) {
   // via le email delle esecuzioni precedenti, o si legge un codice vecchio
   await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${email}`)}`, { method: 'DELETE' });
-  await page.getByLabel('La tua email').fill(email);
-  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByLabel(/^(La tua email|Your email)$/).fill(email);
+  await page.getByRole('button', { name: /^(Entra|Continue)$/ }).click();
   await page.getByPlaceholder('000000').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Conferma codice' }).click();
+  await page.getByRole('button', { name: /^(Conferma codice|Confirm code)$/ }).click();
 }
 
 export const phone = async (browser: Browser) => (await browser.newContext()).newPage();

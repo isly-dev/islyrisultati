@@ -7,17 +7,19 @@ import { getGroupData } from '@/lib/group';
 import { getJinxes } from '@/lib/jinx';
 import { Section } from '@/components/ui';
 import { Arena, type Man } from './Arena';
+import { getT, pageTitle } from '@/lib/lang';
 
-export const metadata = { title: 'In piedi' };
+export const generateMetadata = pageTitle('In piedi');
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string; match: string }> }) {
   const { id, match } = await params;
+  const t = await getT();
   const d = await getGroupData(id);
   const m = d.matches.find((x) => x.id === Number(match));
   if (!m) notFound();
-  const home = m.home?.short_name ?? m.home?.name ?? 'Casa', away = m.away?.short_name ?? m.away?.name ?? 'Ospiti';
+  const home = m.home?.short_name ?? m.home?.name ?? t('Casa'), away = m.away?.short_name ?? m.away?.name ?? t('Ospiti');
   const back = `/g/${id}/panoramica?g=${m.matchday}`;
-  const meId = d.me.userId, nameOf = (u: string) => (u === meId ? 'Tu' : d.memberById.get(u)?.username ?? '');
+  const meId = d.me.userId, nameOf = (u: string) => (u === meId ? t('Tu') : d.memberById.get(u)?.username ?? '');
   const open = !isLocked(m), done = isFinished(m), live = inPlay(m), s = scoreNow(m);
   const preds = d.predictions.filter((p) => p.match_id === m.id && d.memberById.has(p.user_id));
   const mine = preds.find((p) => p.user_id === meId);
@@ -29,10 +31,10 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         <section className="turf -mx-[18px] px-[18px] pb-10 pt-2 text-center">
           <p className="text-left">{top}</p>
           <p className="text-lg font-bold">{home} – {away}</p>
-          <h1 className="display mt-3 text-[46px]">{isVoid(m) ? 'Rinviata' : `Alle ${fmtTime(m.kickoff)}`}</h1>
-          <p className="mt-4 text-[17px]">{isVoid(m) ? 'Questa partita non conta.' : `${fmtKickoff(m.kickoff)}. Gli altri li scopri al fischio d'inizio.`}</p>
-          {mine && !isVoid(m) && <p className="mt-2 text-[17px] font-semibold">Tu hai detto {mine.home}–{mine.away}</p>}
-          {open && !isVoid(m) && <Link href={`/g/${id}/pronostici?g=${m.matchday}`} className="btn-primary mt-6 w-full">{mine ? 'Cambia pronostico' : 'Fai il pronostico'}</Link>}
+          <h1 className="display mt-3 text-[46px]">{isVoid(m) ? t('Rinviata') : t('Alle {ora}', { ora: fmtTime(m.kickoff) })}</h1>
+          <p className="mt-4 text-[17px]">{isVoid(m) ? t('Questa partita non conta.') : `${fmtKickoff(m.kickoff, t.lang)}. ${t('Gli altri li scopri al fischio d\'inizio')}.`}</p>
+          {mine && !isVoid(m) && <p className="mt-2 text-[17px] font-semibold">{t('Tu hai detto {punti}', { punti: `${mine.home}–${mine.away}` })}</p>}
+          {open && !isVoid(m) && <Link href={`/g/${id}/pronostici?g=${m.matchday}`} className="btn-primary mt-6 w-full">{mine ? t('Cambia pronostico') : t('Fai il pronostico')}</Link>}
         </section>
       </main>
     );
@@ -50,14 +52,14 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const canJinx = live && !meUp && !myJinx && others.length > 0;
 
   const title = done
-    ? meUp ? 'Esatto!' : up.length > 1 ? `Vincono in ${up.length}` : up.length ? `Vince ${up[0].name}` : 'Tutti fuori'
-    : up.length === 1 ? (meUp ? 'Solo tu' : `Solo ${up[0].name}`) : up.length ? `${up.length} in piedi` : preds.length ? 'Tutti fuori' : 'Nessuno in campo';
-  const owl = target ? (hit ? `Gufata riuscita: ${target} è fuori.` : done ? `Il tuo gufo non è servito: ${target} ce l'ha fatta.` : `Stai gufando ${target}. Se cade, è merito tuo.`) : '';
+    ? meUp ? t('Esatto!') : up.length > 1 ? t('Vincono in {n}', { n: up.length }) : up.length ? t('Vince {nome}', { nome: up[0].name }) : t('Tutti fuori')
+    : up.length === 1 ? (meUp ? t('Solo tu') : t('Solo {nome}', { nome: up[0].name })) : up.length ? t('{n} in piedi', { n: up.length }) : preds.length ? t('Tutti fuori') : t('Nessuno in campo');
+  const owl = target ? (hit ? t('Gufata riuscita: {nome} è fuori.', { nome: target }) : done ? t('Il tuo gufo non è servito: {nome} ce l\'ha fatta.', { nome: target }) : t('Stai gufando {nome}. Se cade, è merito tuo.', { nome: target })) : '';
   const text = done
-    ? meUp ? `${pts} punti${others.length ? `, come ${names(others.map((x) => x.name))}` : '. E li hai presi solo tu'}.` : owl || (up.length ? `Esatto per ${names(up.map((x) => x.name))}.` : `Nessuno aveva detto ${s.home}–${s.away}.`)
-    : meUp ? needText(mine!, s, home, away)
-      : owl || (canJinx ? `${mine ? 'Sei fuori' : 'Non hai pronosticato'}. Tocca chi vuoi gufare.` : up.length ? 'Sei fuori.' : preds.length ? 'L\'esatto non lo prende più nessuno.' : 'Qui nessuno ha fatto il pronostico.');
-  const label = done ? 'Finita' : m.status === 'PAUSED' ? 'Intervallo' : m.minute ? `In diretta, ${m.minute}` : m.status === 'IN_PLAY' || m.status === 'LIVE' ? 'In diretta' : 'Sta per iniziare';
+    ? meUp ? others.length ? t('{n} punti, come {nomi}.', { n: pts, nomi: names(others.map((x) => x.name), t) }) : t('{n} punti. E li hai presi solo tu.', { n: pts }) : owl || (up.length ? `${t('Esatto per {nomi}', { nomi: names(up.map((x) => x.name), t) })}.` : t('Nessuno aveva detto {punti}.', { punti: `${s.home}–${s.away}` }))
+    : meUp ? needText(mine!, s, home, away, t)
+      : owl || (canJinx ? t(mine ? 'Sei fuori. Tocca chi vuoi gufare.' : 'Non hai pronosticato. Tocca chi vuoi gufare.') : up.length ? t('Sei fuori.') : preds.length ? t('L\'esatto non lo prende più nessuno.') : t('Qui nessuno ha fatto il pronostico.'));
+  const label = done ? t('Finita') : m.status === 'PAUSED' ? t('Intervallo') : m.minute ? t('In diretta, {minuto}', { minuto: m.minute }) : m.status === 'IN_PLAY' || m.status === 'LIVE' ? t('In diretta') : t('Sta per iniziare');
   const last = done && up.length === 1 && men.length >= 3 ? { name: meUp ? d.me.username : up[0].name, score: up[0].score, match: `${home} ${away}`, fallen: men.length - 1 } : null;
 
   return (
@@ -66,19 +68,19 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         men={men} me={meId} canJinx={canJinx} last={last}>{top}</Arena>
       {jinxes.length > 0 && (
         <>
-          <Section right={jinxes.length}>I gufi</Section>
+          <Section right={jinxes.length}>{t('I gufi')}</Section>
           <ul>
             {jinxes.map((j) => (
               <li key={j.user_id} className="flex justify-between gap-3 border-b border-line py-2.5 text-[15px]">
-                <span>{j.user_id === meId ? <>Tu gufi <b>{nameOf(j.target_id)}</b></> : <><b>{nameOf(j.user_id)}</b> gufa <b>{j.target_id === meId ? 'te' : nameOf(j.target_id)}</b></>}</span>
-                <span className="text-muted">{fateOf.get(j.target_id) === 'out' ? 'Riuscita' : done ? 'Fallita' : 'Per ora resiste'}</span>
+                <span>{j.user_id === meId ? <>{t('Tu gufi')} <b>{nameOf(j.target_id)}</b></> : <><b>{nameOf(j.user_id)}</b> {t('gufa')} <b>{j.target_id === meId ? t('te') : nameOf(j.target_id)}</b></>}</span>
+                <span className="text-muted">{fateOf.get(j.target_id) === 'out' ? t('Riuscita') : done ? t('Fallita') : t('Per ora resiste')}</span>
               </li>
             ))}
           </ul>
         </>
       )}
-      <Link href={`/g/${id}/panoramica/in-piedi?g=${m.matchday}`} className="btn-ghost mt-5 w-full">In piedi, tutta la giornata</Link>
-      {!meUp && mine && pts > 0 && <p className="mt-4 text-[15px] text-muted">L&apos;esatto è andato, ma {done ? 'hai preso' : 'per ora prendi'} {pts} {pts === 1 ? 'punto' : 'punti'} per {d.engine.scored.get(key(meId, m.id))?.kind === 'diff' ? 'la differenza reti' : 'l\'esito'}.</p>}
+      <Link href={`/g/${id}/panoramica/in-piedi?g=${m.matchday}`} className="btn-ghost mt-5 w-full">{t('In piedi, tutta la giornata')}</Link>
+      {!meUp && mine && pts > 0 && <p className="mt-4 text-[15px] text-muted">{t(done ? 'L\'esatto è andato, ma hai preso {punti} per {cosa}.' : 'L\'esatto è andato, ma per ora prendi {punti} per {cosa}.', { punti: t(pts === 1 ? '1 punto' : '{n} punti', { n: pts }), cosa: t(d.engine.scored.get(key(meId, m.id))?.kind === 'diff' ? 'la differenza reti' : 'l\'esito') })}</p>}
     </main>
   );
 }

@@ -1,5 +1,8 @@
 // Partitella: chi gioca, chi aspetta e le due squadre. Logica pura, testata.
 
+import { euro } from './format';
+import type { Lang, T } from './i18n';
+
 export type Player = { id: string; user_id: string | null; guest_id: string | null; name: string; going: boolean; side: 0 | 1 | null };
 export type Pickup = {
   code: string; owner_id: string; kickoff: string; size: number; booked: boolean; cancelled: boolean; price: number | null;
@@ -35,16 +38,15 @@ export function shuffleSides(players: Player[], random = Math.random): Record<st
 }
 
 /** Quota a testa, arrotondata ai 10 centesimi in su: meglio avanzare che restare corti. */
-export function share(price: number | null, size: number) {
+export function share(price: number | null, size: number, lang: Lang) {
   if (!price) return null;
-  const v = Math.ceil((price / size) * 10) / 10;
-  return `${Number.isInteger(v) ? v : v.toFixed(2).replace('.', ',')} €`;
+  return euro(Math.ceil((price / size) * 10) / 10, lang);
 }
 
 /** Nome mostrato agli altri: una riga, al massimo 20 caratteri. */
 export const cleanName = (v: unknown) => [...String(v ?? '').replace(/\s+/g, ' ').trim()].slice(0, 20).join('').trim();
 
-export const missingText = (n: number) => (n <= 0 ? 'Siete al completo' : n === 1 ? 'Manca 1 giocatore' : `Mancano ${n} giocatori`);
+export const missingText = (n: number, t: T) => (n <= 0 ? t('Siete al completo') : n === 1 ? t('Manca 1 giocatore') : t('Mancano {n} giocatori', { n }));
 
 /** File dal portiere all'attacco, per squadra. */
 const ROWS: Record<number, number[]> = { 5: [1, 2, 2], 7: [1, 2, 3, 1], 8: [1, 3, 3, 1], 11: [1, 4, 4, 2] };

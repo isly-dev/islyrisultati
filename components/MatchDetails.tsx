@@ -2,8 +2,10 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { Moment, moments } from '@/lib/espn';
+import { useT } from '@/components/Lang';
+import type { Key } from '@/lib/i18n';
 
-const WORDS: Record<Moment['kind'], string> = {
+const WORDS: Record<Moment['kind'], Key> = {
   gol: 'Gol', rigore: 'Gol su rigore', autogol: 'Autogol', sbagliato: 'Rigore sbagliato', parato: 'Rigore parato', giallo: 'Ammonizione', rosso: 'Espulsione',
   'var-gol-no': 'VAR: gol annullato', 'var-gol-si': 'VAR: gol confermato', 'var-rigore-no': 'VAR: niente rigore', 'var-rigore-si': 'VAR: rigore assegnato',
   'var-rosso-no': 'VAR: niente rosso', 'var-rosso-si': 'VAR: cartellino rosso', 'var-cartellino': 'VAR: cartellino cambiato', var: 'Controllo VAR',
@@ -34,6 +36,7 @@ function Stat({ name, pair: [h, a], unit = '' }: { name: string; pair: [number, 
 
 /** Una partita iniziata: toccandola si apre quello che è successo. stamp cambia con punteggio e minuto, e fa rileggere. */
 export function MatchDetails({ id, stamp, children }: { id: number; stamp: string; children: ReactNode }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ReturnType<typeof moments> | null | 'error'>();
   useEffect(() => {
@@ -54,26 +57,26 @@ export function MatchDetails({ id, stamp, children }: { id: number; stamp: strin
       </button>
       {open && (
         <div aria-live="polite" className="pb-3 pt-1 text-sm">
-          {data === undefined && <p className="py-2 text-center text-muted">Un attimo…</p>}
-          {data === 'error' && <p className="py-2 text-center text-danger">Non riesco a leggere i dettagli. Chiudi e riprova.</p>}
-          {data === null && <p className="py-2 text-center text-muted">Per questa partita non ci sono dettagli.</p>}
-          {data && data !== 'error' && data.possession && <Stat name="Possesso palla" pair={data.possession} unit="%" />}
-          {data && data !== 'error' && data.onTarget && <Stat name="Tiri in porta" pair={data.onTarget} />}
-          {data && data !== 'error' && !list.length && <p className="py-2 text-center text-muted">Nessun gol e nessun cartellino.</p>}
+          {data === undefined && <p className="py-2 text-center text-muted">{t('Un attimo…')}</p>}
+          {data === 'error' && <p className="py-2 text-center text-danger">{t('Non riesco a leggere i dettagli. Chiudi e riprova.')}</p>}
+          {data === null && <p className="py-2 text-center text-muted">{t('Per questa partita non ci sono dettagli.')}</p>}
+          {data && data !== 'error' && data.possession && <Stat name={t('Possesso palla')} pair={data.possession} unit="%" />}
+          {data && data !== 'error' && data.onTarget && <Stat name={t('Tiri in porta')} pair={data.onTarget} />}
+          {data && data !== 'error' && !list.length && <p className="py-2 text-center text-muted">{t('Nessun gol e nessun cartellino.')}</p>}
           {list.map((m, i) => {
             const home = m.side === 'home';
             return (
               <Fragment key={i}>
-                {m.half !== list[i - 1]?.half && <p className="pb-1 pt-2 text-center text-xs font-semibold text-muted">{m.half}</p>}
+                {m.half !== list[i - 1]?.half && <p className="pb-1 pt-2 text-center text-xs font-semibold text-muted">{t.any(m.half)}</p>}
                 <div className={`flex items-start gap-2 py-1 ${home ? 'pr-[25%]' : 'flex-row-reverse pl-[25%] text-right'}`}>
                   <b className="min-w-[46px] shrink-0 font-cond text-base leading-5 tabular-nums">{m.minute}</b>
                   <span className="mt-0.5"><Icon kind={m.kind} /></span>
-                  <span className="min-w-0 leading-5"><span className="font-semibold">{m.player ?? WORDS[m.kind]}</span>{m.player && <span className="block text-xs text-muted">{WORDS[m.kind]}</span>}</span>
+                  <span className="min-w-0 leading-5"><span className="font-semibold">{m.player ?? t(WORDS[m.kind])}</span>{m.player && <span className="block text-xs text-muted">{t(WORDS[m.kind])}</span>}</span>
                 </div>
               </Fragment>
             );
           })}
-          {data && data !== 'error' && data.shootout && <p className="pt-2 text-center font-semibold">Ai rigori {data.shootout[0]}–{data.shootout[1]}</p>}
+          {data && data !== 'error' && data.shootout && <p className="pt-2 text-center font-semibold">{t('Ai rigori')} {data.shootout[0]}–{data.shootout[1]}</p>}
         </div>
       )}
     </>

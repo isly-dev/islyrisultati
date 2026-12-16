@@ -4,12 +4,18 @@ import { Header } from '@/components/ui';
 import { getPitches, type Pitch } from '@/lib/pickupServer';
 import { telHref } from '@/lib/booking';
 import { PitchMap, type Pin } from './PitchMap';
+import { getT } from '@/lib/lang';
+import { euro } from '@/lib/format';
 
-export const metadata: Metadata = { title: 'Campi da calcetto', description: 'Dove giocare a calcetto: indirizzi, telefoni e partite con gli amici' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t('Campi da calcetto'), description: t('Dove giocare a calcetto: indirizzi, telefoni e partite con gli amici') };
+}
 
 const mapHref = (p: Pitch) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat != null ? `${p.lat},${p.lng}` : `${p.address ?? p.name}, ${p.city}`)}`;
 
 export default async function Campi({ searchParams }: { searchParams: Promise<{ citta?: string }> }) {
+  const t = await getT();
   const [all, { citta }] = await Promise.all([getPitches(), searchParams]);
   const cities = [...new Set(all.map((p) => p.city))];
   const city = cities.find((c) => c === citta) ?? cities[0];
@@ -17,16 +23,16 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
   const pins = pitches.filter((p) => p.lat != null && p.lng != null).map(({ id, name, lat, lng }) => ({ id, name, lat, lng })) as Pin[];
   return (
     <main>
-      <Header title="Campi" back="/partitella" />
-      <h2 className="display mb-3 mt-5 text-[clamp(40px,12vw,50px)]">Dove si gioca?</h2>
+      <Header title={t('Campi')} back="/partitella" />
+      <h2 className="display mb-3 mt-5 text-[clamp(40px,12vw,50px)]">{t('Dove si gioca?')}</h2>
       {!all.length && (
         <>
-          <p className="my-5 text-muted">Non ci sono ancora campi in elenco. Puoi creare la partita e scrivere il campo a mano.</p>
-          <Link href="/partitella/nuova" className="btn-primary w-full">Nuova partita</Link>
+          <p className="my-5 text-muted">{t('Non ci sono ancora campi in elenco. Puoi creare la partita e scrivere il campo a mano.')}</p>
+          <Link href="/partitella/nuova" className="btn-primary w-full">{t('Nuova partita')}</Link>
         </>
       )}
       {cities.length > 0 && (
-        <nav aria-label="Città" className="flex flex-wrap gap-2">
+        <nav aria-label={t('Città')} className="flex flex-wrap gap-2">
           {cities.map((c) => <Link key={c} href={`/campi?citta=${encodeURIComponent(c)}`} aria-current={c === city} className={`chip inline-flex min-h-[44px] items-center ${c === city ? '!border-accent !text-accent' : ''}`}>{c}</Link>)}
         </nav>
       )}
@@ -34,17 +40,17 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
       {pitches.map((p) => (
         <article key={p.id} id={`campo-${p.id}`} className="card my-3.5 scroll-mt-[calc(72px+var(--top))] target:!border-accent">
           <div className="flex items-start justify-between gap-3">
-            <div><h3 className="text-lg font-semibold">{p.name}</h3><p className="text-sm text-muted">{[p.kind, p.address].filter(Boolean).join(', ')}</p></div>
-            {p.price != null && <b className="font-cond text-2xl font-normal">{p.price} €</b>}
+            <div><h3 className="text-lg font-semibold">{p.name}</h3><p className="text-sm text-muted">{[p.kind && t.any(p.kind), p.address].filter(Boolean).join(', ')}</p></div>
+            {p.price != null && <b className="font-cond text-2xl font-normal">{euro(p.price, t.lang)}</b>}
           </div>
           {p.phone && <p className="mt-1 text-[15px]">{p.phone}</p>}
           <div className="mt-3 flex gap-2.5">
-            {p.phone && <a href={telHref(p.phone)} className="btn-ghost flex-1">Chiama</a>}
-            <a href={mapHref(p)} target="_blank" rel="noreferrer" className="btn-ghost flex-1">Portami lì</a>
+            {p.phone && <a href={telHref(p.phone)} className="btn-ghost flex-1">{t('Chiama')}</a>}
+            <a href={mapHref(p)} target="_blank" rel="noreferrer" className="btn-ghost flex-1">{t('Portami lì')}</a>
           </div>
           {p.managed
-            ? <Link href={`/campi/${p.id}`} className="btn-primary mt-3 w-full">Prenota</Link>
-            : <Link href={`/partitella/nuova?campo=${p.id}`} className="btn-primary mt-3 w-full">Gioca qui</Link>}
+            ? <Link href={`/campi/${p.id}`} className="btn-primary mt-3 w-full">{t('Prenota')}</Link>
+            : <Link href={`/partitella/nuova?campo=${p.id}`} className="btn-primary mt-3 w-full">{t('Gioca qui')}</Link>}
         </article>
       ))}
     </main>

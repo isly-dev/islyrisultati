@@ -1,6 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { kitColors } from '@/lib/kits';
+import { useT } from '@/components/Lang';
 
 /** Striscia con i colori sociali della squadra. */
 export function Kit({ tla, name }: { tla: string | null; name: string }) {
@@ -21,9 +24,10 @@ export function Avatar({ name, url, size = 30 }: { name: string; url?: string | 
 }
 
 export function Header({ title, subtitle, back }: { title: string; subtitle?: string; back?: string }) {
+  const t = useT();
   return (
     <header className="mb-3 flex min-h-[56px] items-center gap-2 border-b border-line py-2">
-      {back && <Link href={back} className="-ml-2 grid h-10 w-10 place-items-center text-2xl" aria-label="Indietro">←</Link>}
+      {back && <Link href={back} className="-ml-2 grid h-10 w-10 place-items-center text-2xl" aria-label={t('Indietro')}>←</Link>}
       <h1 className="flex-1 font-cond text-2xl font-extrabold uppercase leading-none">{title}</h1>
       {subtitle && <span className="text-sm text-muted">{subtitle}</span>}
     </header>
@@ -41,10 +45,10 @@ export function Meter({ value, total }: { value: number; total: number }) {
 export function Tabs({ items, active }: { items: { href: string; label: ReactNode; key: string }[]; active: string }) {
   return (
     <div data-tabs className="relative -mx-[18px] mb-2 flex overflow-x-auto border-b border-line px-[18px]">
-      {items.map((t) => (
-        <Link key={t.key} href={t.href} aria-current={t.key === active ? 'page' : undefined}
-          className={`whitespace-nowrap border-b-[3px] px-3 py-3 font-cond text-base font-bold uppercase tracking-wide ${t.key === active ? 'border-accent text-ink' : 'border-transparent text-muted'}`}>
-          {t.label}
+      {items.map((it) => (
+        <Link key={it.key} href={it.href} aria-current={it.key === active ? 'page' : undefined}
+          className={`whitespace-nowrap border-b-[3px] px-3 py-3 font-cond text-base font-bold uppercase tracking-wide ${it.key === active ? 'border-accent text-ink' : 'border-transparent text-muted'}`}>
+          {it.label}
         </Link>
       ))}
     </div>
@@ -57,15 +61,16 @@ export function Move({ delta }: { delta: number }) {
   return null;
 }
 
-export function MatchdayNav({ base, md, list, label }: { base: string; md: number; list: number[]; label?: string }) {
+export function MatchdayNav({ base, md, list, label }: { base: string; md: number; list: number[]; label: string }) {
+  const t = useT();
   const i = list.indexOf(md);
   const prev = list[i - 1], next = list[i + 1];
   const sep = base.includes('?') ? '&' : '?';
   return (
     <div className="mb-2 flex items-center justify-between border-b border-line py-2 font-cond text-lg font-bold uppercase">
-      {prev ? <Link href={`${base}${sep}g=${prev}`} className="grid h-9 w-11 place-items-center text-xl" aria-label="Giornata precedente">‹</Link> : <span className="w-11" />}
-      <span>{label ?? `Giornata ${md}`}</span>
-      {next ? <Link href={`${base}${sep}g=${next}`} className="grid h-9 w-11 place-items-center text-xl" aria-label="Giornata successiva">›</Link> : <span className="w-11" />}
+      {prev ? <Link href={`${base}${sep}g=${prev}`} className="grid h-9 w-11 place-items-center text-xl" aria-label={t('Giornata precedente')}>‹</Link> : <span className="w-11" />}
+      <span>{label}</span>
+      {next ? <Link href={`${base}${sep}g=${next}`} className="grid h-9 w-11 place-items-center text-xl" aria-label={t('Giornata successiva')}>›</Link> : <span className="w-11" />}
     </div>
   );
 }

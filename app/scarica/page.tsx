@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
 import { Section } from '@/components/ui';
+import { getT, pageTitle } from '@/lib/lang';
 
-export const metadata: Metadata = { title: 'Scarica Isly Calcio' };
+export const generateMetadata = pageTitle('Scarica Isly Calcio');
 
 const APK = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/app/isly-risultati.apk?download=isly-risultati.apk`;
 
@@ -15,38 +15,39 @@ const Steps = ({ items }: { items: string[] }) => (
   </ol>
 );
 
-export default function Scarica() {
+export default async function Scarica() {
+  const t = await getT();
   return (
     <main className="pt-8">
-      <h1 className="display text-[clamp(40px,12vw,54px)]">Scarica l&apos;app</h1>
-      <p className="mb-2 mt-3 text-sm text-muted">Pronostici, calcetto e campi con gli amici</p>
+      <h1 className="display text-[clamp(40px,12vw,54px)]">{t('Scarica l\'app')}</h1>
+      <p className="mb-2 mt-3 text-sm text-muted">{t('Pronostici, calcetto e campi con gli amici')}</p>
 
       <Section>Android</Section>
       <div className="ticket my-3">
-        <a href={APK} className="btn-primary w-full">Scarica per Android</a>
-        <p className="mt-4 text-center text-xs text-muted">Gratis, da Android 8 in su</p>
+        <a href={APK} className="btn-primary w-full">{t('Scarica per Android')}</a>
+        <p className="mt-4 text-center text-xs text-muted">{t('Gratis, da Android 8 in su')}</p>
       </div>
       <Steps items={[
-        'Tocca "Scarica per Android" e apri il file quando ha finito.',
-        'Il telefono chiede il permesso di installare app sconosciute: tocca Impostazioni e attivalo per il tuo browser.',
-        'Torna indietro e tocca Installa. Se Play Protect chiede conferma, scegli di installare comunque.',
+        t('Tocca "Scarica per Android" e apri il file quando ha finito.'),
+        t('Il telefono chiede il permesso di installare app sconosciute: tocca Impostazioni e attivalo per il tuo browser.'),
+        t('Torna indietro e tocca Installa. Se Play Protect chiede conferma, scegli di installare comunque.'),
       ]} />
 
       <Section>iPhone</Section>
       <Steps items={[
-        'Apri questo sito con Safari e vai alla pagina iniziale.',
-        'Tocca Condividi e poi "Aggiungi alla schermata Home".',
-        'Apri Isly Calcio dalla nuova icona.',
+        t('Apri questo sito con Safari e vai alla pagina iniziale.'),
+        t('Tocca Condividi e poi "Aggiungi alla schermata Home".'),
+        t('Apri Isly Calcio dalla nuova icona.'),
       ]} />
 
-      <Section>Sei al computer?</Section>
+      <Section>{t('Sei al computer?')}</Section>
       <div className="flex items-center gap-4 py-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/qr-scarica.svg" alt="Codice QR di questa pagina" width={132} height={132} className="border border-line" />
-        <p className="text-sm text-muted">Inquadra il codice col telefono per aprire questa pagina.</p>
+        <img src="/qr-scarica.svg" alt={t('Codice QR di questa pagina')} width={132} height={132} className="border border-line" />
+        <p className="text-sm text-muted">{t('Inquadra il codice col telefono per aprire questa pagina.')}</p>
       </div>
 
-      <a href="/" className="btn-ghost mt-4 w-full">Apri nel browser</a>
+      <a href="/" className="btn-ghost mt-4 w-full">{t('Apri nel browser')}</a>
     </main>
   );
 }

@@ -1,8 +1,10 @@
 'use client';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useT } from '@/components/Lang';
+import type { Key } from '@/lib/i18n';
 
-const items = [
+const items: { href: string; label: Key }[] = [
   { href: '', label: 'Home' },
   { href: '/pronostici', label: 'Pronostici' },
   { href: '/panoramica', label: 'Panoramica' },
@@ -21,6 +23,7 @@ function Label({ text }: { text: string }) {
 
 export function BottomNav({ groupId }: { groupId: string }) {
   const path = usePathname();
+  const t = useT();
   const base = `/g/${groupId}`;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink bg-paper pb-[var(--bottom)] shadow-[0_-10px_24px_-14px_rgb(var(--shadow)/.45)]">
@@ -31,7 +34,7 @@ export function BottomNav({ groupId }: { groupId: string }) {
           return (
             <Link key={it.label} href={href} prefetch // tutte le schede pronte prima del tocco
               className={`-mt-px flex min-h-[56px] flex-1 items-center justify-center border-t-[3px] px-0.5 font-cond text-[13px] font-bold uppercase ${active ? 'border-accent text-ink' : 'border-transparent text-muted'}`}>
-              <Label text={it.label} />
+              <Label text={t(it.label)} />
             </Link>
           );
         })}

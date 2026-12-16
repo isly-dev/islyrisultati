@@ -2,6 +2,8 @@
 // punteggio dal vivo di ESPN sopra. Fonte "espn": tutto da ESPN (coppe che football-data gratis non ha).
 // Logica pura: nessuna dipendenza, usata dal sync e dall'interfaccia.
 
+import type { Key } from './i18n';
+
 export type CompetitionKind = 'league' | 'cup' | 'tournament';
 export type Competition = { code: string; name: string; kind: CompetitionKind; source: 'fd' | 'espn'; espn: string };
 
@@ -163,7 +165,7 @@ export function stabilizeRounds(computed: Map<number, Round>, existing: Map<numb
 
 /** Scorciatoie "settimana" per paese: campionato, coppe nazionali e le sue squadre in Europa. */
 const EUROPE = ['CL', 'EL', 'ECL'];
-export const PRESETS: { label: string; codes: string[]; onlyTeamsOf: string }[] = [
+export const PRESETS: { label: Key; codes: string[]; onlyTeamsOf: string }[] = [
   { label: 'Italia', codes: ['SA', 'CI', ...EUROPE], onlyTeamsOf: 'SA' },
   { label: 'Inghilterra', codes: ['PL', 'FAC', 'EFL', ...EUROPE], onlyTeamsOf: 'PL' },
   { label: 'Spagna', codes: ['PD', 'CDR', ...EUROPE], onlyTeamsOf: 'PD' },

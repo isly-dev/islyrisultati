@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
+import { useT } from '@/components/Lang';
 
 export type Pin = { id: string; name: string; lat: number; lng: number };
 
 /** Mappa OpenStreetMap: gratis e senza chiave, ma la scritta con la fonte è obbligatoria. */
 export function PitchMap({ pins, city }: { pins: Pin[]; city: string }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const key = JSON.stringify(pins);
   useEffect(() => {
@@ -29,5 +31,5 @@ export function PitchMap({ pins, city }: { pins: Pin[]; city: string }) {
     return () => { off = true; map?.remove(); };
   }, [key]);
   // isolate: i livelli interni della mappa non devono coprire l'intestazione fissa
-  return <div ref={box} role="region" aria-label={`Mappa dei campi di ${city}`} className="isolate my-3.5 h-[320px] w-full border border-line [border-radius:14px]" />;
+  return <div ref={box} role="region" aria-label={t('Mappa dei campi di {city}', { city })} className="isolate my-3.5 h-[320px] w-full border border-line [border-radius:14px]" />;
 }

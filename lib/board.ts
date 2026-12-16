@@ -1,22 +1,26 @@
 // Panoramica: partita in evidenza e classifica che si muove. Logica pura, testata.
 
-import { isVoid } from '@/lib/alive';
+import { isVoid, names } from '@/lib/alive';
 import { isFinished, isLive, isLocked, type MatchLite } from '@/lib/engine';
 import { fmtKickoff } from '@/lib/format';
+import { ordinal, type T } from '@/lib/i18n';
+
+const stateOf = (m: MatchLite, now: number) =>
+  isVoid(m) ? 'void' as const : isFinished(m) ? 'done' as const : isLocked(m, now) ? 'live' as const : 'next' as const;
 
 /** A che punto è una partita, e come si dice. */
-export function matchState(m: MatchLite & { minute?: string | null }, now = Date.now()) {
-  const state = isVoid(m) ? 'void' as const : isFinished(m) ? 'done' as const : isLocked(m, now) ? 'live' as const : 'next' as const;
-  const label = state === 'void' ? 'Rinviata' : state === 'done' ? 'Finita' : state === 'next' ? fmtKickoff(m.kickoff)
-    : m.status === 'PAUSED' ? 'Intervallo' : m.minute ? `In diretta, ${m.minute}` : isLive(m) ? 'In diretta'
-    : now - +new Date(m.kickoff) > 3 * 3600_000 ? 'Risultato in arrivo' : 'Sta per iniziare';
+export function matchState(m: MatchLite & { minute?: string | null }, t: T, now = Date.now()) {
+  const state = stateOf(m, now);
+  const label = state === 'void' ? t('Rinviata') : state === 'done' ? t('Finita') : state === 'next' ? fmtKickoff(m.kickoff, t.lang)
+    : m.status === 'PAUSED' ? t('Intervallo') : m.minute ? t('In diretta, {minuto}', { minuto: m.minute }) : isLive(m) ? t('In diretta')
+    : now - +new Date(m.kickoff) > 3 * 3600_000 ? t('Risultato in arrivo') : t('Sta per iniziare');
   return { state, label };
 }
 
 /** Da dove parte l'elenco: la prima in corso, se no l'ultima finita, se no la prossima. Partite in ordine di data. */
 export function startMatch<M extends MatchLite>(matches: M[], now = Date.now()): M | undefined {
   // dopo 3 ore una partita senza risultato non è più "in corso": non deve tenere fermo l'elenco
-  return matches.find((m) => matchState(m, now).state === 'live' && now - +new Date(m.kickoff) <= 3 * 3600_000)
+  return matches.find((m) => stateOf(m, now) === 'live' && now - +new Date(m.kickoff) <= 3 * 3600_000)
     ?? matches.filter(isFinished).at(-1) ?? matches.find((m) => !isLocked(m, now)) ?? matches[0];
 }
 
@@ -67,23 +71,22 @@ export function tally(rows: Row[], focus: BoardMatch | null) {
   return t.exact + t.points + t.miss ? t : null;
 }
 
-const list = (l: string[]) => (l.length > 3 ? `${l.slice(0, 2).join(', ')} e altri ${l.length - 2}` : l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
-
 /** La frase sotto il risultato. picked = partita scelta a mano. */
-export function headline(rows: Row[], focus: BoardMatch | null, me: string, picked: boolean, over: boolean) {
+export function headline(rows: Row[], focus: BoardMatch | null, me: string, picked: boolean, over: boolean, t: T) {
   const mine = rows.find((r) => r.id === me);
   if (!focus || !mine || focus.state === 'void') return '';
-  if (focus.state === 'next') return 'Gli altri li scopri al fischio d\'inizio';
+  if (focus.state === 'next') return t('Gli altri li scopri al fischio d\'inizio');
   if (over && !picked) {
     const top = rows.filter((r) => r.rank === 1 && r.points > 0);
-    if (!top.length) return 'Nessuno ha fatto punti';
-    return top.some((r) => r.id === me) ? (top.length === 1 ? 'Hai vinto la giornata!' : 'Hai vinto la giornata, a pari merito!') : `La giornata è di ${list(top.map((r) => r.name))}!`;
+    if (!top.length) return t('Nessuno ha fatto punti');
+    return top.some((r) => r.id === me) ? (top.length === 1 ? t('Hai vinto la giornata!') : t('Hai vinto la giornata, a pari merito!')) : t('La giornata è di {nomi}!', { nomi: names(top.map((r) => r.name), t, 3) });
   }
   if (focus.state === 'done') {
     const hit = rows.filter((r) => r.cell.kind === 'exact');
-    return hit.length ? `Esatto per ${list(hit.map((r) => (r.id === me ? 'te' : r.name)))}` : 'Nessuno ha preso l\'esatto';
+    return hit.length ? t('Esatto per {nomi}', { nomi: names(hit.map((r) => (r.id === me ? t('te') : r.name)), t, 3) }) : t('Nessuno ha preso l\'esatto');
   }
-  if (mine.delta > 0) return mine.rank === 1 ? 'Così vai in testa!' : `Così sali al ${mine.rank}° posto`;
-  if (mine.delta < 0) return `Così scendi al ${mine.rank}° posto`;
-  return mine.rank === 1 ? 'Sei in testa' : `Resti al ${mine.rank}° posto`;
+  const posto = ordinal(mine.rank, t.lang);
+  if (mine.delta > 0) return mine.rank === 1 ? t('Così vai in testa!') : t('Così sali al {posto} posto', { posto });
+  if (mine.delta < 0) return t('Così scendi al {posto} posto', { posto });
+  return mine.rank === 1 ? t('Sei in testa') : t('Resti al {posto} posto', { posto });
 }

@@ -8,6 +8,8 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getGroupData } from '@/lib/group';
+import { langOf, type Lang } from '@/lib/i18n';
+import { getT } from '@/lib/lang';
 import { isLocked, largestPowerOfTwo, standingsUpTo } from '@/lib/engine';
 
 async function authed() {
@@ -17,18 +19,22 @@ async function authed() {
   return { supabase, user };
 }
 
-const msg = (e: { message?: string } | null) => e?.message?.replace(/^.*?: /, '') ?? 'Errore';
+const msg = async (e: { message?: string } | null) => {
+  const t = await getT();
+  return t.any(e?.message?.replace(/^.*?: /, '') ?? t('Errore'));
+};
 
 // ───────────── Gruppi ─────────────
 
 /** Competizioni scelte nel modulo (caselle "competition") e filtro squadre, controllati sul database. */
 async function pickedCompetitions(supabase: Awaited<ReturnType<typeof createClient>>, formData: FormData) {
+  const t = await getT();
   const codes = [...new Set(formData.getAll('competition').map(String))].slice(0, 12);
   const only = String(formData.get('only_teams_of') ?? '') || null;
   const { data } = await supabase.from('competitions').select('code, kind, current_season').in('code', codes).eq('enabled', true);
   const comps = codes.map((c) => data?.find((x) => x.code === c)).filter((c): c is NonNullable<typeof c> => !!c);
-  if (!comps.length) return { error: 'Scegli almeno una competizione' } as const;
-  if (comps.length > 1 && comps.some((c) => c.kind === 'tournament')) return { error: 'Mondiali ed Europei si giocano da soli' } as const;
+  if (!comps.length) return { error: t('Scegli almeno una competizione') } as const;
+  if (comps.length > 1 && comps.some((c) => c.kind === 'tournament')) return { error: t('Mondiali ed Europei si giocano da soli') } as const;
   // una lega con una sola competizione e il filtro sul suo stesso campionato: il filtro non serve
   const onlyTeamsOf = only && !(comps.length === 1 && comps[0].code === only) ? only : null;
   return { comps, onlyTeamsOf } as const;
@@ -48,7 +54,7 @@ export async function createGroup(formData: FormData) {
     })
     .select('id')
     .single();
-  if (error) redirect(`/nuovo?errore=${encodeURIComponent(msg(error))}`);
+  if (error) redirect(`/nuovo?errore=${encodeURIComponent(await msg(error))}`);
   revalidatePath('/'); // l'elenco delle leghe può essere già in memoria sul telefono
   redirect(`/g/${data.id}`);
 }
@@ -60,7 +66,7 @@ export async function updateCompetitions(groupId: string, formData: FormData) {
   const { error } = await supabase.from('groups')
     .update({ competition: p.comps[0].code, competitions: p.comps.map((c) => c.code), only_teams_of: p.onlyTeamsOf })
     .eq('id', groupId);
-  if (error) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(msg(error))}`);
+  if (error) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(await msg(error))}`);
   revalidatePath(`/g/${groupId}`, 'layout');
   redirect(`/g/${groupId}/gruppo?ok=competizioni`);
 }
@@ -68,11 +74,12 @@ export async function updateCompetitions(groupId: string, formData: FormData) {
 /** Solo il proprietario (RLS): via la lega con pronostici, domande e membri. */
 export async function deleteGroup(groupId: string, formData: FormData) {
   const { supabase } = await authed();
-  if (String(formData.get('conferma') ?? '').trim().toUpperCase() !== 'ELIMINA') {
-    redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent('Scrivi ELIMINA per confermare')}`);
+  const t = await getT();
+  if (String(formData.get('conferma') ?? '').trim().toUpperCase() !== t('ELIMINA')) {
+    redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(t('Scrivi ELIMINA per confermare'))}`);
   }
   const { data, error } = await supabase.from('groups').delete().eq('id', groupId).select('id');
-  if (error || !data?.length) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(error ? msg(error) : 'Solo chi ha creato la lega può eliminarla')}`);
+  if (error || !data?.length) redirect(`/g/${groupId}/gruppo?errore=${encodeURIComponent(error ? await msg(error) : t('Solo chi ha creato la lega può eliminarla'))}`);
   revalidatePath('/', 'layout');
   redirect('/');
 }
@@ -81,7 +88,7 @@ export async function joinGroup(formData: FormData) {
   const { supabase } = await authed();
   const code = String(formData.get('code') ?? '').trim();
   const { data, error } = await supabase.rpc('join_group', { code });
-  if (error) redirect(`/?errore=${encodeURIComponent(msg(error))}`);
+  if (error) redirect(`/?errore=${encodeURIComponent(await msg(error))}`);
   revalidatePath('/');
   redirect(`/g/${data}`);
 }
@@ -106,20 +113,22 @@ export async function savePushSubscription(sub: { endpoint?: string; keys?: { p2
   const endpoint = String(sub?.endpoint ?? '');
   const p256dh = String(sub?.keys?.p256dh ?? '');
   const auth = String(sub?.keys?.auth ?? '');
-  if (!endpoint.startsWith('https://') || !p256dh || !auth || endpoint.length > 1000) return { ok: false, error: 'Iscrizione non valida' };
+  if (!endpoint.startsWith('https://') || !p256dh || !auth || endpoint.length > 1000) return { ok: false, error: (await getT())('Iscrizione non valida') };
   // stesso telefono passato a un altro account: l'iscrizione segue l'ultimo utente
   const { error } = await createAdminClient().from('push_subscriptions')
     .upsert({ endpoint, user_id: user.id, p256dh, auth, platform: 'web' }, { onConflict: 'endpoint' });
-  return error ? { ok: false, error: msg(error) } : { ok: true };
+  await rememberLang(user.id, (await getT()).lang);
+  return error ? { ok: false, error: await msg(error) } : { ok: true };
 }
 
 /** App nativa: al posto dell'iscrizione web c'è il token di Firebase. */
 export async function saveNativePush(token: string, platform: string) {
   const { user } = await authed();
-  if (!/^[\w:-]{20,1000}$/.test(String(token)) || (platform !== 'android' && platform !== 'ios')) return { ok: false, error: 'Iscrizione non valida' };
+  if (!/^[\w:-]{20,1000}$/.test(String(token)) || (platform !== 'android' && platform !== 'ios')) return { ok: false, error: (await getT())('Iscrizione non valida') };
   const { error } = await createAdminClient().from('push_subscriptions')
     .upsert({ endpoint: token, user_id: user.id, p256dh: null, auth: null, platform }, { onConflict: 'endpoint' });
-  return error ? { ok: false, error: msg(error) } : { ok: true };
+  await rememberLang(user.id, (await getT()).lang);
+  return error ? { ok: false, error: await msg(error) } : { ok: true };
 }
 
 export async function removePushSubscription(endpoint: string) {
@@ -130,8 +139,25 @@ export async function removePushSubscription(endpoint: string) {
 export async function savePushPrefs(prefs: Record<string, unknown>) {
   const { supabase, user } = await authed();
   const clean = Object.fromEntries((['reminders', 'results', 'round', 'bonus'] as const).map((k) => [k, prefs?.[k] !== false]));
-  await supabase.from('profiles').update({ push_prefs: clean }).eq('id', user.id);
+  await supabase.from('profiles').update({ push_prefs: { ...clean, lang: (await getT()).lang } }).eq('id', user.id);
   revalidatePath('/impostazioni');
+}
+
+/** Notifiche ed email partono dal server, che il cookie non ce l'ha: la lingua sta insieme alle preferenze. */
+async function rememberLang(userId: string, lang: Lang) {
+  const db = createAdminClient();
+  const { data } = await db.from('profiles').select('push_prefs').eq('id', userId).maybeSingle();
+  const prefs = data?.push_prefs as { lang?: Lang } | null;
+  if (data && prefs?.lang !== lang) await db.from('profiles').update({ push_prefs: { ...prefs, lang } }).eq('id', userId);
+}
+
+/** Anche per chi non è entrato: chi riceve un invito può cambiare lingua. */
+export async function setLang(formData: FormData) {
+  const lang = langOf(String(formData.get('lingua')), null);
+  (await cookies()).set('lingua', lang, { path: '/', maxAge: 60 * 60 * 24 * 400, sameSite: 'lax' });
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  if (user) await rememberLang(user.id, lang);
+  revalidatePath('/', 'layout');
 }
 
 /** Lo stile è una preferenza del dispositivo: basta un cookie, niente database. */
@@ -174,7 +200,7 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
   if (cleared.length) {
     const { error } = await supabase.from('predictions').delete()
       .eq('group_id', groupId).eq('user_id', user.id).in('match_id', cleared);
-    if (error) return { ok: false, error: msg(error) };
+    if (error) return { ok: false, error: await msg(error) };
   }
   if (!open.length) {
     revalidatePath(`/g/${groupId}`, 'layout');
@@ -190,10 +216,10 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
       .eq('group_id', groupId).eq('user_id', user.id).eq('matchday', md).eq('is_joker', true).maybeSingle();
     if (current && current.match_id !== jokerMatchId) {
       const cm = byId.get(current.match_id);
-      if (cm && isLocked(cm)) return { ok: false, error: 'Il Jolly è già su una partita iniziata' };
+      if (cm && isLocked(cm)) return { ok: false, error: (await getT())('Il Jolly è già su una partita iniziata') };
       const { error } = await supabase.from('predictions').update({ is_joker: false })
         .eq('group_id', groupId).eq('user_id', user.id).eq('match_id', current.match_id);
-      if (error) return { ok: false, error: msg(error) };
+      if (error) return { ok: false, error: await msg(error) };
     }
   }
 
@@ -209,11 +235,11 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
   // prima togli il Jolly, poi mettilo, per non violare l'indice "un Jolly per giornata"
   const sorted = [...rows].sort((a, b) => Number(a.is_joker) - Number(b.is_joker));
   const { error } = await supabase.from('predictions').upsert(sorted.filter((r) => !r.is_joker));
-  if (error) return { ok: false, error: msg(error) };
+  if (error) return { ok: false, error: await msg(error) };
   const j = sorted.filter((r) => r.is_joker);
   if (j.length) {
     const r2 = await supabase.from('predictions').upsert(j);
-    if (r2.error) return { ok: false, error: msg(r2.error) };
+    if (r2.error) return { ok: false, error: await msg(r2.error) };
   }
   revalidatePath(`/g/${groupId}`, 'layout');
   return { ok: true, saved: rows.length };

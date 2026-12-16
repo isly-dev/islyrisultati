@@ -4,11 +4,13 @@ import { teamLabel } from '@/lib/format';
 import { getGroupData, parseMatchday } from '@/lib/group';
 import { matchState, type BoardMatch, type Cells } from '@/lib/board';
 import { Board } from './Board';
+import { getT, pageTitle } from '@/lib/lang';
 
-export const metadata = { title: 'Panoramica' };
+export const generateMetadata = pageTitle('Panoramica');
 
 export default async function Panoramica({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ g?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const t = await getT();
   const d = await getGroupData(id);
   const md = parseMatchday(sp.g, d.current, d.matchdays);
   const ms = d.matches.filter((m) => m.matchday === md);
@@ -16,10 +18,10 @@ export default async function Panoramica({ params, searchParams }: { params: Pro
   const totals = new Map(standingsUpTo(d.members.map((m) => m.userId), d.engine.stats, md).map((s) => [s.userId, s.total]));
 
   const matches: BoardMatch[] = ms.map((m) => {
-    const { state, label } = matchState(m);
+    const { state, label } = matchState(m, t);
     const s = state === 'next' || state === 'void' ? null : scoreNow(m);
     return {
-      id: m.id, home: teamLabel(m.home), away: teamLabel(m.away), tla: `${m.home?.tla ?? '?'} ${m.away?.tla ?? '?'}`, state, kickoff: m.kickoff,
+      id: m.id, home: teamLabel(m.home, t), away: teamLabel(m.away, t), tla: `${m.home?.tla ?? '?'} ${m.away?.tla ?? '?'}`, state, kickoff: m.kickoff,
       hs: s?.home ?? null, as: s?.away ?? null,
       label,
     };

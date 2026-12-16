@@ -3,13 +3,15 @@ import { redirect } from 'next/navigation';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { UUID, type Booking, type Day, type ManagedPitch, type Slot } from '@/lib/booking';
 import { fmtKickoff } from '@/lib/format';
+import { getT } from '@/lib/lang';
 import { sendPush } from '@/lib/push';
 
 /** Messaggi scritti nelle funzioni del database (P0001): sono per le persone, gli altri no. */
-export function dbError(e: { code?: string; message?: string }) {
-  if (e.code === 'P0001' && e.message) return e.message;
+export async function dbError(e: { code?: string; message?: string }) {
+  const t = await getT();
+  if (e.code === 'P0001' && e.message) return t.any(e.message);
   console.error('prenotazioni', e.code, e.message);
-  return 'Qualcosa è andato storto. Riprova.';
+  return t('Qualcosa è andato storto. Riprova.');
 }
 
 export async function sessionUser() {
@@ -55,11 +57,11 @@ async function push(items: Parameters<typeof sendPush>[0]) {
 export async function tellManagers(code: string, what: 'requested' | 'confirmed' | 'cancelled') {
   const { data: b } = await createAdminClient().rpc('booking_watchers', { p_code: code });
   if (!b) return;
-  const title = { requested: 'Nuova richiesta', confirmed: 'Campo prenotato', cancelled: 'Campo disdetto' }[what];
+  const title = ({ requested: 'Nuova richiesta', confirmed: 'Campo prenotato', cancelled: 'Campo disdetto' } as const)[what];
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(b.start));
   await push((b.users as string[]).map((userId) => ({
     userId, kind: 'booking' as const, ref: `${b.booking}:${what}`,
-    msg: { title, body: `${b.name}, ${fmtKickoff(b.start)}, ${b.court}` }, url: `${appUrl()}/gestore?campo=${b.pitch}&giorno=${day}`,
+    msg: (t) => ({ title: t(title), body: `${b.name}, ${fmtKickoff(b.start, t.lang)}, ${b.court}` }), url: `${appUrl()}/gestore?campo=${b.pitch}&giorno=${day}`,
   })));
 }
 
@@ -68,7 +70,7 @@ export async function tellPlayer(r: { user_id: string | null; code: string | nul
   if (!r.user_id || !r.code) return;
   await push([{
     userId: r.user_id, kind: 'booking', ref: `${booking}:${yes ? 'si' : 'no'}`,
-    msg: yes ? { title: 'Campo confermato', body: `${r.place}, ${fmtKickoff(r.start)}` } : { title: 'Campo non disponibile', body: `${r.place}, ${fmtKickoff(r.start)}: scegli un altro orario` },
+    msg: (t) => (yes ? { title: t('Campo confermato'), body: `${r.place}, ${fmtKickoff(r.start, t.lang)}` } : { title: t('Campo non disponibile'), body: t('{campo}, {quando}: scegli un altro orario', { campo: r.place, quando: fmtKickoff(r.start, t.lang) }) }),
     url: `${appUrl()}/p/${r.code}`,
   }]);
 }

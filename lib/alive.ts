@@ -1,6 +1,7 @@
 // In piedi: ogni gol elimina chi non può più prendere il risultato esatto. Logica pura, testata.
 // Si ricalcola sempre dal punteggio attuale: se il VAR toglie un gol, chi era caduto si rialza.
 import { hasScore, isFinished, isLocked, type MatchLite } from './engine';
+import type { T } from './i18n';
 
 type Score = { home: number; away: number };
 export type Fate = 'void' | 'none' | 'waiting' | 'alive' | 'out' | 'exact';
@@ -23,20 +24,19 @@ export function fate(m: MatchLite, p: Score | undefined, now = Date.now()): Fate
   return p.home >= s.home && p.away >= s.away ? 'alive' : 'out';
 }
 
-const goals = (n: number, team: string) => `${n} gol ${team}`;
-
 /** Cosa deve succedere perché il tuo pronostico diventi esatto. */
-export function needText(p: Score, s: Score, home: string, away: string) {
+export function needText(p: Score, s: Score, home: string, away: string, t: T) {
+  const goals = (n: number, squadra: string) => t(n === 1 ? '1 gol {squadra}' : '{n} gol {squadra}', { n, squadra });
   const h = p.home - s.home, a = p.away - s.away;
-  if (!h && !a) return 'È il tuo risultato. Adesso non deve segnare più nessuno.';
+  if (!h && !a) return t('È il tuo risultato. Adesso non deve segnare più nessuno.');
   const parts = [h ? goals(h, home) : '', a ? goals(a, away) : ''].filter(Boolean);
-  return `Ti ${h + a === 1 ? 'serve' : 'servono'} ${parts.join(' e ')}, poi basta così.`;
+  return t(h + a === 1 ? 'Ti serve {gol}, poi basta così.' : 'Ti servono {gol}, poi basta così.', { gol: parts.join(t(' e ')) });
 }
 
 /** "Luca", "Luca e Gigi", "Luca, Gigi e altri 3" */
-export function names(list: string[], max = 4) {
-  const shown = list.length > max ? [...list.slice(0, max - 1), `altri ${list.length - max + 1}`] : list;
-  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} e ${shown.at(-1)}`;
+export function names(list: string[], t: T, max = 4) {
+  const shown = list.length > max ? [...list.slice(0, max - 1), t('altri {n}', { n: list.length - max + 1 })] : list;
+  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')}${t(' e ')}${shown.at(-1)}`;
 }
 
 export type Spot = { x: number; y: number; w: number }; // x in %, y e w in px su un campo largo 390
