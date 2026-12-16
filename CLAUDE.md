@@ -23,6 +23,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - **"Isly Calcio" sta in alto in ogni pagina** (`components/Brand.tsx`) e porta alla pagina iniziale. Un nuovo gioco si crea solo da lì.
 - **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota.
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
+- **Dal browser si invita a scaricare l'app** (`components/GetApp.tsx`), con una striscia che si chiude per 7 giorni. Mai sulle pagine di invito.
 - **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa.
 - **Si paga al campo.** L'app non prende soldi.
 - **Panoramica:** le partite entrano al fischio d'inizio, quelle in corso stanno in alto. Niente griglia con tutte le partite.

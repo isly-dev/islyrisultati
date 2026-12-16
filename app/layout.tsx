@@ -4,6 +4,7 @@ import { Anton, Barlow_Condensed, Inter, Oswald, Roboto_Mono } from 'next/font/g
 import { STYLES, styleOf } from '@/lib/style';
 import './globals.css';
 import { Brand } from '@/components/Brand';
+import { GetApp } from '@/components/GetApp';
 import { DeepLinks } from '@/components/DeepLinks';
 
 // Giorno e Notte si caricano subito, gli altri font solo quando servono
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="it" data-theme={style} className={fonts}>
       <body className="font-sans text-ink antialiased">
-        <div className="sheet"><Brand />{children}</div>
+        <div className="sheet"><Brand /><GetApp />{children}</div>
         <DeepLinks style={style} />
       </body>
     </html>
