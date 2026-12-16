@@ -19,7 +19,7 @@ export default function Scarica() {
   return (
     <main className="pt-8">
       <h1 className="display text-[clamp(40px,12vw,54px)]">Scarica l&apos;app</h1>
-      <p className="mb-2 mt-3 text-sm text-muted">Isly <span className="text-accent">Calcio</span>: pronostici, calcetto e campi con gli amici</p>
+      <p className="mb-2 mt-3 text-sm text-muted">Pronostici, calcetto e campi con gli amici</p>
 
       <Section>Android</Section>
       <div className="ticket my-3">

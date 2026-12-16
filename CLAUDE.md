@@ -20,6 +20,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 ## Decisioni prese
 
 - **Grafica:** il ridisegno con le maglie (branch locale `ridisegno`) è stato provato e scartato il 16 dicembre 2026: non riproporlo.
+- **"Isly Calcio" sta in alto in ogni pagina** (`components/Brand.tsx`) e porta alla pagina iniziale. Un nuovo gioco si crea solo da lì.
 - **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota.
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
 - **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa.

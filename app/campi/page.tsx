@@ -32,7 +32,7 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
       )}
       {pins.length > 0 && <PitchMap pins={pins} city={city} />}
       {pitches.map((p) => (
-        <article key={p.id} id={`campo-${p.id}`} className="card my-3.5 scroll-mt-24 target:!border-accent">
+        <article key={p.id} id={`campo-${p.id}`} className="card my-3.5 scroll-mt-[calc(72px+var(--top))] target:!border-accent">
           <div className="flex items-start justify-between gap-3">
             <div><h3 className="text-lg font-semibold">{p.name}</h3><p className="text-sm text-muted">{[p.kind, p.address].filter(Boolean).join(', ')}</p></div>
             {p.price != null && <b className="font-cond text-2xl font-normal">{p.price} €</b>}

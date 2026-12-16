@@ -29,14 +29,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   return (
     <main>
-      <div className="flex items-center justify-between border-b border-ink pb-2.5 pt-2.5">
-        <span className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Calcio</span></span>
-        <Link href="/impostazioni" className="lift flex min-h-[44px] items-center gap-2 border border-line bg-paper px-3 text-sm font-semibold shadow-key">
-          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
-          Impostazioni
-        </Link>
-      </div>
-
       {pitches.map((p) => (
         <Link key={p.id} href={`/gestore?campo=${p.id}`} className="lift my-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
           <span><b className="block font-semibold">{p.name}</b><small className="text-sm text-muted">{!p.managed ? 'Da attivare' : p.waiting ? `${p.waiting} ${p.waiting === 1 ? 'richiesta' : 'richieste'} da confermare` : 'Il calendario del tuo campo'}</small></span>
