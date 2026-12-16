@@ -3,31 +3,12 @@
 @tailwind utilities;
 
 /*
- * Gli stili, scelti da ognuno in Impostazioni (cookie "stile", di default "stadio").
+ * Tre stili, scelti da ognuno in Impostazioni (cookie "stile", di default "notte").
  * Colori, font e ombre sono variabili: i componenti sono gli stessi per tutti.
  */
 
-/* Schedina: carta, inchiostro, un solo rosso. Segue il tema chiaro/scuro del telefono. */
-:root, [data-theme=schedina] {
-  color-scheme: light;
-  --table: 216 209 193;
-  --paper: 251 248 241;
-  --tint: 239 229 210;
-  --ink: 20 20 20;
-  --mut: 109 103 92;
-  --rule: 217 210 195;
-  --red: 200 35 27;
-  --on: 251 248 241; /* testo sopra il colore d'accento */
-  --danger: 200 35 27;
-  --green: 43 138 62;
-  --shadow: 60 45 20;
-  --font-text: var(--f-barlow);
-  --font-cond: var(--f-barlow-cond);
-  --sh-lift: 0 1px 0 rgb(var(--rule)), 0 10px 18px -12px rgb(var(--shadow) / .45);
-  --sh-press: 0 5px 0 rgb(var(--red)), 0 12px 20px -8px rgb(var(--shadow) / .45);
-  --sh-key: 0 4px 0 rgb(var(--rule)), 0 8px 12px -8px rgb(var(--shadow) / .45);
-  --sh-inset: inset 0 3px 4px -2px rgb(var(--shadow) / .45);
-  --sh-sheet: 0 30px 60px -20px rgb(var(--shadow) / .5), 0 0 0 1px rgb(var(--rule));
+/* Valori comuni; gli stili qui sotto mettono i loro. */
+:root {
   /* Panoramica: prato e lime; Notte e Giorno hanno i loro */
   --hero: #17613a; --hero-ink: #eef5ef; --hot: #c6ff3d;
   --chip: #0d3a22; --chip-on: #d3e2d8; --chip-line: transparent; --live: #eef5ef; --live-on: #06100b;
@@ -39,47 +20,6 @@
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
-@media (prefers-color-scheme: dark) {
-  [data-theme=schedina] {
-    color-scheme: dark;
-    --table: 11 10 9;
-    --paper: 28 27 24;
-    --tint: 42 38 32;
-    --ink: 239 233 220;
-    --mut: 163 156 142;
-    --rule: 52 49 43;
-    --red: 255 91 77;
-    --on: 11 10 9;
-    --danger: 255 91 77;
-    --green: 94 200 120;
-    --shadow: 0 0 0;
-  }
-}
-
-/* Stadio 3D: notte, campo in prospettiva, schede in rilievo, un solo verde lime. */
-[data-theme=stadio] {
-  color-scheme: dark;
-  --table: 6 16 11;
-  --paper: 16 28 21;
-  --tint: 26 46 35;
-  --ink: 238 245 239;
-  --mut: 147 169 155;
-  --rule: 38 68 51;
-  --red: 198 255 61;
-  --on: 6 16 11;
-  --danger: 255 112 99;
-  --green: 120 230 150;
-  --shadow: 0 0 0;
-  --font-text: var(--f-inter);
-  --font-cond: var(--f-anton);
-  --sh-lift: 0 1px 0 #1d3527, 0 2px 0 #1a3024, 0 3px 0 #172b20, 0 4px 0 #14261c, 0 5px 0 #112118, 0 6px 0 #0e1c14, 0 22px 30px -12px #000;
-  --sh-press: 0 6px 0 #6f9a12, 0 16px 22px -8px #000;
-  --sh-key: 0 4px 0 #0b1610, 0 10px 14px -6px #000;
-  --sh-inset: inset 0 2px 5px rgb(0 0 0 / .55);
-  --sh-sheet: none;
-  font-synthesis: none;
-}
-
 /* Tabellone: il segnapunti dello stadio, cifre a palette e luce ambra. */
 [data-theme=tabellone] {
   color-scheme: dark;
@@ -174,10 +114,6 @@ body { background: rgb(var(--table)); color: rgb(var(--ink)); min-height: 100dvh
   .sheet { @apply mx-auto min-h-[100dvh] max-w-md bg-paper px-[18px] pb-28 pt-[var(--top)] shadow-sheet; }
   .card { @apply border border-line bg-paper p-4 shadow-lift; }
   .ticket { @apply relative border border-line bg-paper py-3 pl-5 pr-3.5 shadow-lift; }
-  .ticket::before {
-    content: ''; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 4px;
-    background: radial-gradient(circle, rgb(var(--table)) 1.6px, transparent 2px) 0 0 / 4px 9px repeat-y;
-  }
   .lift { @apply transition active:translate-y-0.5 active:shadow-none; }
   .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-4 font-cond text-lg font-bold uppercase tracking-wide transition disabled:opacity-50; }
   .btn-primary { @apply btn bg-ink text-paper shadow-press active:translate-y-[5px] active:shadow-none disabled:shadow-none; }
@@ -195,45 +131,9 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 .ticket, .card, .lift, .btn, .score { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s, background-color .2s, border-color .2s; }
 
-/* ───────── Stadio 3D ───────── */
-[data-theme=stadio] body { background: rgb(var(--table)); }
-[data-theme=stadio] body::before {
-  content: ''; position: fixed; z-index: -1; left: -60%; right: -60%; bottom: 0; height: 120vh; pointer-events: none;
-  transform: perspective(1000px) rotateX(62deg); transform-origin: 50% 100%;
-  background:
-    linear-gradient(rgb(238 245 239 / .4), rgb(238 245 239 / .4)) 50% 0 / 3px 100% no-repeat,
-    radial-gradient(circle at 50% 0, transparent 150px, rgb(238 245 239 / .4) 151px 155px, transparent 156px),
-    repeating-linear-gradient(90deg, #0f3d24 0 48px, #124a2b 48px 96px);
-  border-top: 3px solid rgb(238 245 239 / .5);
-}
-[data-theme=stadio] body::after {
-  content: ''; position: fixed; z-index: -1; inset: 0; pointer-events: none;
-  background: linear-gradient(rgb(var(--table)) 28%, rgb(6 16 11 / .3) 62%, rgb(6 16 11 / .5));
-}
-[data-theme=stadio] .sheet { background: transparent; }
-[data-theme=stadio] .ticket, [data-theme=stadio] .card, [data-theme=stadio] .lift {
-  border-radius: 16px; border-color: rgb(var(--rule)); background-image: linear-gradient(#142219, #0d1712);
-}
-[data-theme=stadio] .ticket { transform: perspective(800px) rotateX(7deg); transform-origin: 50% 100%; }
-[data-theme=stadio] .ticket:hover, [data-theme=stadio] .ticket:focus-within { transform: perspective(800px) rotateX(0) translateY(-3px); }
-[data-theme=stadio] .ticket::before { display: none; }
-[data-theme=stadio] .btn, [data-theme=stadio] .input, [data-theme=stadio] .chip { border-radius: 12px; }
-[data-theme=stadio] .btn-primary { background: rgb(var(--red)); color: #06100b; }
-[data-theme=stadio] .border-ink { border-color: rgb(var(--rule)); }
-[data-theme=stadio] .section { border-color: rgb(var(--red)); }
-[data-theme=stadio] .score {
-  border: 0; border-radius: 9px; background: linear-gradient(#fff, #dfe8e1); color: #06100b; font-weight: 400;
-  box-shadow: 1px 1px 0 #b9c6bc, 2px 2px 0 #a3b2a7, 3px 3px 0 #8d9d91, 4px 4px 0 #76877b, 5px 5px 0 #5f7065, 8px 12px 16px rgb(0 0 0 / .7);
-}
-[data-theme=stadio] .display {
-  font-weight: 400;
-  text-shadow: 1px 1px 0 #8aa596, 2px 2px 0 #6f8a7b, 3px 3px 0 #4f6a5b, 4px 4px 0 #34503f, 5px 5px 0 #1f3a2b, 6px 6px 0 #102419, 8px 12px 18px rgb(0 0 0 / .7);
-}
-
 /* ───────── Tabellone ───────── */
 [data-theme=tabellone] .sheet { background: #0b0b0b radial-gradient(circle, #1a1a1a 1px, transparent 1.5px) 0 0 / 8px 8px; }
 [data-theme=tabellone] .ticket, [data-theme=tabellone] .card, [data-theme=tabellone] .lift { border-radius: 8px; }
-[data-theme=tabellone] .ticket::before { display: none; }
 [data-theme=tabellone] .btn, [data-theme=tabellone] .input, [data-theme=tabellone] .chip { border-radius: 6px; }
 [data-theme=tabellone] .btn-primary { background: rgb(var(--red)); color: #0b0b0b; }
 [data-theme=tabellone] .border-ink { border-color: rgb(var(--rule)); }
@@ -249,7 +149,6 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 /* ───────── Notte e Giorno ───────── */
 :is([data-theme=notte], [data-theme=giorno]) .sheet { display: flow-root; background: var(--glow) no-repeat, rgb(var(--table)); }
 :is([data-theme=notte], [data-theme=giorno]) :is(.ticket, .card, .lift) { border-radius: 14px; }
-:is([data-theme=notte], [data-theme=giorno]) .ticket::before { display: none; }
 :is([data-theme=notte], [data-theme=giorno]) :is(.btn, .btn-primary, .btn-ghost, .input, .chip) { border-radius: 12px; }
 :is([data-theme=notte], [data-theme=giorno]) .btn-primary { background: #d31b30; color: #fff; }
 :is([data-theme=notte], [data-theme=giorno]) .border-ink { border-color: rgb(var(--rule)); }
@@ -261,7 +160,6 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 /* ───────── Calcetto: prato pieno fino ai bordi, uguale in tutti gli stili ───────── */
 .turf { background: #17613a; color: #eef5ef; }
 .turf .display { color: #eef5ef; }
-[data-theme=schedina] .turf .display { text-shadow: 2px 2px 0 #0b2c1a; }
 
 /* ───────── Panoramica: le righe si scambiano di posto, la casella del gol si accende ───────── */
 .board-row { transition: transform .7s cubic-bezier(.3,1.2,.4,1); }
@@ -272,7 +170,6 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 .count-exact { background: var(--c-exact); border-color: var(--c-exact-line); color: var(--exact-on); }
 .count-points { background: var(--c-points); border-color: var(--c-points-line); color: var(--c-ink); }
 .count-miss { background: var(--c-miss); border-color: var(--c-miss-line); color: var(--c-ink); }
-[data-theme=schedina] .turf .score:not(.goal) { color: rgb(var(--ink)); }
 @media (prefers-reduced-motion: reduce) { .board-row { transition: none; } }
 
 /* Notte e Giorno: cartellino della partita, medaglie, iniziali, la tua riga in oro */
@@ -314,8 +211,6 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 /* ───────── In piedi: stadio di notte, uguale in tutti gli stili ───────── */
 .arena { background: linear-gradient(#04100a, #0f3b24 340px); }
 .arena .display { color: #eef5ef; }
-[data-theme=schedina] .arena .score { color: rgb(var(--ink)); }
-[data-theme=schedina] .arena .display { text-shadow: 2px 2px 0 #1f3a2b; }
 .arena-pitch { background: repeating-linear-gradient(#17613a 0 48px, #1f7a4b 48px 96px); border-top: 2px solid rgb(238 245 239 / .6); }
 .arena-man { transition: left .75s cubic-bezier(.5,-.3,.3,1.2), top .75s cubic-bezier(.5,-.3,.3,1.2), width .75s; }
 @media (prefers-reduced-motion: reduce) { .arena-man { transition: none; } }

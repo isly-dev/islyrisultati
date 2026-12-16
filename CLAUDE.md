@@ -11,7 +11,7 @@ Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 - **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
-- **Stili:** cinque, si scelgono in Impostazioni. Notte (blu e rosso) e Giorno (lo stesso, chiaro) sono nuovi.
+- **Stili:** solo tre, si scelgono in Impostazioni: Giorno, Notte (predefinito) e Tabellone. Stadio 3D e Schedina sono stati tolti.
 
 Provato con Supabase locale: `tests/e2e/giro.spec.ts` e `tests/e2e/partitella.spec.ts` (ospite, prenotazione, gestore) passano. In piedi e gufi solo con test di logica.
 
@@ -19,6 +19,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 
 ## Decisioni prese
 
+- **Grafica:** il ridisegno con le maglie (branch locale `ridisegno`) è stato provato e scartato il 16 dicembre 2026: non riproporlo.
 - **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota.
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
 - **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa.
@@ -37,7 +38,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 ## Regole
 
 - Testi in italiano semplice, frasi corte, niente emoji.
-- Gli stili sono in `lib/style.ts` e `app/globals.css` (Stadio 3D è il predefinito). Usa le variabili (`bg-paper`, `text-ink`, `text-accent`; per la Panoramica `--hero`, `--hot`, `--exact`…), mai colori fissi, e prova ogni schermata in tutti gli stili, a 390 px.
+- Gli stili sono in `lib/style.ts` e `app/globals.css` (Notte è il predefinito). Usa le variabili (`bg-paper`, `text-ink`, `text-accent`; per la Panoramica `--hero`, `--hot`, `--exact`…), mai colori fissi, e prova ogni schermata in tutti gli stili, a 390 px.
 - Niente stemmi dei club né loghi di altre app: sigle e colori.
 - La logica sta in `lib/`, pura e con test in `tests/`. Partitelle, prenotazioni e gufi passano solo dal server: tabelle e funzioni sono chiuse alle API pubbliche.
 - Le migrazioni già scritte non si modificano: se ne aggiunge una nuova.
