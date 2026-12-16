@@ -23,9 +23,17 @@ Ogni gioco segue una competizione, scelta quando lo crei: Serie A, Premier Leagu
 
 Le regole dei punti si configurano per ogni gruppo. Di default sono come Kicktipp: esatto 4, differenza 3, esito 2.
 
+## Panoramica
+
+In alto la partita in corso, sotto la classifica di giornata o generale con il pronostico di ognuno su quella partita. Le partite entrano nella striscia al fischio d'inizio.
+
+- Le frecce ▲▼ dicono quanto quella partita sta spostando la classifica.
+- Al gol va in evidenza la partita che ha segnato, se non ne hai scelta una tu.
+- Toccando una partita della striscia si vede cosa avevano detto tutti; toccando un nome la sua schedina accanto alla tua; con ‹ › le altre giornate.
+
 ## In piedi
 
-La scheda "In piedi" (ex Panoramica) trasforma i risultati esatti in un gioco a eliminazione: a ogni gol cade chi non può più prendere l'esatto. I punti della lega non cambiano.
+Si apre toccando la partita grande nella Panoramica. Trasforma i risultati esatti in un gioco a eliminazione: a ogni gol cade chi non può più prendere l'esatto. I punti della lega non cambiano.
 
 - Si ricalcola sempre dal punteggio attuale: se il VAR toglie un gol, chi era caduto si rialza.
 - Chi è fuori può gufare uno ancora in piedi: un gufo a testa per partita, senza ripensamenti.
@@ -159,7 +167,7 @@ app/
   join/[code]/             link d'invito
   g/[id]/                  home del gruppo
   g/[id]/pronostici/       inserimento pronostici + Jolly
-  g/[id]/panoramica/       In piedi: giornata, partita in diretta e tabella di tutti
+  g/[id]/panoramica/       partita in diretta e classifica che si muove; [match] e in-piedi: il gioco a eliminazione
   g/[id]/classifica/       generale · scontri diretti · coppa
   g/[id]/statistiche/      le tue statistiche e grafico
   g/[id]/bonus/            domande bonus

@@ -77,6 +77,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           </ul>
         </>
       )}
+      <Link href={`/g/${id}/panoramica/in-piedi?g=${m.matchday}`} className="btn-ghost mt-5 w-full">In piedi, tutta la giornata</Link>
       {!meUp && mine && pts > 0 && <p className="mt-4 text-[15px] text-muted">L&apos;esatto è andato, ma {done ? 'hai preso' : 'per ora prendi'} {pts} {pts === 1 ? 'punto' : 'punti'} per {d.engine.scored.get(key(meId, m.id))?.kind === 'diff' ? 'la differenza reti' : 'l\'esito'}.</p>}
     </main>
   );

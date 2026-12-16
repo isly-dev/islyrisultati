@@ -108,7 +108,8 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
 
   // prima del fischio d'inizio Bruno non vede i pronostici di Anna
   await bruno.goto(`${base}/panoramica`);
-  await expect(bruno.getByText('chiuso', { exact: true })).toHaveCount(3);
+  await bruno.getByRole('button', { name: /anna/ }).click();
+  await expect(bruno.getByRole('dialog', { name: 'Schedina' }).getByText('?', { exact: true })).toHaveCount(3);
 
   // domanda bonus
   await anna.goto(`${base}/bonus`);
@@ -123,17 +124,19 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
 
   // la giornata finisce: la pagina già aperta si aggiorna da sola, senza ricaricare
   await anna.goto(`${base}/panoramica?g=1`);
-  await expect(anna.getByRole('row', { name: /anna/ })).not.toContainText('14');
+  await expect(anna.getByRole('listitem').filter({ hasText: 'anna' })).not.toContainText('14');
   await anna.waitForTimeout(2000); // il tempo di collegarsi alla diretta
   await request.get('http://127.0.0.1:3199/finisci');
   expect(await (await sync()).json()).toMatchObject({ ok: true, results: [{ changed: 3 }] });
-  await expect(anna.getByRole('row', { name: /anna/ })).toContainText('14', { timeout: 15_000 });
+  await anna.getByRole('button', { name: 'Giornata', exact: true }).click();
+  await expect(anna.getByRole('listitem').filter({ hasText: 'anna' })).toContainText('14', { timeout: 15_000 });
   expect(await (await sync()).json()).toMatchObject({ results: [{ changed: 0 }] });
 
   // Anna: esatto col Jolly 8 + differenza 3 + differenza 3 = 14. Bruno: 3 + 0 + 4 = 7.
   await bruno.goto(`${base}/panoramica?g=1`);
-  await expect(bruno.getByText('chiuso', { exact: true })).toHaveCount(0);
-  await expect(bruno.getByRole('row', { name: /anna/ })).toContainText('14');
+  await expect(bruno.getByRole('listitem').filter({ hasText: 'anna' })).toContainText('14');
+  await bruno.getByRole('button', { name: /anna/ }).click();
+  await expect(bruno.getByRole('dialog', { name: 'Schedina' }).getByText('?', { exact: true })).toHaveCount(0);
   await anna.goto(`${base}/classifica`);
   await expect(anna.getByText('Davanti di 7 su bruno')).toBeVisible();
   await anna.getByRole('link', { name: 'Coppa' }).click();

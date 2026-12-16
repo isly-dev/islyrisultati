@@ -1,0 +1,61 @@
+// Panoramica: partita in evidenza e classifica che si muove. Logica pura, testata.
+
+export type BoardMatch = {
+  id: number; home: string; away: string; tla: string; state: 'next' | 'live' | 'done' | 'void';
+  hs: number | null; as: number | null; label: string; kickoff: string;
+};
+/** text: "2–1", null = non ha pronosticato, "?" = coperto fino al fischio d'inizio. */
+export type Cell = { text: string | null; pts: number; kind: 'exact' | 'diff' | 'tendency' | 'miss' | null; joker: boolean };
+export type BoardPlayer = { id: string; name: string; round: number; total: number };
+export type Cells = Record<number, Record<string, Cell>>;
+
+const byKickoff = (a: BoardMatch, b: BoardMatch) => +new Date(a.kickoff) - +new Date(b.kickoff) || a.id - b.id;
+
+/** In evidenza: l'ultima iniziata fra quelle in corso, se no l'ultima finita, se no la prossima. */
+export function autoFocus(matches: BoardMatch[]): BoardMatch | null {
+  const s = [...matches].sort(byKickoff), last = (x: BoardMatch['state']) => s.filter((m) => m.state === x).at(-1);
+  return last('live') ?? last('done') ?? s.find((m) => m.state === 'next') ?? null;
+}
+
+/** La striscia: in corso prima, poi le finite dalla più recente. Quelle da giocare entrano al fischio d'inizio. */
+export function strip(matches: BoardMatch[]) {
+  const s = [...matches].sort(byKickoff), done = s.filter((m) => m.state === 'done'), live = s.filter((m) => m.state === 'live');
+  const over = !live.length && !s.some((m) => m.state === 'next');
+  return over ? done : [...live.reverse(), ...done.reverse()];
+}
+
+const rankOf = (pts: Map<string, number>, id: string) => [...pts.values()].filter((x) => x > pts.get(id)!).length + 1;
+
+/** Righe in ordine. delta: posti guadagnati o persi per colpa della partita in evidenza (solo se è in corso). */
+export function board(players: BoardPlayer[], cells: Cells, focus: BoardMatch | null, all: boolean) {
+  const cellOf = (id: string): Cell => (focus && cells[focus.id]?.[id]) || { text: null, pts: 0, kind: null, joker: false };
+  const now = new Map(players.map((p) => [p.id, all ? p.total : p.round]));
+  const without = new Map(players.map((p) => [p.id, now.get(p.id)! - cellOf(p.id).pts]));
+  const rows = players.map((p) => ({
+    id: p.id, name: p.name, points: now.get(p.id)!, rank: rankOf(now, p.id), cell: cellOf(p.id),
+    delta: focus?.state === 'live' ? rankOf(without, p.id) - rankOf(now, p.id) : 0,
+  }));
+  return rows.sort((a, b) => b.points - a.points || b.cell.pts - a.cell.pts || a.name.localeCompare(b.name, 'it'));
+}
+export type Row = ReturnType<typeof board>[number];
+
+const list = (l: string[]) => (l.length > 3 ? `${l.slice(0, 2).join(', ')} e altri ${l.length - 2}` : l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
+
+/** La frase sotto il risultato. picked = partita scelta a mano. */
+export function headline(rows: Row[], focus: BoardMatch | null, me: string, picked: boolean, over: boolean) {
+  const mine = rows.find((r) => r.id === me);
+  if (!focus || !mine || focus.state === 'void') return '';
+  if (focus.state === 'next') return 'Gli altri li scopri al fischio d\'inizio';
+  if (over && !picked) {
+    const top = rows.filter((r) => r.rank === 1 && r.points > 0);
+    if (!top.length) return 'Nessuno ha fatto punti';
+    return top.some((r) => r.id === me) ? (top.length === 1 ? 'Hai vinto la giornata!' : 'Hai vinto la giornata, a pari merito!') : `La giornata è di ${list(top.map((r) => r.name))}!`;
+  }
+  if (focus.state === 'done') {
+    const hit = rows.filter((r) => r.cell.kind === 'exact');
+    return hit.length ? `Esatto per ${list(hit.map((r) => (r.id === me ? 'te' : r.name)))}` : 'Nessuno ha preso l\'esatto';
+  }
+  if (mine.delta > 0) return mine.rank === 1 ? 'Così vai in testa!' : `Così sali al ${mine.rank}° posto`;
+  if (mine.delta < 0) return `Così scendi al ${mine.rank}° posto`;
+  return mine.rank === 1 ? 'Sei in testa' : `Resti al ${mine.rank}° posto`;
+}

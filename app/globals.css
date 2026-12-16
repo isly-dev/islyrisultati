@@ -183,6 +183,12 @@ main { animation: entra .28s cubic-bezier(.2, .8, .2, 1); }
 .turf .display { color: #eef5ef; }
 [data-theme=schedina] .turf .display { text-shadow: 2px 2px 0 #0b2c1a; }
 
+/* ───────── Panoramica: le righe si scambiano di posto, la casella del gol si accende ───────── */
+.board-row { transition: transform .7s cubic-bezier(.3,1.2,.4,1); }
+.turf .score.goal { background: #c6ff3d; color: #06100b; }
+[data-theme=schedina] .turf .score:not(.goal) { color: rgb(var(--ink)); }
+@media (prefers-reduced-motion: reduce) { .board-row { transition: none; } }
+
 /* ───────── In piedi: stadio di notte, uguale in tutti gli stili ───────── */
 .arena { background: linear-gradient(#04100a, #0f3b24 340px); }
 .arena .display { color: #eef5ef; }
