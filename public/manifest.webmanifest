@@ -3,7 +3,7 @@
   "short_name": "Isly Calcio",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fbf8f1",
-  "theme_color": "#fbf8f1",
+  "background_color": "#060d18",
+  "theme_color": "#060d18",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
