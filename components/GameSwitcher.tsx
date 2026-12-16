@@ -30,11 +30,7 @@ export function GameSwitcher({ current, games }: { current: { id: string; name: 
               </li>
             ))}
           </ul>
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
-            <Link href="/" className="btn-ghost !px-2">Pagina iniziale</Link>
-            <Link href="/nuovo" className="btn-ghost !px-2">Nuovo gioco</Link>
-          </div>
-          <button type="button" onClick={close} className="mt-2 min-h-[44px] w-full text-[15px] font-semibold text-muted">Chiudi</button>
+          <button type="button" onClick={close} className="btn-ghost mt-4 w-full">Chiudi</button>
         </div>
       </dialog>
     </>

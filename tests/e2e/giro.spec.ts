@@ -182,7 +182,8 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   // l'elenco in pagina iniziale, già visto prima di creare la lega, la mostra subito
   await dario.getByRole('button', { name: /cambia gioco/ }).click();
   await expect(dario.getByRole('dialog').getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
-  await dario.getByRole('link', { name: 'Pagina iniziale' }).click();
+  await dario.getByRole('button', { name: 'Chiudi' }).click();
+  await dario.getByRole('link', { name: 'Isly Calcio' }).click();
   await expect(dario.getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
   await dario.getByRole('link', { name: 'Impostazioni' }).click();
   await dario.getByLabel('Nome', { exact: true }).fill('Dario B');

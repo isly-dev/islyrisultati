@@ -50,7 +50,7 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
 
   return (
     <div className="board">
-      <section className="turf board-hero -mx-[18px] flex flex-col pt-[var(--top)]">
+      <section className="turf board-hero -mx-[18px] flex flex-col">
         <div className="flex items-center justify-between gap-2 px-[18px] pt-1">
           <div className="-ml-3 flex min-w-0 items-center">
             {prev ? <Link href={prev} className={arrow} aria-label="Giornata precedente">‹</Link> : <span className={arrow} />}
