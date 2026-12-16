@@ -18,5 +18,14 @@ a:active{transform:translateY(5px);box-shadow:none}
 <h1>Sei fuori dal campo</h1>
 <p>Non riusciamo a collegarci a Isly Calcio. Controlla la connessione e riprova: i pronostici già salvati sono al sicuro.</p>
 <a href="https://islyrisultati.vercel.app/">Riprova</a>
+<script>
+// la lingua del telefono: questa pagina si vede senza rete
+if (!/^it\b/i.test(navigator.language)) {
+  document.documentElement.lang = 'en';
+  document.querySelector('h1').textContent = 'You\'re off the pitch';
+  document.querySelector('p').textContent = 'We can\'t reach Isly Calcio. Check your connection and try again: predictions already saved are safe.';
+  document.querySelector('a').textContent = 'Try again';
+}
+</script>
 </body>
 </html>

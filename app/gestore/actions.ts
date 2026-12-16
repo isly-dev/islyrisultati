@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
 import { cleanPhone } from '@/lib/booking';
 import { dbError, isId, sessionUser, tellPlayer } from '@/lib/bookingServer';
+import { getT } from '@/lib/lang';
+import type { Key } from '@/lib/i18n';
 
 export type Result = { ok: boolean; error?: string; info?: string };
 
@@ -16,12 +18,14 @@ async function call(fn: string, args: Record<string, unknown>) {
   if (!r.error) revalidatePath('/', 'layout');
   return r;
 }
-const bad = (error: string): Result => ({ ok: false, error });
+const bad = async (error: Key): Promise<Result> => ({ ok: false, error: (await getT())(error) });
+const refused = async (error: Parameters<typeof dbError>[0]): Promise<Result> => ({ ok: false, error: await dbError(error) });
+const saved = async (): Promise<Result> => ({ ok: true, info: (await getT())('Salvato') });
 const line = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n).trim();
 
 export async function enterPitch(code: string) {
   const { data, error } = /^[0-9a-f]{32}$/.test(code) ? await call('manager_enter', { p_code: code }) : { data: null, error: { code: 'P0001', message: 'Questo invito non è più valido' } };
-  if (error) redirect(`/gestore/entra/${encodeURIComponent(code)}?errore=${encodeURIComponent(dbError(error))}`);
+  if (error) redirect(`/gestore/entra/${encodeURIComponent(code)}?errore=${encodeURIComponent(await dbError(error))}`);
   redirect(`/gestore/impostazioni?campo=${data}`);
 }
 
@@ -32,14 +36,15 @@ export async function addByPhone(input: { court: string; start: string; name: st
   const phone = input.phone.trim() ? cleanPhone(input.phone) : null;
   if (input.phone.trim() && !phone) return bad('Il numero di telefono non è valido');
   const { data, error } = await call('manager_add', { p_court: input.court, p_start: new Date(input.start).toISOString(), p_name: name, p_phone: phone, p_weeks: Number.isInteger(weeks) ? weeks : 1 });
-  if (error) return bad(dbError(error));
-  return { ok: true, info: weeks > 1 ? `Segnate ${data} settimane su ${weeks}${data < weeks ? ': le altre erano già occupate o chiuse' : ''}.` : undefined };
+  if (error) return refused(error);
+  const t = await getT();
+  return { ok: true, info: weeks > 1 ? t(data < weeks ? 'Segnate {n} settimane su {totale}: le altre erano già occupate o chiuse.' : 'Segnate {n} settimane su {totale}.', { n: data, totale: weeks }) : undefined };
 }
 
 export async function decide(booking: string, yes: boolean, all = false): Promise<Result> {
   if (!isId(booking)) return bad('Prenotazione non trovata');
   const { data, error } = await call('manager_decide', { p_booking: booking, p_yes: yes, p_all: all });
-  if (error) return bad(dbError(error));
+  if (error) return refused(error);
   await tellPlayer(data, booking, yes);
   return { ok: true };
 }
@@ -52,7 +57,7 @@ export async function saveCourt(pitch: string, formData: FormData): Promise<Resu
   if (!Number.isInteger(price) || price < 0 || price > 1000 || formData.get('prezzo') === '') return bad('Il prezzo va in euro interi');
   if (![10, 14, 16, 22].includes(size)) return bad('Scegli quanti giocatori');
   const { error } = await call('manager_court', { p_pitch: pitch, p_court: id || null, p_name: name, p_size: size, p_price: price, p_active: formData.get('togli') !== '1' });
-  return error ? bad(dbError(error)) : { ok: true, info: 'Salvato' };
+  return error ? refused(error) : saved();
 }
 
 export async function saveHours(pitch: string, formData: FormData): Promise<Result> {
@@ -67,5 +72,5 @@ export async function saveHours(pitch: string, formData: FormData): Promise<Resu
     p_pitch: pitch, p_phone: phone, p_opens: opens, p_closes: closes, p_slot: slot, p_weekdays: weekdays,
     p_auto: formData.get('automatica') === 'on', p_managed: formData.get('attivo') === 'on',
   });
-  return error ? bad(dbError(error)) : { ok: true, info: 'Salvato' };
+  return error ? refused(error) : saved();
 }

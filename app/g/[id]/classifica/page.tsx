@@ -1,22 +1,24 @@
 import { getGroupData } from '@/lib/group';
 import { Header, Move, Section, Tabs } from '@/components/ui';
+import { getT } from '@/lib/lang';
 
 type Tab = 'generale' | 'h2h' | 'coppa';
 
 export default async function Classifica({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
+  const t = await getT();
   const tab: Tab = sp.tab === 'h2h' || sp.tab === 'coppa' ? sp.tab : 'generale';
   const d = await getGroupData(id);
   const base = `/g/${id}/classifica`;
 
   return (
     <main>
-      <Header title="Classifica" subtitle={d.group.name} back={`/g/${id}`} />
+      <Header title={t('Classifica')} subtitle={d.group.name} back={`/g/${id}`} />
       <Tabs active={tab} items={[
-        { key: 'generale', label: 'Generale', href: base },
-        { key: 'h2h', label: 'Scontri diretti', href: `${base}?tab=h2h` },
-        { key: 'coppa', label: 'Coppa', href: `${base}?tab=coppa` },
+        { key: 'generale', label: t('Generale'), href: base },
+        { key: 'h2h', label: t('Scontri diretti'), href: `${base}?tab=h2h` },
+        { key: 'coppa', label: t('Coppa'), href: `${base}?tab=coppa` },
       ]} />
       {tab === 'generale' && <Generale d={d} />}
       {tab === 'h2h' && <H2H d={d} />}
@@ -26,9 +28,10 @@ export default async function Classifica({ params, searchParams }: { params: Pro
 }
 
 type D = Awaited<ReturnType<typeof getGroupData>>;
-const nameOf = (d: D, u: string | null) => (u ? d.memberById.get(u)?.username ?? '?' : 'Da definire');
+const nameOf = (d: D, u: string | null) => (u ? d.memberById.get(u)?.username ?? '?' : d.toBeDecided);
 
-function Generale({ d }: { d: D }) {
+async function Generale({ d }: { d: D }) {
+  const t = await getT();
   const [first, second, third] = d.engine.standings;
   return (
     <>
@@ -38,8 +41,8 @@ function Generale({ d }: { d: D }) {
           <span>
             <b className="block font-cond text-[28px] font-extrabold uppercase leading-none">{nameOf(d, first.userId)}</b>
             <span className="text-sm text-muted">
-              {second ? `Davanti di ${first.total - second.total} su ${nameOf(d, second.userId)}` : 'In testa'}
-              {third ? `, ${first.total - third.total} su ${nameOf(d, third.userId)}` : ''}
+              {second ? t('Davanti di {n} su {nome}', { n: first.total - second.total, nome: nameOf(d, second.userId) }) : t('In testa')}
+              {third ? t(', {n} su {nome}', { n: first.total - third.total, nome: nameOf(d, third.userId) }) : ''}
             </span>
           </span>
           <span className="font-cond text-[30px] font-bold tabular-nums">{first.total}</span>
@@ -50,9 +53,9 @@ function Generale({ d }: { d: D }) {
         <thead>
           <tr className="font-cond text-xs uppercase tracking-wide text-muted">
             <th className="border-b border-ink py-2 text-left">#</th>
-            <th className="border-b border-ink py-2 text-left">Giocatore</th>
-            <th className="border-b border-ink py-2 text-right">Turno</th>
-            <th className="border-b border-ink py-2 text-right">Punti</th>
+            <th className="border-b border-ink py-2 text-left">{t('Giocatore')}</th>
+            <th className="border-b border-ink py-2 text-right">{t('Turno')}</th>
+            <th className="border-b border-ink py-2 text-right">{t('Punti')}</th>
           </tr>
         </thead>
         <tbody>
@@ -82,24 +85,25 @@ function Duel({ a, b, aPts, bPts, show, me, dim }: { a: string; b: string; aPts:
   );
 }
 
-function H2H({ d }: { d: D }) {
-  if (!d.h2h) return <Empty text="Gli scontri diretti non sono ancora attivi. L'admin li avvia dalla pagina Gruppo." />;
+async function H2H({ d }: { d: D }) {
+  const t = await getT();
+  if (!d.h2h) return <Empty text={t('Gli scontri diretti non sono ancora attivi. L\'admin li avvia dalla pagina Gruppo.')} />;
   const mdFixtures = d.h2h.fixtures.filter((f) => f.matchday === d.current);
   const status = mdFixtures[0]?.status;
   return (
     <>
-      <Section right={status === 'live' ? 'In corso' : status === 'done' ? 'Finita' : 'Da giocare'}>{d.roundLabel(d.current)}</Section>
+      <Section right={status === 'live' ? t('In corso') : status === 'done' ? t('Finita') : t('Da giocare')}>{d.roundLabel(d.current)}</Section>
       {mdFixtures.map((f) => (
         <Duel key={f.home} a={nameOf(d, f.home)} b={nameOf(d, f.away)} aPts={f.homePts} bPts={f.awayPts}
           show={f.status !== 'future'} me={f.home === d.me.userId || f.away === d.me.userId} />
       ))}
-      {!mdFixtures.length && <p className="py-3 text-sm text-muted">Nessuno scontro in questa giornata.</p>}
+      {!mdFixtures.length && <p className="py-3 text-sm text-muted">{t('Nessuno scontro in questa giornata.')}</p>}
 
-      <Section>Classifica scontri diretti</Section>
+      <Section>{t('Classifica scontri diretti')}</Section>
       <table className="w-full border-collapse text-sm tabular-nums">
         <thead>
           <tr className="font-cond text-xs uppercase tracking-wide text-muted">
-            {['#', 'Giocatore', 'G', 'V', 'N', 'P', 'Pt'].map((h, i) => (
+            {(['#', t('Giocatore'), ...t('G V N P Pt').split(' ')]).map((h, i) => (
               <th key={h} className={`border-b border-ink py-2 ${i < 2 ? 'text-left' : 'text-center'} ${i === 6 ? 'text-right' : ''}`}>{h}</th>
             ))}
           </tr>
@@ -118,32 +122,33 @@ function H2H({ d }: { d: D }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-[13px] text-muted">Ogni giornata sfidi un avversario: vince chi fa più punti. Vittoria 3, pareggio 1.</p>
+      <p className="mt-3 text-[13px] text-muted">{t('Ogni giornata sfidi un avversario: vince chi fa più punti. Vittoria 3, pareggio 1.')}</p>
     </>
   );
 }
 
-function Coppa({ d }: { d: D }) {
-  if (!d.cup) return <Empty text="La coppa non è ancora iniziata. L'admin la avvia dalla pagina Gruppo." />;
+async function Coppa({ d }: { d: D }) {
+  const t = await getT();
+  if (!d.cup) return <Empty text={t('La coppa non è ancora iniziata. L\'admin la avvia dalla pagina Gruppo.')} />;
   return (
     <>
       {d.cup.champion && (
         <div className="card my-4 text-center">
-          <p className="label">Vincitore della coppa</p>
+          <p className="label">{t('Vincitore della coppa')}</p>
           <p className="display text-5xl">{nameOf(d, d.cup.champion)}</p>
         </div>
       )}
       {d.cup.rounds.map((r) => (
         <div key={r.matchday}>
-          <Section right={d.roundLabel(r.matchday)}>{r.name}</Section>
-          {r.ties.map((t, i) => (
-            <Duel key={i} a={nameOf(d, t.a)} b={nameOf(d, t.b)} aPts={t.aPts} bPts={t.bPts}
-              show={!!t.a && !!t.b && t.status !== 'future'} me={t.a === d.me.userId || t.b === d.me.userId}
-              dim={t.winner ? (t.winner === t.a ? 'b' : 'a') : null} />
+          <Section right={d.roundLabel(r.matchday)}>{t.any(r.name)}</Section>
+          {r.ties.map((tie, i) => (
+            <Duel key={i} a={nameOf(d, tie.a)} b={nameOf(d, tie.b)} aPts={tie.aPts} bPts={tie.bPts}
+              show={!!tie.a && !!tie.b && tie.status !== 'future'} me={tie.a === d.me.userId || tie.b === d.me.userId}
+              dim={tie.winner ? (tie.winner === tie.a ? 'b' : 'a') : null} />
           ))}
         </div>
       ))}
-      <p className="mt-3 text-[13px] text-muted">Ogni turno si gioca sui punti di una giornata. A parità passa la testa di serie migliore.</p>
+      <p className="mt-3 text-[13px] text-muted">{t('Ogni turno si gioca sui punti di una giornata. A parità passa la testa di serie migliore.')}</p>
     </>
   );
 }

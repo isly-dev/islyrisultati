@@ -4,8 +4,10 @@ import { Anton, Barlow_Condensed, Inter, Oswald, Roboto_Mono } from 'next/font/g
 import { STYLES, styleOf } from '@/lib/style';
 import './globals.css';
 import { Brand } from '@/components/Brand';
+import { LangProvider } from '@/components/Lang';
 import { GetApp } from '@/components/GetApp';
 import { DeepLinks } from '@/components/DeepLinks';
+import { getT } from '@/lib/lang';
 
 // Giorno e Notte si caricano subito, gli altri font solo quando servono
 const inter = Inter({ subsets: ['latin'], variable: '--f-inter' });
@@ -17,13 +19,13 @@ const fonts = [inter, anton, barlowCond, oswald, mono].map((f) => f.variable).jo
 
 const currentStyle = async () => styleOf((await cookies()).get('stile')?.value);
 
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   title: 'Isly Calcio',
-  description: 'Pronostici, calcetto e campi con gli amici',
+  description: (await getT())('Pronostici, calcetto e campi con gli amici'),
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon.svg' },
   appleWebApp: { capable: true, title: 'Isly Calcio', statusBarStyle: 'default' },
-};
+});
 
 export async function generateViewport(): Promise<Viewport> {
   const style = await currentStyle();
@@ -37,11 +39,11 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const style = await currentStyle();
+  const [style, { lang }] = await Promise.all([currentStyle(), getT()]);
   return (
-    <html lang="it" data-theme={style} className={fonts}>
+    <html lang={lang} data-theme={style} className={fonts}>
       <body className="font-sans text-ink antialiased">
-        <div className="sheet"><Brand /><GetApp />{children}</div>
+        <LangProvider lang={lang}><div className="sheet"><Brand /><GetApp />{children}</div></LangProvider>
         <DeepLinks style={style} />
       </body>
     </html>

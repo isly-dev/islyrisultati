@@ -4,10 +4,11 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 import { createAdminClient } from '@/lib/supabase/server';
 import type { Msg } from '@/lib/notifyText';
+import { translator, type T } from '@/lib/i18n';
 
 /** Categoria = chiave delle preferenze dell'utente. */
 export type PushKind = 'reminders' | 'results' | 'round' | 'bonus' | 'booking';
-export type PushItem = { userId: string; kind: PushKind; ref: string; msg: Msg; url: string };
+export type PushItem = { userId: string; kind: PushKind; ref: string; msg: (t: T) => Msg; url: string };
 
 let ready: boolean | null = null;
 function setup() {
@@ -42,7 +43,7 @@ export async function sendPush(items: PushItem[]) {
     db.from('push_subscriptions').select('endpoint, user_id, p256dh, auth, platform').in('user_id', userIds),
     db.from('profiles').select('id, push_prefs').in('id', userIds),
   ]);
-  const prefs = new Map((profiles ?? []).map((p) => [p.id as string, (p.push_prefs ?? {}) as Record<string, boolean>]));
+  const prefs = new Map((profiles ?? []).map((p) => [p.id as string, (p.push_prefs ?? {}) as Record<string, unknown>]));
   const subsBy = new Map<string, Sub[]>();
   // solo i canali configurati, o il registro segnerebbe come inviato un messaggio mai partito
   for (const s of ((subs ?? []) as Sub[]).filter((s) => (s.platform === 'web' ? web : native))) subsBy.set(s.user_id, [...(subsBy.get(s.user_id) ?? []), s]);
@@ -62,16 +63,17 @@ export async function sendPush(items: PushItem[]) {
   await Promise.all(wanted.filter((i) => isFresh.has(`${i.userId}|${i.kind}|${i.ref}`)).flatMap((i) =>
     subsBy.get(i.userId)!.map(async (s) => {
       try {
+        const msg = i.msg(translator(prefs.get(i.userId)?.lang)); // la lingua si salva insieme alle preferenze
         const tag = `${i.kind}:${i.ref}`;
         if (s.platform === 'web') {
           await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh!, auth: s.auth! } },
-            JSON.stringify({ ...i.msg, url: i.url, tag }),
+            JSON.stringify({ ...msg, url: i.url, tag }),
             { TTL: 6 * 3600 },
           );
         } else {
           await native!.send({
-            token: s.endpoint, notification: i.msg, data: { url: i.url },
+            token: s.endpoint, notification: msg, data: { url: i.url },
             android: { priority: 'high', ttl: 6 * 3600_000, notification: { tag, channelId: 'partite' } },
           });
         }

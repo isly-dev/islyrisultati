@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { autoFocus, board, headline, matchState, startMatch, strip, tally, type BoardMatch, type Cells } from '../lib/board';
+import { translator } from '../lib/i18n';
+
+const t = translator('it');
 
 const m = (id: number, state: BoardMatch['state'], h = 15): BoardMatch => ({ id, home: 'A', away: 'B', tla: 'A B', state, hs: 1, as: 0, label: '', kickoff: `2026-12-19T${h}:00:00Z` });
 const c = (pts: number, kind: any = pts ? 'tendency' : 'miss') => ({ text: '1–0', pts, kind, joker: false });
@@ -24,12 +27,12 @@ test('le frecce dicono quanto sposta la partita in corso', () => {
 });
 test('la frase per chi guarda', () => {
   const live = m(1, 'live'), rows = board(players, cells, live, false);
-  assert.equal(headline(rows, live, 'b', false, false), 'Così vai in testa!');
-  assert.equal(headline(rows, live, 'a', false, false), 'Così scendi al 3° posto');
+  assert.equal(headline(rows, live, 'b', false, false, t), 'Così vai in testa!');
+  assert.equal(headline(rows, live, 'a', false, false, t), 'Così scendi al 3° posto');
   const done = m(1, 'done'), r = board(players, cells, done, false);
-  assert.equal(headline(r, done, 'b', false, true), 'Hai vinto la giornata!');
-  assert.equal(headline(r, done, 'a', false, true), 'La giornata è di Bruno!');
-  assert.equal(headline(r, done, 'b', true, true), 'Esatto per te');
+  assert.equal(headline(r, done, 'b', false, true, t), 'Hai vinto la giornata!');
+  assert.equal(headline(r, done, 'a', false, true, t), 'La giornata è di Bruno!');
+  assert.equal(headline(r, done, 'b', true, true, t), 'Esatto per te');
 });
 test('il conto: esatti, a punti, sbagliati; chi non ha giocato resta fuori', () => {
   const cs: Cells = { 1: { a: c(2), b: c(4, 'exact'), c: { text: null, pts: 0, kind: null, joker: false } } };
@@ -44,7 +47,7 @@ test('a pari punti stessa posizione', () => {
 });
 test('a che punto è una partita', () => {
   const now = Date.UTC(2026, 11, 19, 16), at = (status: string, h: number, minute: string | null = null) =>
-    matchState({ id: 1, matchday: 1, kickoff: new Date(now + h * 3600_000).toISOString(), status, home_score: null, away_score: null, minute }, now);
+    matchState({ id: 1, matchday: 1, kickoff: new Date(now + h * 3600_000).toISOString(), status, home_score: null, away_score: null, minute }, t, now);
   assert.equal(at('TIMED', 2).state, 'next');
   assert.deepEqual(at('IN_PLAY', -1, "63'"), { state: 'live', label: "In diretta, 63'" });
   assert.equal(at('PAUSED', -1).label, 'Intervallo');

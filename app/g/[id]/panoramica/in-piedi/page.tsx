@@ -2,12 +2,14 @@ import { getGroupData, parseMatchday } from '@/lib/group';
 import Link from 'next/link';
 import { fate, inPlay, isVoid, scoreNow } from '@/lib/alive';
 import { isFinished, isLocked, key } from '@/lib/engine';
-import { fmtKickoff } from '@/lib/format';
+import { fmtKickoff, inline } from '@/lib/format';
 import { getJinxes } from '@/lib/jinx';
 import { ScoreShirt } from '@/components/ScoreShirt';
 import { Header, MatchdayNav, Section } from '@/components/ui';
+import { getT, pageTitle } from '@/lib/lang';
+import type { Key } from '@/lib/i18n';
 
-export const metadata = { title: 'In piedi' };
+export const generateMetadata = pageTitle('In piedi');
 
 const TILE = {
   exact: 'bg-[#c6ff3d] text-[#06100b] shadow-[3px_4px_0_#6f9a12]',
@@ -18,9 +20,12 @@ const TILE = {
   void: 'bg-[#0d3a22] text-[#b9cbbf]',
 };
 
+const FATES = { exact: 'esatto', alive: 'ancora in piedi', waiting: 'da giocare', out: 'fuori', none: 'nessun pronostico', void: 'rinviata' } as const;
+
 export default async function InPiedi({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ g?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
+  const t = await getT();
   const d = await getGroupData(id);
   const md = parseMatchday(sp.g, d.current, d.matchdays);
   const ids = d.members.map((m) => m.userId);
@@ -44,22 +49,22 @@ export default async function InPiedi({ params, searchParams }: { params: Promis
     if (d.memberById.has(j.user_id) && fate(m, predMap.get(key(j.target_id, m.id))) === 'out') owls.set(j.user_id, (owls.get(j.user_id) ?? 0) + 1);
   }
   const bestOwl = [...owls].sort((a, b) => b[1] - a[1])[0];
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const plural = (n: number, one: Key, many: Key) => `${n} ${t(n === 1 ? one : many)}`;
 
   return (
     <main>
-      <Header title="In piedi" subtitle={d.competition.name} back={`/g/${id}/panoramica?g=${md}`} />
+      <Header title={t('In piedi')} subtitle={d.competition.name} back={`/g/${id}/panoramica?g=${md}`} />
       <MatchdayNav base={`/g/${id}/panoramica/in-piedi`} md={md} list={d.matchdays} label={d.roundLabel(md)} />
 
       <section className="turf -mx-[18px] -mt-2 px-[18px] pb-6 pt-5">
-        <h2 className="display text-[clamp(38px,12vw,48px)]">{alive ? <>Ancora in<br />piedi in {alive}</> : exact ? plural(exact, 'esatto', 'esatti') : started.length ? 'Tutto andato' : <>Da<br />giocare</>}</h2>
-        <p className="mb-4 mt-4 text-[17px] font-semibold">{[alive > 0 && exact > 0 && `${plural(exact, 'esatto già preso', 'esatti già presi')}`, gone > 0 && plural(gone, 'andato', 'andati'), todo > 0 && `${todo} da pronosticare`].filter(Boolean).join(', ') || 'Ogni gol elimina chi non può più prendere l\'esatto.'}</p>
+        <h2 className="display text-[clamp(38px,12vw,48px)]">{alive ? t('Ancora in piedi in {n}', { n: alive }) : exact ? plural(exact, 'esatto', 'esatti') : started.length ? t('Tutto andato') : t('Da giocare')}</h2>
+        <p className="mb-4 mt-4 text-[17px] font-semibold">{[alive > 0 && exact > 0 && `${plural(exact, 'esatto già preso', 'esatti già presi')}`, gone > 0 && plural(gone, 'andato', 'andati'), todo > 0 && t('{n} da pronosticare', { n: todo })].filter(Boolean).join(', ') || t('Ogni gol elimina chi non può più prendere l\'esatto.')}</p>
         <ul className="grid grid-cols-5 gap-x-2.5 gap-y-3">
           {cols.map((m, i) => {
             const p = predMap.get(key(d.me.userId, m.id));
             return (
               <li key={m.id}>
-                <Link href={`/g/${id}/panoramica/${m.id}`} aria-label={`${m.home?.short_name} ${m.away?.short_name}, ${{ exact: 'esatto', alive: 'ancora in piedi', waiting: 'da giocare', out: 'fuori', none: 'nessun pronostico', void: 'rinviata' }[mine[i]]}`}
+                <Link href={`/g/${id}/panoramica/${m.id}`} aria-label={`${m.home?.short_name} ${m.away?.short_name}, ${t(FATES[mine[i]])}`}
                   className={`block rounded-[10px] px-0.5 pb-1.5 pt-2 text-center ${TILE[mine[i]]}`}>
                   <span className="block font-cond text-2xl leading-none">{p ? `${p.home}–${p.away}` : '–'}</span>
                   <span className="mt-1 block truncate text-[12px] font-semibold">{m.home?.tla} {m.away?.tla}</span>
@@ -76,24 +81,24 @@ export default async function InPiedi({ params, searchParams }: { params: Promis
         const n = men.filter((x) => x.up).length;
         return (
           <Link key={m.id} href={`/g/${id}/panoramica/${m.id}`} className="card lift my-4 block">
-            <span className="flex items-baseline justify-between gap-2"><b className="text-lg font-semibold">{m.home?.short_name} {s.home}–{s.away} {m.away?.short_name}</b><span className={`shrink-0 text-sm ${done ? 'text-muted' : 'text-accent'}`}>{done ? 'Finita' : m.status === 'PAUSED' ? 'Intervallo' : m.minute ? `In diretta, ${m.minute}` : 'In diretta'}</span></span>
+            <span className="flex items-baseline justify-between gap-2"><b className="text-lg font-semibold">{m.home?.short_name} {s.home}–{s.away} {m.away?.short_name}</b><span className={`shrink-0 text-sm ${done ? 'text-muted' : 'text-accent'}`}>{done ? t('Finita') : m.status === 'PAUSED' ? t('Intervallo') : m.minute ? t('In diretta, {minuto}', { minuto: m.minute }) : t('In diretta')}</span></span>
             <span className="mt-3 flex gap-1">
               {men.slice(0, 8).map((x) => (
                 <span key={x.u} className="min-w-0 flex-1 text-center" style={{ maxWidth: 48 }}>
                   <ScoreShirt text={`${x.p.home}–${x.p.away}`} tone={x.u === d.me.userId ? (x.up ? 'me' : 'meOut') : x.up ? 'up' : 'out'} />
-                  <span className={`block truncate text-[12px] font-semibold ${x.up ? '' : 'text-muted'}`}>{x.u === d.me.userId ? 'Tu' : d.memberById.get(x.u)!.username}</span>
+                  <span className={`block truncate text-[12px] font-semibold ${x.up ? '' : 'text-muted'}`}>{x.u === d.me.userId ? t('Tu') : d.memberById.get(x.u)!.username}</span>
                 </span>
               ))}
             </span>
-            <span className="mt-2.5 block text-[15px]">{done ? (n ? `${n} su ${men.length} con l'esatto.` : 'Nessuno ha preso l\'esatto.') : n ? `In piedi ${n} su ${men.length}. Al prossimo gol può cadere qualcuno.` : 'Tutti fuori.'}</span>
+            <span className="mt-2.5 block text-[15px]">{done ? (n ? t('{n} su {totale} con l\'esatto.', { n, totale: men.length }) : `${t('Nessuno ha preso l\'esatto')}.`) : n ? t('In piedi {n} su {totale}. Al prossimo gol può cadere qualcuno.', { n, totale: men.length }) : t('Tutti fuori.')}</span>
           </Link>
         );
       })}
-      {!front.length && cols.length > 0 && <p className="my-5 text-[15px]">Si comincia {fmtKickoff(cols.map((m) => m.kickoff).sort()[0]).toLowerCase()}. I pronostici degli altri li scopri al fischio d&apos;inizio.</p>}
+      {!front.length && cols.length > 0 && <p className="my-5 text-[15px]">{t('Si comincia {quando}. I pronostici degli altri li scopri al fischio d\'inizio.', { quando: inline(fmtKickoff(cols.map((m) => m.kickoff).sort()[0], t.lang), t.lang) })}</p>}
 
       {hunters.length > 0 && (
         <>
-          <Section>Cacciatori di esatti</Section>
+          <Section>{t('Cacciatori di esatti')}</Section>
           <ol>
             {hunters.slice(0, 5).map((x) => (
               <li key={x.u} className={`flex min-h-[48px] items-center gap-3 border-b border-line ${x.u === d.me.userId ? 'text-accent' : ''}`}>
@@ -105,7 +110,7 @@ export default async function InPiedi({ params, searchParams }: { params: Promis
           </ol>
         </>
       )}
-      {bestOwl && <p className="mt-3 text-[15px]">Gufo della giornata: <b>{d.memberById.get(bestOwl[0])!.username}</b>, {plural(bestOwl[1], 'gufata riuscita', 'gufate riuscite')}.</p>}
+      {bestOwl && <p className="mt-3 text-[15px]">{t('Gufo della giornata:')} <b>{d.memberById.get(bestOwl[0])!.username}</b>, {plural(bestOwl[1], 'gufata riuscita', 'gufate riuscite')}.</p>}
 
     </main>
   );

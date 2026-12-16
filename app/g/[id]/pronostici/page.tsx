@@ -3,10 +3,12 @@ import { DEFAULT_RULES, isLocked, key } from '@/lib/engine';
 import { fmtKickoff, teamLabel } from '@/lib/format';
 import { Header, MatchdayNav } from '@/components/ui';
 import { PredictionForm, type FormMatch } from './PredictionForm';
+import { getT } from '@/lib/lang';
 
 export default async function Pronostici({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ g?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
+  const t = await getT();
   const d = await getGroupData(id);
   const md = parseMatchday(sp.g, d.open, d.matchdays);
   const rules = { ...DEFAULT_RULES, ...d.group.rules };
@@ -20,12 +22,12 @@ export default async function Pronostici({ params, searchParams }: { params: Pro
       return {
         id: m.id,
         // nelle leghe settimanali si mescolano competizioni: si dice quale
-        kickoff: d.competition.weekly ? `${fmtKickoff(m.kickoff)} · ${d.competition.nameOf(m.competition)}` : fmtKickoff(m.kickoff),
+        kickoff: d.competition.weekly ? `${fmtKickoff(m.kickoff, t.lang)} · ${d.competition.nameOf(m.competition)}` : fmtKickoff(m.kickoff, t.lang),
         locked: isLocked(m),
         status: m.status,
         minute: m.minute ?? null,
-        home: { name: teamLabel(m.home), tla: m.home?.tla ?? null },
-        away: { name: teamLabel(m.away), tla: m.away?.tla ?? null },
+        home: { name: teamLabel(m.home, t), tla: m.home?.tla ?? null },
+        away: { name: teamLabel(m.away, t), tla: m.away?.tla ?? null },
         result: m.home_score != null && m.away_score != null ? [m.home_score, m.away_score] : null,
         pred: p ? [p.home, p.away] : null,
         joker: p?.is_joker ?? false,
@@ -36,13 +38,13 @@ export default async function Pronostici({ params, searchParams }: { params: Pro
 
   return (
     <main>
-      <Header title="Pronostici" subtitle={d.competition.name} back={`/g/${id}`} />
+      <Header title={t('Pronostici')} subtitle={d.competition.name} back={`/g/${id}`} />
       <MatchdayNav base={`/g/${id}/pronostici`} md={md} list={d.matchdays} label={d.roundLabel(md)} />
       <PredictionForm key={md} groupId={id} matches={list} jokerEnabled={rules.joker} />
       <p className="mt-4 text-center text-xs text-muted">
-        Esatto {rules.exact} · Differenza {rules.diff} · Esito {rules.tendency}
-        {rules.joker && ' · Jolly ×2'}
-        {rules.contrarian > 0 && ` · Controcorrente +${rules.contrarian}`}
+        {t('Esatto')} {rules.exact} · {t('Differenza')} {rules.diff} · {t('Esito')} {rules.tendency}
+        {rules.joker && ` · ${t('Jolly ×2')}`}
+        {rules.contrarian > 0 && ` · ${t('Controcorrente')} +${rules.contrarian}`}
       </p>
     </main>
   );

@@ -4,6 +4,8 @@ import { dueReminders } from '@/lib/reminders';
 import { fmtKickoff } from '@/lib/format';
 import { bonusText, reminderText } from '@/lib/notifyText';
 import { sendPush, type PushItem } from '@/lib/push';
+import { translator, type T } from '@/lib/i18n';
+import { roundText } from '@/lib/weeks';
 import { loadGroupMatches } from '@/lib/groupMatches';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +40,7 @@ export async function GET(req: NextRequest) {
 
   for (const g of groups) {
     const [{ data: members }, { data: questions }] = await Promise.all([
-      db.from('group_members').select('user_id, profiles(username, email_reminders)').eq('group_id', g.id),
+      db.from('group_members').select('user_id, profiles(username, email_reminders, push_prefs)').eq('group_id', g.id),
       db.from('bonus_questions').select('id, question, points, deadline').eq('group_id', g.id)
         .gt('deadline', new Date(now).toISOString())
         .lt('deadline', new Date(now + 6 * 3600_000).toISOString()),
@@ -54,7 +56,7 @@ export async function GET(req: NextRequest) {
         if (answered.has(`${q.id}:${u}`)) continue;
         push.push({
           userId: u, kind: 'bonus', ref: q.id,
-          msg: bonusText(q.question, q.points, (+new Date(q.deadline) - now) / 3600_000, g.name),
+          msg: (t) => bonusText(q.question, q.points, (+new Date(q.deadline) - now) / 3600_000, g.name, t),
           url: `${appUrl}/g/${g.id}/bonus`,
         });
       }
@@ -65,13 +67,13 @@ export async function GET(req: NextRequest) {
       .filter((m) => +new Date(m.kickoff) > now && +new Date(m.kickoff) < now + 7 * 86_400_000);
     if (!matches.length) continue;
     const { data: preds } = await db.from('predictions').select('user_id, match_id').eq('group_id', g.id).in('match_id', matches.map((m) => m.id));
-    const labelOf = (md: number) => matches.find((m) => m.matchday === md && m.round_name)?.round_name ?? `Giornata ${md}`;
+    const labelOf = (md: number, t: T) => roundText(matches.find((m) => m.matchday === md && m.round_name)?.round_name, md, t);
 
     // notifica sul telefono 3 ore prima (la deduplica la fa sendPush)
     for (const d of dueReminders({ now, matches, memberIds, predictions: preds ?? [], alreadySent: new Set(), hours: 3 })) {
       push.push({
         userId: d.userId, kind: 'reminders', ref: `${g.id}:${d.matchday}`,
-        msg: reminderText(d.missing.length, labelOf(d.matchday), (+new Date(d.deadline) - now) / 60_000, g.name),
+        msg: (t) => reminderText(d.missing.length, labelOf(d.matchday, t), (+new Date(d.deadline) - now) / 60_000, g.name, t),
         url: `${appUrl}/g/${g.id}/pronostici?g=${d.matchday}`,
       });
     }
@@ -88,22 +90,25 @@ export async function GET(req: NextRequest) {
       const { data: u } = await db.auth.admin.getUserById(d.userId);
       const email = u?.user?.email;
       if (!email) continue;
-      const name = wanting.find((m) => m.user_id === d.userId)?.profiles?.username ?? '';
+      const profile = wanting.find((m) => m.user_id === d.userId)?.profiles;
+      const t = translator(profile?.push_prefs?.lang);
       const ms = matches.filter((m) => d.missing.includes(m.id));
-      const round = labelOf(d.matchday);
+      const round = labelOf(d.matchday, t);
       const link = `${appUrl}/g/${g.id}/pronostici?g=${d.matchday}`;
-      const rows = ms.map((m) => `<tr><td style="padding:6px 0;border-bottom:1px solid #d9d2c3">${esc(m.home?.short_name ?? '?')} – ${esc(m.away?.short_name ?? '?')}</td><td style="padding:6px 0;border-bottom:1px solid #d9d2c3;text-align:right;color:#6d675c">${esc(fmtKickoff(m.kickoff))}</td></tr>`).join('');
+      const rows = ms.map((m) => `<tr><td style="padding:6px 0;border-bottom:1px solid #d9d2c3">${esc(m.home?.short_name ?? '?')} – ${esc(m.away?.short_name ?? '?')}</td><td style="padding:6px 0;border-bottom:1px solid #d9d2c3;text-align:right;color:#6d675c">${esc(fmtKickoff(m.kickoff, t.lang))}</td></tr>`).join('');
       const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;background:#fbf8f1;color:#141414;padding:24px;border:1px solid #d9d2c3">
 <p style="margin:0;font-size:22px;font-weight:800;text-transform:uppercase">Isly <span style="color:#c8231b">Calcio</span></p>
-<p>Ciao ${esc(name)}, nel gioco <b>${esc(g.name)}</b> ti mancano ${ms.length} pronostic${ms.length === 1 ? 'o' : 'i'} per <b>${esc(round)}</b>. La prima partita inizia ${esc(fmtKickoff(d.deadline))}.</p>
+<p>${t(ms.length === 1 ? 'Ciao {nome}, nel gioco {gioco} ti manca 1 pronostico per {turno}. La prima partita inizia {quando}.' : 'Ciao {nome}, nel gioco {gioco} ti mancano {n} pronostici per {turno}. La prima partita inizia {quando}.', {
+        n: ms.length, nome: esc(profile?.username ?? ''), gioco: `<b>${esc(g.name)}</b>`, turno: `<b>${esc(round)}</b>`, quando: esc(fmtKickoff(d.deadline, t.lang)),
+      })}</p>
 <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}</table>
-<p style="margin:24px 0"><a href="${link}" style="background:#141414;color:#fbf8f1;padding:12px 20px;text-decoration:none;font-weight:700;text-transform:uppercase">Inserisci i pronostici</a></p>
-<p style="font-size:12px;color:#6d675c">Non vuoi più questi promemoria? Disattivali dalla pagina iniziale dell'app: ${esc(appUrl)}</p></div>`;
+<p style="margin:24px 0"><a href="${link}" style="background:#141414;color:#fbf8f1;padding:12px 20px;text-decoration:none;font-weight:700;text-transform:uppercase">${t('Inserisci i pronostici')}</a></p>
+<p style="font-size:12px;color:#6d675c">${t('Non vuoi più questi promemoria? Disattivali nelle Impostazioni dell\'app: {link}', { link: esc(appUrl) })}</p></div>`;
 
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: process.env.REMINDER_FROM, to: email, subject: `Mancano ${ms.length} pronostici · ${round} · ${g.name}`, html }),
+        body: JSON.stringify({ from: process.env.REMINDER_FROM, to: email, subject: `${t(ms.length === 1 ? 'Ti manca 1 pronostico' : 'Ti mancano {n} pronostici', { n: ms.length })} · ${round} · ${g.name}`, html }),
       });
       if (!res.ok) { errors.push(`email ${g.id}/${d.userId}: ${res.status}`); continue; }
       await db.from('reminder_log').insert({ group_id: g.id, user_id: d.userId, matchday: d.matchday });

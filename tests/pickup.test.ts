@@ -29,10 +29,11 @@ test('il sorteggio divide a metà e non perde nessuno', () => {
 });
 
 test('quota a testa', () => {
-  assert.equal(share(60, 10), '6 €');
-  assert.equal(share(65, 10), '6,50 €');
-  assert.equal(share(70, 16), '4,40 €');
-  assert.equal(share(null, 10), null);
+  assert.equal(share(60, 10, 'it'), '6 €');
+  assert.equal(share(65, 10, 'it'), '6,50 €');
+  assert.equal(share(70, 16, 'it'), '4,40 €');
+  assert.equal(share(65, 10, 'en'), '€6.50');
+  assert.equal(share(null, 10, 'it'), null);
 });
 
 test('nome: una riga, 20 caratteri, emoji intere', () => {

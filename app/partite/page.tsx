@@ -5,14 +5,16 @@ import { withLive, type LiveCols } from '@/lib/espn';
 import type { Match } from '@/lib/group';
 import { loadGroupMatches } from '@/lib/groupMatches';
 import { createClient } from '@/lib/supabase/server';
+import { getT, pageTitle } from '@/lib/lang';
 
-export const metadata = { title: 'Partite' };
+export const generateMetadata = pageTitle('Partite');
 
 type Row = Match & LiveCols & { competition: string; home_team_id: number | null; away_team_id: number | null };
 
 /** Tutte le partite di una competizione: risultati, in corso e orari. */
 export default async function Partite({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const sp = await searchParams;
+  const t = await getT();
   const db = await createClient();
   const now = Date.now();
   const [{ data: all }, { data: started }] = await Promise.all([
@@ -28,11 +30,11 @@ export default async function Partite({ searchParams }: { searchParams: Promise<
 
   return (
     <main>
-      <h1 className="sr-only">Partite</h1>
+      <h1 className="sr-only">{t('Partite')}</h1>
       <div className="stuck">
         <Tabs active={comp.code} items={comps.map((c) => ({
           key: c.code, href: `/partite?c=${c.code}#adesso`,
-          label: <>{c.name}{live.has(c.code) && <><i aria-hidden className="ml-1.5 inline-block h-2 w-2 rounded-full bg-accent align-middle" /><span className="sr-only">, in diretta</span></>}</>,
+          label: <>{t.any(c.name)}{live.has(c.code) && <><i aria-hidden className="ml-1.5 inline-block h-2 w-2 rounded-full bg-accent align-middle" /><span className="sr-only">{t(', in diretta')}</span></>}</>,
         }))} />
       </div>
       <MatchList matches={matches} />
