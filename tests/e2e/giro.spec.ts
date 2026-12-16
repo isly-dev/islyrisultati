@@ -179,6 +179,12 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await expect(dario.getByRole('heading', { name: /^Settimana / })).toBeVisible();
   const base = new URL(dario.url()).pathname;
 
+  // Partite della lega: tutte le sue competizioni
+  await dario.getByRole('link', { name: /Partite e risultati/ }).click();
+  await expect(dario.getByRole('heading', { name: 'Coppa Italia' }).first()).toBeVisible();
+  await expect(dario.getByRole('heading', { name: 'Serie A' }).first()).toBeAttached();
+  await dario.goto(base);
+
   // l'elenco in pagina iniziale, già visto prima di creare la lega, la mostra subito
   await dario.getByRole('button', { name: /cambia gioco/ }).click();
   await expect(dario.getByRole('dialog').getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
@@ -241,6 +247,11 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await dario.goto(`${base}/pronostici`);
   await expect(dario.getByText(/^Giornata \d/)).toBeVisible();
 
+  // ora la lega ha solo la Serie A: le partite di coppa spariscono anche da Partite
+  await dario.goto(`${base}/partite`);
+  await expect(dario.getByRole('listitem').first()).toBeAttached();
+  await expect(dario.getByText('Coppa Italia')).toHaveCount(0);
+
   // eliminare: serve scrivere ELIMINA
   await dario.goto(`${base}/gruppo`);
   await dario.getByLabel('Scrivi ELIMINA per confermare').fill('elimina');
@@ -285,8 +296,9 @@ test('le partite di un campionato: risultati, orari e turni, senza una lega', as
   await page.getByRole('link', { name: /Partite e risultati/ }).click();
   await expect(page.getByRole('heading', { name: 'Partite' })).toBeVisible();
   await expect(page.getByRole('listitem').first()).toBeVisible();
+  await expect(page.locator('#adesso')).toBeInViewport();
   await page.getByRole('link', { name: /^Coppa Italia/ }).click();
   await expect(page).toHaveURL(/c=CI/);
-  await page.goto('/partite?c=NIENTE&g=999');
+  await page.goto('/partite?c=NIENTE');
   await expect(page.getByRole('listitem').first()).toBeVisible();
 });

@@ -13,6 +13,13 @@ export function matchState(m: MatchLite & { minute?: string | null }, now = Date
   return { state, label };
 }
 
+/** Da dove parte l'elenco: la prima in corso, se no l'ultima finita, se no la prossima. Partite in ordine di data. */
+export function startMatch<M extends MatchLite>(matches: M[], now = Date.now()): M | undefined {
+  // dopo 3 ore una partita senza risultato non è più "in corso": non deve tenere fermo l'elenco
+  return matches.find((m) => matchState(m, now).state === 'live' && now - +new Date(m.kickoff) <= 3 * 3600_000)
+    ?? matches.filter(isFinished).at(-1) ?? matches.find((m) => !isLocked(m, now)) ?? matches[0];
+}
+
 export type BoardMatch = {
   id: number; home: string; away: string; tla: string; state: 'next' | 'live' | 'done' | 'void';
   hs: number | null; as: number | null; label: string; kickoff: string;
