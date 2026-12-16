@@ -1,13 +1,21 @@
 import Link from 'next/link';
-import { getGroupData } from '@/lib/group';
+import { getGroupData, getUser } from '@/lib/group';
+import { createClient } from '@/lib/supabase/server';
+import { GameSwitcher } from '@/components/GameSwitcher';
 import { fate } from '@/lib/alive';
 import { isLocked, key } from '@/lib/engine';
 import { fmtKickoff, fmtRange } from '@/lib/format';
 import { Entry, Meter, Section } from '@/components/ui';
 
+async function myGames() {
+  const user = await getUser();
+  const { data } = await (await createClient()).from('group_members').select('groups(id, name)').eq('user_id', user.id).order('joined_at');
+  return (data ?? []).map((r) => r.groups as unknown as { id: string; name: string });
+}
+
 export default async function GroupHome({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const d = await getGroupData(id);
+  const [d, games] = await Promise.all([getGroupData(id), myGames()]);
   const { group, me, engine, current, matches, predictions, memberById } = d;
   const base = `/g/${id}`;
 
@@ -44,13 +52,10 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
 
   return (
     <main>
-      <div className="flex items-end justify-between border-b border-ink pb-2.5 pt-[18px]">
-        <Link href="/" className="font-cond text-[30px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Calcio</span></Link>
-        <span className="text-right text-[13px] leading-tight text-muted">{group.name}<br />{d.seasonText}</span>
-      </div>
+      <div className="pt-3"><GameSwitcher current={{ id, name: group.name }} games={games} /></div>
 
       <div className="border-b border-line pb-4 pt-[18px]">
-        <p className="font-cond text-sm font-semibold uppercase tracking-wider text-accent">{fmtRange(curMatches.map((m) => m.kickoff))}</p>
+        <p className="font-cond text-sm font-semibold uppercase tracking-wider text-accent">{fmtRange(curMatches.map((m) => m.kickoff))}, {d.seasonText}</p>
         <h1 className="display my-1.5 text-[clamp(40px,12vw,60px)]">{d.roundLabel(current)}</h1>
         {live.length > 0 ? (
           <p className="flex items-center gap-1.5 text-sm font-semibold">
