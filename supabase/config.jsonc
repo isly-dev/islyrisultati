@@ -19,8 +19,8 @@
       "otp_length": 6,
       "max_frequency": "1s",
       "template": {
-        "confirmation": { "subject": "Il tuo codice per Isly Risultati", "content_path": "./supabase/templates/accesso.html" },
-        "magic_link": { "subject": "Il tuo codice per Isly Risultati", "content_path": "./supabase/templates/accesso.html" }
+        "confirmation": { "subject": "Il tuo codice per Isly Calcio", "content_path": "./supabase/templates/accesso.html" },
+        "magic_link": { "subject": "Il tuo codice per Isly Calcio", "content_path": "./supabase/templates/accesso.html" }
       }
     }
   },
@@ -42,7 +42,7 @@
             "user": "env(GMAIL_INDIRIZZO)",
             "pass": "env(GMAIL_PASSWORD_APP)",
             "admin_email": "env(GMAIL_INDIRIZZO)",
-            "sender_name": "Isly Risultati"
+            "sender_name": "Isly Calcio"
           }
         }
       }

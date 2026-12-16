@@ -8,10 +8,10 @@ export function InviteCard({ code, groupName }: { code: string; groupName: strin
 
   async function share() {
     const url = `${location.origin}/join/${code}`;
-    const text = `Entra nel mio gioco di pronostici "${groupName}" su Isly Risultati!`;
+    const text = `Entra nel mio gioco di pronostici "${groupName}" su Isly Calcio!`;
     // menu del telefono: nativo nell'app, navigator.share nel browser
     if ((await Share.canShare()).value) {
-      try { await Share.share({ title: 'Isly Risultati', text, url }); } catch { /* annullato */ }
+      try { await Share.share({ title: 'Isly Calcio', text, url }); } catch { /* annullato */ }
       return;
     }
     await navigator.clipboard.writeText(`${text} ${url}`);

@@ -1,13 +1,13 @@
-// Service worker di Isly Risultati: riceve le notifiche push e apre l'app al tocco.
+// Service worker di Isly Calcio: riceve le notifiche push e apre l'app al tocco.
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Isly Risultati', body: event.data?.text() }; }
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Isly Calcio', body: event.data?.text() }; }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Isly Risultati', {
+    self.registration.showNotification(data.title || 'Isly Calcio', {
       body: data.body || '',
       icon: '/icon.svg',
       badge: '/icon.svg',

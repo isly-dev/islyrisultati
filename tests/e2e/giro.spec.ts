@@ -1,31 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-
-const MAILPIT = 'http://127.0.0.1:54324/api/v1';
-const admin = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
-
-async function codeFor(email: string) {
-  let code: string | undefined;
-  await expect.poll(async () => {
-    const list = await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-    if (!list.messages?.length) return undefined;
-    const mail = await (await fetch(`${MAILPIT}/message/${list.messages[0].ID}`)).json();
-    code = mail.Text.match(/\b\d{6}\b/)?.[0];
-    return code;
-  }, { message: `codice per ${email}` }).toBeTruthy();
-  return code!;
-}
-
-async function login(page: Page, email: string) {
-  // via le email delle esecuzioni precedenti, o si legge un codice vecchio
-  await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${email}`)}`, { method: 'DELETE' });
-  await page.getByLabel('La tua email').fill(email);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByPlaceholder('000000').fill(await codeFor(email));
-  await page.getByRole('button', { name: 'Conferma codice' }).click();
-}
-
-const phone = async (browser: Browser) => (await browser.newContext()).newPage();
+import { admin, login, noSideScroll, phone } from './aiuti';
 
 /** Scrive una giornata intera col tastierino: le caselle avanzano da sole. */
 async function typeAll(page: Page, digits: string) {
@@ -33,10 +8,6 @@ async function typeAll(page: Page, digits: string) {
   const pad = page.getByRole('dialog', { name: 'Tastierino' });
   for (const d of digits) await pad.getByRole('button', { name: d, exact: true }).click();
   await expect(pad).toBeHidden();
-}
-
-async function noSideScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), page.url()).toBeLessThanOrEqual(0);
 }
 
 test('il giro completo con due giocatori', async ({ browser, request }) => {
@@ -48,9 +19,9 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
   const anna = await phone(browser);
   await anna.goto('/');
   await login(anna, 'anna@example.com');
-  await expect(anna.getByRole('heading', { name: 'I miei giochi' })).toBeVisible();
+  await expect(anna.getByRole('heading', { name: 'Come vuoi giocare?' })).toBeVisible();
   await noSideScroll(anna);
-  await anna.getByRole('link', { name: 'Nuovo gioco' }).click();
+  await anna.getByRole('link', { name: 'Ai risultati' }).click();
   await anna.getByLabel('Nome del gioco').fill('Lega del bar');
   await anna.getByRole('button', { name: 'Crea gratis' }).click();
   await expect(anna.getByRole('heading', { name: 'Giornata 1' })).toBeVisible();
@@ -108,7 +79,8 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
 
   // prima del fischio d'inizio Bruno non vede i pronostici di Anna
   await bruno.goto(`${base}/panoramica`);
-  await expect(bruno.getByText('chiuso', { exact: true })).toHaveCount(3);
+  await bruno.getByRole('button', { name: /anna/ }).click();
+  await expect(bruno.getByRole('dialog', { name: 'Schedina' }).getByText('?', { exact: true })).toHaveCount(3);
 
   // domanda bonus
   await anna.goto(`${base}/bonus`);
@@ -123,17 +95,19 @@ test('il giro completo con due giocatori', async ({ browser, request }) => {
 
   // la giornata finisce: la pagina già aperta si aggiorna da sola, senza ricaricare
   await anna.goto(`${base}/panoramica?g=1`);
-  await expect(anna.getByRole('row', { name: /anna/ })).not.toContainText('14');
+  await expect(anna.getByRole('listitem').filter({ hasText: 'anna' })).not.toContainText('14');
   await anna.waitForTimeout(2000); // il tempo di collegarsi alla diretta
   await request.get('http://127.0.0.1:3199/finisci');
   expect(await (await sync()).json()).toMatchObject({ ok: true, results: [{ changed: 3 }] });
-  await expect(anna.getByRole('row', { name: /anna/ })).toContainText('14', { timeout: 15_000 });
+  await anna.getByRole('button', { name: 'Giornata', exact: true }).click();
+  await expect(anna.getByRole('listitem').filter({ hasText: 'anna' })).toContainText('14', { timeout: 15_000 });
   expect(await (await sync()).json()).toMatchObject({ results: [{ changed: 0 }] });
 
   // Anna: esatto col Jolly 8 + differenza 3 + differenza 3 = 14. Bruno: 3 + 0 + 4 = 7.
   await bruno.goto(`${base}/panoramica?g=1`);
-  await expect(bruno.getByText('chiuso', { exact: true })).toHaveCount(0);
-  await expect(bruno.getByRole('row', { name: /anna/ })).toContainText('14');
+  await expect(bruno.getByRole('listitem').filter({ hasText: 'anna' })).toContainText('14');
+  await bruno.getByRole('button', { name: /anna/ }).click();
+  await expect(bruno.getByRole('dialog', { name: 'Schedina' }).getByText('?', { exact: true })).toHaveCount(0);
   await anna.goto(`${base}/classifica`);
   await expect(anna.getByText('Davanti di 7 su bruno')).toBeVisible();
   await anna.getByRole('link', { name: 'Coppa' }).click();
@@ -194,7 +168,7 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   const dario = await phone(browser);
   await dario.goto('/');
   await login(dario, 'dario@example.com');
-  await dario.getByRole('link', { name: 'Nuovo gioco' }).click();
+  await dario.getByRole('link', { name: 'Ai risultati' }).click();
   await dario.getByLabel('Nome del gioco').fill('Settimana del bar');
   await dario.getByRole('button', { name: 'Italia' }).click();
   await dario.getByText('Scegli tu le competizioni').click();
@@ -206,7 +180,7 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   const base = new URL(dario.url()).pathname;
 
   // l'elenco in pagina iniziale, già visto prima di creare la lega, la mostra subito
-  await dario.getByRole('link', { name: 'Isly Risultati' }).click();
+  await dario.getByRole('link', { name: 'Isly Calcio' }).click();
   await expect(dario.getByRole('link', { name: /Settimana del bar/ })).toBeVisible();
   await dario.getByRole('link', { name: 'Impostazioni' }).click();
   await dario.getByLabel('Nome', { exact: true }).fill('Dario B');

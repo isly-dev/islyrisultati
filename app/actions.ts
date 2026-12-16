@@ -1,6 +1,7 @@
 'use server';
 
 import { styleOf } from '@/lib/style';
+import { romeToISO } from '@/lib/format';
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -14,18 +15,6 @@ async function authed() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
   return { supabase, user };
-}
-
-/** 'YYYY-MM-DDTHH:mm' inteso come ora italiana → ISO UTC */
-function romeToISO(local: string) {
-  const guess = new Date(`${local}:00Z`);
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Europe/Rome', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-    }).formatToParts(guess).map((p) => [p.type, p.value]),
-  );
-  const asRome = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
-  return new Date(guess.getTime() - (asRome - guess.getTime())).toISOString();
 }
 
 const msg = (e: { message?: string } | null) => e?.message?.replace(/^.*?: /, '') ?? 'Errore';

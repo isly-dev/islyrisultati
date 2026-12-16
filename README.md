@@ -1,4 +1,4 @@
-# Isly Risultati
+# Isly Calcio
 
 Gioco di pronostici di calcio tra amici, in stile Kicktipp: gruppi privati, pronostici per giornata, classifica, scontri diretti, coppa a eliminazione e panoramica dei pronostici. È una PWA: dal telefono si può installare con "Aggiungi a schermata Home".
 
@@ -22,6 +22,51 @@ Ogni gioco segue una competizione, scelta quando lo crei: Serie A, Premier Leagu
 - **Punti provvisori** durante le partite in corso.
 
 Le regole dei punti si configurano per ogni gruppo. Di default sono come Kicktipp: esatto 4, differenza 3, esito 2.
+
+## Panoramica
+
+In alto la partita in corso, sotto la classifica di giornata o generale con il pronostico di ognuno su quella partita. Le partite entrano nella striscia al fischio d'inizio.
+
+- Le frecce ▲▼ dicono quanto quella partita sta spostando la classifica.
+- Al gol va in evidenza la partita che ha segnato, se non ne hai scelta una tu.
+- Toccando una partita della striscia si vede cosa avevano detto tutti; toccando un nome la sua schedina accanto alla tua; con ‹ › le altre giornate.
+
+## In piedi
+
+Si apre toccando la partita grande nella Panoramica. Trasforma i risultati esatti in un gioco a eliminazione: a ogni gol cade chi non può più prendere l'esatto. I punti della lega non cambiano.
+
+- Si ricalcola sempre dal punteggio attuale: se il VAR toglie un gol, chi era caduto si rialza.
+- Chi è fuori può gufare uno ancora in piedi: un gufo a testa per partita, senza ripensamenti.
+- Se l'esatto lo prende uno solo (con almeno 3 pronostici), si può condividere l'immagine "Ultimo in piedi". Dentro l'app Android per ora parte solo il testo.
+
+Per i gufi va eseguita `supabase/migrations/0013_in_piedi.sql`; senza, tutto il resto funziona.
+
+## Partitella e campi
+
+Chi entra per la prima volta sceglie se giocare ai risultati, a calcetto o a tutti e due. Una partitella non ha bisogno di un gruppo.
+
+- Chi organizza sceglie giorno, campo e numero di giocatori, poi manda il link `/p/CODICE`.
+- Chi riceve il link risponde "Ci sono" o "Non posso" **senza account**: lo riconosce un cookie nel suo browser. Se poi entra con l'account, la risposta diventa sua.
+- Gioca chi risponde prima, gli altri vanno in lista d'attesa ed entrano da soli se qualcuno rinuncia.
+- I nomi li vede chiunque abbia il link. Tabelle e funzioni delle partitelle sono chiuse alle API pubbliche: passano solo dal server.
+
+Per attivarla, **prima** di mettere online il codice:
+
+1. Esegui `supabase/migrations/0011_partitella.sql` e poi `supabase/migrations/0012_prenotazioni.sql`.
+2. Controlla telefoni e prezzi in `supabase/campi_termoli.sql`, poi eseguilo. Gli altri campi si aggiungono nella tabella `pitches`.
+3. I link `/p/` si aprono nell'app Android solo con un APK nuovo. Con quello vecchio si aprono nel browser.
+
+### Prenotazione con il gestore
+
+Un campo con un gestore iscritto mostra gli orari liberi e il tasto Prenota; gli altri restano con Chiama.
+
+1. Nell'SQL Editor di Supabase: `select pitch_invite('Termoli', 'Via Pertini');`. Torna un percorso `/gestore/entra/...`.
+2. Manda al gestore il link completo (`https://islyrisultati.vercel.app/gestore/entra/...`). Vale una volta sola, per 30 giorni.
+3. Il gestore entra con la sua email, aggiunge campi e prezzi, sceglie gli orari e salva.
+
+Una richiesta tiene occupato l'orario finché il gestore non risponde. Con "Conferma da sola" il campo è preso subito. Due prenotazioni sovrapposte sullo stesso campo le vieta il database. Il telefono di chi prenota lo vede solo il gestore. L'app non prende pagamenti.
+
+`npm test` prova anche queste regole su un Postgres in memoria, senza Docker.
 
 ## Notifiche sul telefono
 
@@ -122,7 +167,7 @@ app/
   join/[code]/             link d'invito
   g/[id]/                  home del gruppo
   g/[id]/pronostici/       inserimento pronostici + Jolly
-  g/[id]/panoramica/       tabella pronostici di tutti
+  g/[id]/panoramica/       partita in diretta e classifica che si muove; [match] e in-piedi: il gioco a eliminazione
   g/[id]/classifica/       generale · scontri diretti · coppa
   g/[id]/statistiche/      le tue statistiche e grafico
   g/[id]/bonus/            domande bonus

@@ -17,11 +17,11 @@ const fonts = [inter, anton, barlow, barlowCond, oswald, mono].map((f) => f.vari
 const currentStyle = async () => styleOf((await cookies()).get('stile')?.value);
 
 export const metadata: Metadata = {
-  title: 'Isly Risultati',
-  description: 'Giochi di pronostici di calcio con gli amici',
+  title: 'Isly Calcio',
+  description: 'Pronostici, calcetto e campi con gli amici',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon.svg' },
-  appleWebApp: { capable: true, title: 'Isly Risultati', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Isly Calcio', statusBarStyle: 'default' },
 };
 
 export async function generateViewport(): Promise<Viewport> {

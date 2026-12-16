@@ -145,7 +145,7 @@ export function PushSettings({ initialPrefs = { reminders: true, results: true, 
       {state === 'unsupported' && <p className="text-sm text-muted">Questo browser non supporta le notifiche. Prova da Chrome o dall&apos;app aggiunta alla schermata Home.</p>}
       {state === 'ios-install' && (
         <p className="text-sm">
-          Su iPhone le notifiche funzionano solo dall&apos;app installata: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>, apri Isly Risultati da lì e torna qui.
+          Su iPhone le notifiche funzionano solo dall&apos;app installata: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>, apri Isly Calcio da lì e torna qui.
         </p>
       )}
       {state === 'denied' && <p className="text-sm">Hai bloccato le notifiche per questo sito. Riattivale dalle impostazioni del telefono, alla voce notifiche del browser o dell&apos;app.</p>}

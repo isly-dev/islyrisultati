@@ -7,9 +7,9 @@ import { PushNotifications } from '@capacitor/push-notifications';
 
 /** Nell'app nativa: un invito toccato fuori (es. WhatsApp) o una notifica aprono qui la loro pagina. */
 export function DeepLinks({ style }: { style: string }) {
-  // Stadio e Tabellone sono sempre scuri: icone chiare nelle barre di sistema
+  // icone scure su Giorno, chiare sugli stili sempre scuri; Schedina segue il telefono
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: style === 'schedina' ? SystemBarsStyle.Default : SystemBarsStyle.Dark }).catch(() => {});
+    if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: style === 'schedina' ? SystemBarsStyle.Default : style === 'giorno' ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
   }, [style]);
 
   useEffect(() => {
