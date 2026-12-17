@@ -12,6 +12,7 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   const p = await phone(browser);
   await p.goto('/');
   await login(p, 'home@example.com');
+  await p.getByRole('button', { name: 'Codice invito' }).click();
   await p.getByLabel('Ho un codice invito').fill('sbagliato');
   await p.getByRole('button', { name: 'Entra' }).click();
   await expect(p.getByText('Codice invito non valido')).toBeVisible();
@@ -70,4 +71,22 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   await expect(p.getByText(/Hai detto che non vieni/)).toBeVisible();
   await p.getByRole('button', { name: 'Ci sono' }).click();
   await expect(p.getByRole('button', { name: 'Invita su WhatsApp' })).toBeVisible();
+
+  // tanti giochi: in grande uno per tipo, gli altri su una riga
+  const when = (d: number) => new Date(Date.now() + d * 24 * HOUR).toISOString();
+  for (const d of [3, 4, 5]) expect((await db.rpc('pickup_create', { p_owner: user, p_name: 'Casa', p_kickoff: when(d), p_size: 10, p_pitch: null, p_place: `Campo ${d}`, p_price: null })).error).toBeNull();
+  for (const n of ['Lega due', 'Lega tre']) {
+    await p.goto('/nuovo');
+    await p.getByLabel('Nome del gioco').fill(n);
+    await p.getByRole('button', { name: 'Crea gratis' }).click();
+    await expect(p).toHaveURL(/\/g\//);
+  }
+  await p.goto('/');
+  await expect(p.getByRole('button', { name: 'Invita su WhatsApp' })).toHaveCount(1);
+  const more = p.getByText('Altri 2 giochi');
+  await expect(p.getByText('Campo 5')).toBeHidden();
+  await noSideScroll(p);
+  if (process.env.FOTO) for (const s of ['notte', 'giorno', 'tabellone']) { await p.evaluate((x) => { document.documentElement.dataset.theme = x; }, s); await p.waitForTimeout(500); await p.screenshot({ path: `foto/tanti-${s}.png`, fullPage: true }); }
+  await more.click();
+  await expect(p.getByText('Campo 5')).toBeVisible();
 });

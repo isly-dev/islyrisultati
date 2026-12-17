@@ -197,6 +197,7 @@ test('lega a settimane: Serie A, Coppa Italia e solo le squadre di Serie A; poi 
   await expect.poll(async () => (await admin().from('profiles').select('id').eq('username', 'Dario B')).data?.length).toBe(1);
   await noSideScroll(dario);
   await dario.goto('/');
+  await dario.getByRole('button', { name: 'Codice invito' }).click();
   await dario.getByLabel('Codice invito').fill('sbagliato');
   await dario.getByRole('button', { name: 'Entra' }).click();
   await expect(dario).toHaveURL(/errore=/);

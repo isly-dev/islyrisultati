@@ -135,7 +135,7 @@ export function PushSettings({ initialPrefs = { reminders: true, results: true, 
   if (compact) {
     return state === 'off' ? (
       <div>
-        <button onClick={enable} disabled={pending} className="min-h-[44px] w-full text-sm text-muted underline">{t('Attiva notifiche su questo telefono')}</button>
+        <button onClick={enable} disabled={pending} className="btn-ghost w-full">{t('Attiva notifiche su questo telefono')}</button>
         {msg && <p role="status" className="text-sm text-accent">{msg}</p>}
       </div>
     ) : null;
