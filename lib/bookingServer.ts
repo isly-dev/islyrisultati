@@ -5,6 +5,7 @@ import { UUID, type Booking, type Day, type ManagedPitch, type Slot } from '@/li
 import { fmtKickoff } from '@/lib/format';
 import { getT } from '@/lib/lang';
 import { sendPush } from '@/lib/push';
+import type { Pickup } from '@/lib/pickup';
 
 /** Messaggi scritti nelle funzioni del database (P0001): sono per le persone, gli altri no. */
 export async function dbError(e: { code?: string; message?: string }) {
@@ -73,6 +74,16 @@ export async function tellPlayer(r: { user_id: string | null; code: string | nul
     msg: (t) => (yes ? { title: t('Campo confermato'), body: `${r.place}, ${fmtKickoff(r.start, t.lang)}` } : { title: t('Campo non disponibile'), body: t('{campo}, {quando}: scegli un altro orario', { campo: r.place, quando: fmtKickoff(r.start, t.lang) }) }),
     url: `${appUrl()}/p/${r.code}`,
   }]);
+}
+
+/** La partita ha cambiato giorno, ora o campo: lo sa chi viene e ha l'account. */
+export async function tellMoved(p: Pickup | null) {
+  if (!p) return;
+  const at = Date.now(); // ogni modifica è un avviso nuovo
+  await push(p.players.filter((x) => x.going && x.user_id && x.user_id !== p.owner_id).map((x) => ({
+    userId: x.user_id!, kind: 'booking' as const, ref: `${p.code}:${at}`,
+    msg: (t) => ({ title: t('La partita è cambiata'), body: [fmtKickoff(p.kickoff, t.lang), p.place ?? t('Campo da decidere')].join(', ') }), url: `${appUrl()}/p/${p.code}`,
+  })));
 }
 
 export const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);

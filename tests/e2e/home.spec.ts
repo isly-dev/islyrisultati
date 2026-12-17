@@ -51,6 +51,7 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   // calcetto: si invita da qui, e chi aveva detto no ci ripensa con un tocco
   await p.getByRole('button', { name: 'Nuovo' }).click();
   await p.getByRole('link', { name: /Organizza un calcetto/ }).click();
+  await p.getByText('Gli amici ti vedono come').click();
   await p.getByLabel('Il tuo nome').fill('Casa');
   await p.getByRole('button', { name: 'Crea e invita' }).click();
   await expect(p).toHaveURL(/\/p\//);

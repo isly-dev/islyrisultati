@@ -39,6 +39,8 @@ Si apre toccando la partita grande nella Panoramica. Trasforma i risultati esatt
 - Chi è fuori può gufare uno ancora in piedi: un gufo a testa per partita, senza ripensamenti.
 - Se l'esatto lo prende uno solo (con almeno 3 pronostici), si può condividere l'immagine "Ultimo in piedi". Dentro l'app Android per ora parte solo il testo.
 
+Per modificare le partitelle e invitare per nome vanno eseguite `0015_modifica_partitella.sql` e `0016_inviti_per_nome.sql`, prima di pubblicare.
+
 Per i gufi va eseguita `supabase/migrations/0013_in_piedi.sql`; senza, tutto il resto funziona.
 
 ## Partitella e campi

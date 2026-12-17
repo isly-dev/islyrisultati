@@ -6,10 +6,10 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
 import { cleanName, lineup, shuffleSides, SIZES } from '@/lib/pickup';
-import { getPickup, GUEST_COOKIE, isCode, viewer } from '@/lib/pickupServer';
+import { getPickup, getPitches, GUEST_COOKIE, isCode, viewer } from '@/lib/pickupServer';
 import { romeToISO } from '@/lib/format';
-import { cleanPhone } from '@/lib/booking';
-import { dbError, isId, tellManagers } from '@/lib/bookingServer';
+import { asDay, cleanPhone, type Day } from '@/lib/booking';
+import { dbError, getDay, isId, tellManagers, tellMoved } from '@/lib/bookingServer';
 import { getT } from '@/lib/lang';
 import type { Key } from '@/lib/i18n';
 
@@ -33,35 +33,50 @@ async function owner() {
   return userId;
 }
 
-export async function createPickup(formData: FormData) {
-  const userId = await owner();
+/** Giorno, ora, giocatori e campo dal modulo, uguali per creare e modificare. back: torna al modulo con l'errore. */
+async function details(formData: FormData, back: (error: string) => never) {
   const t = await getT();
   const str = (k: string) => String(formData.get(k) ?? '').trim();
-  const back = (error: string): never => redirect(`/partitella/nuova?errore=${encodeURIComponent(error)}`);
-
-  const name = cleanName(str('nome'));
   const size = Number(str('giocatori'));
   const pitch = str('campo');
   const place = str('luogo').slice(0, 60);
-  const price = str('prezzo') === '' ? null : Number(str('prezzo'));
+  const listed = (await getPitches()).find((p) => p.id === pitch);
   const when = `${str('giorno')}T${str('ora')}`;
-  if (!name) back(t('Scrivi il tuo nome'));
   if (!SIZES.some((s) => s === size)) back(t('Scegli in quanti siete'));
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(when) || Number.isNaN(+new Date(`${when}:00Z`))) back(t('Scegli giorno e ora'));
-  if (price != null && (!Number.isInteger(price) || price < 0 || price > 1000)) back(t('Il prezzo va in euro interi'));
   if (pitch === 'altro' && place.length < 2) back(t('Scrivi dove si gioca'));
+  return {
+    p_kickoff: romeToISO(when), p_size: size, p_price: listed?.price ?? null,
+    p_pitch: listed?.id ?? null, p_place: pitch === 'altro' ? place : null,
+  };
+}
 
-  const { data, error } = await createAdminClient().rpc('pickup_create', {
-    p_owner: userId, p_name: name, p_kickoff: romeToISO(when), p_size: size,
-    p_pitch: /^[0-9a-f-]{36}$/.test(pitch) ? pitch : null, p_place: pitch === 'altro' ? place : null, p_price: price,
-  });
+export async function createPickup(formData: FormData) {
+  const userId = await owner();
+  const back = (error: string): never => redirect(`/partitella/nuova?errore=${encodeURIComponent(error)}`);
+  const name = cleanName(formData.get('nome'));
+  if (!name) back((await getT())('Scrivi il tuo nome'));
+  const { data, error } = await createAdminClient().rpc('pickup_create', { p_owner: userId, p_name: name, ...await details(formData, back) });
   if (error) back(await dbError(error));
   revalidatePath('/');
   revalidatePath('/partitella');
   redirect(`/p/${data}`);
 }
 
-export async function answer(code: string, going: boolean, rawName: string): Promise<Result> {
+/** Cambia la partita e tiene le risposte. Chi viene e ha l'account riceve un avviso; gli altri li avvisa chi organizza. */
+export async function editPickup(code: string, formData: FormData) {
+  const userId = await owner();
+  if (!isCode(code)) redirect('/');
+  const back = (error: string): never => redirect(`/p/${code}/modifica?errore=${encodeURIComponent(error)}`);
+  const { data: moved, error } = await createAdminClient().rpc('pickup_edit', { p_code: code, p_owner: userId, ...await details(formData, back) });
+  if (error) back(await dbError(error));
+  if (moved) await tellMoved(await getPickup(code));
+  revalidatePath('/', 'layout');
+  redirect(`/p/${code}${moved ? '?cambiata=1' : ''}`);
+}
+
+/** invite: il link personale da cui risponde, se c'è. */
+export async function answer(code: string, going: boolean, rawName: string, invite: string | null = null): Promise<Result> {
   const name = cleanName(rawName);
   if (!name) return fail('Scrivi il tuo nome');
   const { userId, guestId } = await viewer();
@@ -72,13 +87,27 @@ export async function answer(code: string, going: boolean, rawName: string): Pro
       httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 365 * 86_400,
     });
   }
-  return call('pickup_answer', { p_user: userId, p_guest: guest, p_name: name, p_going: going }, code);
+  return call('pickup_answer', { p_user: userId, p_guest: guest, p_name: name, p_going: going, p_invite: invite }, code);
 }
 
-export async function addFriend(code: string, rawName: string): Promise<Result> {
+/** Un link solo suo: torna il codice da mandare. */
+export async function inviteFriend(code: string, rawName: string): Promise<Result & { token?: string }> {
   const name = cleanName(rawName);
   if (!name) return fail('Scrivi il nome del tuo amico');
-  return call('pickup_add', { p_owner: await owner(), p_name: name }, code);
+  if (!isCode(code)) return fail('Partita non trovata');
+  const { data, error } = await createAdminClient().rpc('pickup_invite', { p_code: code, p_owner: await owner(), p_name: name });
+  if (error) return { ok: false, error: await dbError(error) };
+  revalidatePath(`/p/${code}`);
+  return { ok: true, token: data as string };
+}
+
+export async function uninvite(code: string, token: string): Promise<Result> {
+  return call('pickup_uninvite', { p_owner: await owner(), p_token: token }, code);
+}
+
+/** L'amico ha risposto a voce. */
+export async function answerFor(code: string, token: string, going: boolean): Promise<Result> {
+  return call('pickup_say', { p_owner: await owner(), p_token: token, p_going: going }, code);
 }
 
 export async function removePlayer(code: string, playerId: string): Promise<Result> {
@@ -99,6 +128,11 @@ export async function cancelPickup(code: string): Promise<Result> {
 
 const hasCourt = (p: Awaited<ReturnType<typeof getPickup>>) => p?.booking?.status === 'requested' || p?.booking?.status === 'confirmed';
 
+/** Gli orari di un campo in un giorno, per il calendario dentro il modulo. Gli stessi che si vedono in /campi. */
+export async function courtDay(pitch: string, day: string): Promise<Day> {
+  return isId(pitch) && asDay(day) ? getDay(pitch, day) : { courts: [], slots: [] };
+}
+
 /** Prenota un orario libero. Con `code` sposta lì una partita già creata, altrimenti ne crea una. */
 export async function bookCourt(input: { court: string; start: string; name: string; phone: string; code: string | null }): Promise<Result> {
   const userId = await owner();
@@ -111,6 +145,7 @@ export async function bookCourt(input: { court: string; start: string; name: str
   });
   if (error) return { ok: false, error: await dbError(error) };
   await tellManagers(data.code, data.status);
+  if (input.code) await tellMoved(await getPickup(input.code)); // la partita c'era già: chi viene sa il nuovo orario
   revalidatePath('/', 'layout');
   redirect(`/p/${data.code}`);
 }

@@ -9,7 +9,7 @@ import { share } from '@/lib/pickup';
 import type { Court, Slot } from '@/lib/booking';
 import { useT } from '@/components/Lang';
 
-export function Slots({ courts, slots, code, logged, name: initial, here }: { courts: Court[]; slots: Slot[]; code: string | null; logged: boolean; name: string; here: string }) {
+export function Slots({ courts, slots, code, logged, name: initial, here, onStale }: { courts: Court[]; slots: Slot[]; code: string | null; logged: boolean; name: string; here: string; onStale?: () => void }) {
   const t = useT();
   const router = useRouter();
   // chi entra con l'email a metà ritrova l'orario che aveva scelto, se è ancora libero
@@ -28,7 +28,7 @@ export function Slots({ courts, slots, code, logged, name: initial, here }: { co
     start(async () => {
       setError(null);
       const r = await bookCourt({ court: pick.court, start: pick.start, name, phone, code });
-      if (r && !r.ok) { setError(r.error ?? t('Errore')); router.refresh(); } // gli orari possono essere cambiati
+      if (r && !r.ok) { setError(r.error ?? t('Errore')); if (onStale) onStale(); else router.refresh(); } // gli orari possono essere cambiati
     });
   }
 

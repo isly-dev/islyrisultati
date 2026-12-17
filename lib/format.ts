@@ -56,6 +56,9 @@ export function romeToISO(local: string) {
   return new Date(guess.getTime() - (asRome - guess.getTime())).toISOString();
 }
 
+/** 'YYYY-MM-DD' del giorno in cui cade l'istante, in Italia. */
+export const romeDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
+
 /** 'YYYY-MM-DD' di oggi in Italia, più `add` giorni. */
 export const romeDate = (add = 0) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() + add * 86_400_000));

@@ -62,6 +62,63 @@ test('partitelle nel database', async (t) => {
     await assert.rejects(say(code, null, randomUUID(), 'Tardi'), /annullata/);
   });
 
+  await t.test('chi organizza cambia la partita e le risposte restano', async () => {
+    const code = await create(), then = day(5);
+    await say(code, null, randomUUID(), 'Ugo');
+    await db.query('select pickup_set($1,$2,true,null)', [code, anna]);
+    const edit = async (who: string, when: string, place: string, price: number | null = 70) =>
+      (await db.query<{ m: boolean }>('select pickup_edit($1,$2,$3,14,null,$4,$5) m', [code, who, when, place, price])).rows[0].m;
+    const before = (await get(code)).kickoff;
+    assert.equal(await edit(anna, before, 'Campetto'), false); // solo i giocatori: niente avvisi, resta prenotato
+    assert.deepEqual([(await get(code)).booked, (await get(code)).size, (await get(code)).price], [true, 14, 60]); // stesso campo, stesso prezzo
+    assert.equal(await edit(anna, then, 'Altrove', null), true);
+    const p = await get(code);
+    assert.deepEqual([+new Date(p.kickoff), p.place, p.price, p.booked], [+new Date(then), 'Altrove', null, false]);
+    assert.deepEqual(p.players.map((x) => [x.name, x.going]), [['Anna', true], ['Ugo', true]]);
+    await assert.rejects(edit(bruno, then, 'Altrove'), /Solo chi organizza/);
+    await assert.rejects(edit(anna, day(-1), 'Altrove'), /futuro/);
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`set role ${role}`);
+      await assert.rejects(edit(anna, then, 'Altrove'), /permission denied/);
+    }
+    await db.exec('set role service_role');
+  });
+
+  await t.test('invito per nome: si sa chi ha risposto, e il link vale per il primo', async () => {
+    const code = await create(), totti = randomUUID(), altro = randomUUID();
+    const invite = async (name: string, who = anna) => (await db.query<{ k: string }>('select pickup_invite($1,$2,$3) k', [code, who, name])).rows[0].k;
+    const invites = async (who = anna) => (await db.query<{ i: { token: string; name: string; player: string | null }[] }>('select pickup_invited($1,$2) i', [code, who])).rows[0].i;
+    const by = (k: string, g: string | null, name: string, yes: boolean, u: string | null = null) => db.query('select pickup_answer($1,$2,$3,$4,$5,$6)', [code, u, g, name, yes, k]);
+    const nameOf = async (k: string) => (await db.query<{ n: string | null }>('select pickup_invite_name($1,$2) n', [code, k])).rows[0].n;
+    const gian = await invite('Gianmarco'), zio = await invite('Zio'), via = await invite('Via');
+    await assert.rejects(invite('X', bruno), /Solo chi organizza/);
+    assert.deepEqual(await invites(bruno), []); // i nomi li vede solo chi organizza
+    assert.equal(await nameOf(gian), 'Gianmarco');
+
+    await by(gian, null, 'Anna', true, anna); // chi organizza prova il link: non lo consuma
+    assert.equal((await invites())[0].player, null);
+    await by(gian, totti, 'Totti10', false);
+    const t10 = (await get(code)).players.find((x) => x.name === 'Totti10')!;
+    assert.deepEqual([(await invites())[0].player, t10.going], [t10.id, false]);
+    assert.equal(await nameOf(gian), null);
+    await by(gian, altro, 'Altro', true); // link inoltrato: è un'altra persona
+    assert.equal((await invites())[0].player, t10.id);
+    assert.equal((await get(code)).players.find((x) => x.name === 'Totti10')!.going, false);
+
+    await db.query('select pickup_say($1,$2,$3,true)', [code, anna, zio]);
+    await db.query('select pickup_say($1,$2,$3,false)', [code, anna, zio]); // già segnato: non si doppia
+    assert.deepEqual((await get(code)).players.filter((x) => x.name === 'Zio').map((x) => x.going), [true]);
+    await assert.rejects(db.query('select pickup_uninvite($1,$2,$3)', [code, bruno, via]), /Solo chi organizza/);
+    await db.query('select pickup_uninvite($1,$2,$3)', [code, anna, via]);
+    await db.query('select pickup_remove($1,$2,$3)', [code, anna, t10.id]); // tolto il giocatore, sparisce anche l'invito
+    assert.deepEqual((await invites()).map((i) => i.name), ['Zio']);
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`set role ${role}`);
+      for (const q of ['select * from pickup_invites', `select pickup_invited('${code}','${anna}')`, `select pickup_say('${code}','${anna}','${zio}',false)`]) await assert.rejects(db.query(q), /permission denied/);
+    }
+    await db.exec('set role service_role');
+  });
+
   await t.test('dal calcio d\'inizio non si risponde più, e le risposte hanno un limite', async () => {
     const code = await create();
     for (let i = 0; i < 59; i++) await say(code, null, randomUUID(), `n${i}`);

@@ -61,6 +61,7 @@ test('prenotazioni nel database', async (t) => {
     const p = await get(k);
     assert.deepEqual([p.place, p.price, new Date(p.kickoff).toISOString()], ['Via Pertini', 60, start]);
     await assert.rejects(one('select booking_cancel($1,$2)', [k, bruno]), /Solo chi organizza/);
+    await assert.rejects(one('select pickup_edit($1,$2,$3,10,null,null,null)', [k, anna, new Date(Date.now() + 4 * 86_400_000).toISOString()]), /prenotato per quest/); // il gestore aspetta lì
     await one('select booking_cancel($1,$2)', [k, anna]);
     assert.equal((await book(anna, second, start, k)).status, 'requested');
   });

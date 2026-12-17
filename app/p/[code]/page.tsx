@@ -6,9 +6,9 @@ import { Section } from '@/components/ui';
 import { Turf, type Spot } from '@/components/Turf';
 import { euro, fmtDay, fmtTime, inline } from '@/lib/format';
 import { lineup, missingText, share, type Player } from '@/lib/pickup';
-import { getPickup, viewer } from '@/lib/pickupServer';
+import { getInvites, getPickup, inviteName, viewer } from '@/lib/pickupServer';
 import { telHref } from '@/lib/booking';
-import { Answer, AutoRefresh, CancelCourt, Organizer, ShareButton } from './controls';
+import { Answer, AutoRefresh, Invites, CancelCourt, Organizer, ShareButton } from './controls';
 import { getT } from '@/lib/lang';
 import { LangSwitch } from '@/components/Lang';
 
@@ -25,8 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description, robots: { index: false }, openGraph: { title, description, type: 'website', locale: t.lang === 'it' ? 'it_IT' : 'en_GB' } };
 }
 
-export default async function PickupPage({ params }: Props) {
-  const { code } = await params;
+export default async function PickupPage({ params, searchParams }: Props & { searchParams: Promise<{ cambiata?: string; per?: string }> }) {
+  const [{ code }, { cambiata, per }] = await Promise.all([params, searchParams]);
   const t = await getT();
   const [p, who] = await Promise.all([load(code), viewer()]);
   if (!p) notFound();
@@ -37,6 +37,12 @@ export default async function PickupPage({ params }: Props) {
   const me = p.players.find((x) => who.userId && x.user_id === who.userId) ?? p.players.find(isMe) ?? null;
   const host = p.players.find((x) => x.user_id === p.owner_id)?.name;
   const mine = p.owner_id === who.userId;
+  // i nomi scritti da chi organizza li vede solo lui
+  const token = /^[0-9a-f]{12}$/.test(per ?? '') ? per! : null;
+  const [invites, invitedAs] = await Promise.all([mine ? getInvites(code, p.owner_id) : [], token && !me ? inviteName(code, token) : null]);
+  const known = new Map(invites.map((i) => [i.player, i.name]));
+  const alias = (x: Player) => { const n = known.get(x.id); return n && n.toLowerCase() !== x.name.toLowerCase() ? n : null; };
+  const named = (x: Player) => (alias(x) ? `${x.name} (${alias(x)})` : x.name);
   const started = +new Date(p.kickoff) <= Date.now();
   const open = !started && !p.cancelled;
   const waitingAt = me ? l.waiting.indexOf(me) + 1 : 0;
@@ -65,6 +71,7 @@ export default async function PickupPage({ params }: Props) {
   }
 
   const when = `${fmtDay(p.kickoff, t.lang)}, ${fmtTime(p.kickoff)}`;
+  const inviteText = `${t('Calcetto')} ${inline(when, t.lang)}${p.place ? `, ${p.place}` : ''}. ${missingText(l.missing, t)}: ${t('rispondi qui')}`;
   return (
     <>
     <main className={open ? 'pb-24' : ''}>
@@ -79,12 +86,30 @@ export default async function PickupPage({ params }: Props) {
           {[p.place ?? t('Campo da decidere'), each && t('{prezzo} a testa', { prezzo: each })].filter(Boolean).join(', ')}
         </p>
         {waitingAt > 0 && <p className="mt-2 font-semibold">{t('Sei il numero {n} in attesa: se qualcuno rinuncia entri tu.', { n: waitingAt })}</p>}
-        <div className="mt-4"><Turf teams={teams} label={t('In campo')} /></div>
+        {/* con pochi giocatori il campo sarebbe quasi vuoto: basta l'elenco */}
+        {l.playing.length >= p.size / 2 && <div className="mt-4"><Turf teams={teams} label={t('In campo')} /></div>}
         <p className="mt-2 text-[17px] font-semibold">{t('{n} su {totale}', { n: l.playing.length, totale: p.size })}. {missingText(l.missing, t)}</p>
       </section>
 
-      {open && <ShareButton text={`${t('Calcetto')} ${inline(when, t.lang)}${p.place ? `, ${p.place}` : ''}. ${missingText(l.missing, t)}: ${t('rispondi qui')}`} main={mine && l.missing > 0} />}
+      {mine && open && cambiata && <p role="status" className="mt-4 text-[15px] font-semibold">{t('Partita cambiata. Manda di nuovo il link al gruppo: chi ha risposto senza account non riceve avvisi.')}</p>}
+      {open && <ShareButton text={inviteText} main={mine && (l.missing > 0 || !!cambiata)} />}
 
+      <Section right={`${l.playing.length}/${p.size}`}>{t('Chi viene')}</Section>
+      <ol>
+        {l.playing.map((x, i) => (
+          <li key={x.id} className="flex min-h-[44px] items-center gap-3 border-b border-line">
+            <span aria-hidden className="w-6 shrink-0 text-right font-cond text-lg tabular-nums text-muted">{i + 1}</span>
+            <span className={`min-w-0 truncate ${x === me ? 'font-bold text-accent' : 'font-semibold'}`}>{x.name}{alias(x) && <span className="ml-2 text-sm font-normal text-muted">{alias(x)}</span>}</span>
+            {x.user_id === p.owner_id && <span className="ml-auto shrink-0 text-sm text-muted">{t('Organizza')}</span>}
+          </li>
+        ))}
+      </ol>
+      {!l.playing.length && <p className="py-2 text-muted">{t('Ancora nessuno.')}</p>}
+      {mine && open && <Invites code={code} text={inviteText} waiting={invites.filter((i) => !i.player)} />}
+      {l.waiting.length > 0 && <><Section right={l.waiting.length}>{t('In lista d\'attesa')}</Section><p className="py-1">{l.waiting.map(named).join(', ')}</p></>}
+      {l.out.length > 0 && <><Section right={l.out.length}>{t('Non vengono')}</Section><p className="py-1 text-muted">{l.out.map(named).join(', ')}</p></>}
+
+      {mine && open && !p.place && <><Section>{t('Campo')}</Section><Link href={`/p/${code}/modifica`} className="btn-ghost mt-3 w-full">{t('Scegli il campo')}</Link></>}
       {(p.place || p.phone) && (
         <>
           <Section right={field}>{t('Campo')}</Section>
@@ -106,12 +131,10 @@ export default async function PickupPage({ params }: Props) {
         </>
       )}
 
-      {l.waiting.length > 0 && <><Section right={l.waiting.length}>{t('In lista d\'attesa')}</Section><p className="py-1">{l.waiting.map((x) => x.name).join(', ')}</p></>}
-      {l.out.length > 0 && <><Section right={l.out.length}>{t('Non vengono')}</Section><p className="py-1 text-muted">{l.out.map((x) => x.name).join(', ')}</p></>}
 
       {mine && open && (
-        <Organizer code={code} booked={p.booked} manual={!p.managed} canShuffle={l.playing.length > 1}
-          players={p.players.filter((x) => x !== me).map((x) => ({ id: x.id, name: x.name }))} />
+        <Organizer code={code} booked={p.booked} manual={!p.managed && !!p.place} canShuffle={l.playing.length > 1}
+          players={p.players.filter((x) => x !== me).map((x) => ({ id: x.id, name: named(x) }))} />
       )}
 
       {!who.userId && me && (
@@ -127,7 +150,7 @@ export default async function PickupPage({ params }: Props) {
       {!who.userId && <LangSwitch />}
     </main>
     {/* fuori da main: la sua animazione sposterebbe la barra fissa */}
-    {open && <Answer key={me?.name ?? ''} code={code} going={me ? me.going : null} name={me?.name ?? who.username ?? ''} full={!l.missing} />}
+    {open && <Answer key={me?.name ?? ''} code={code} going={me ? me.going : null} invite={token} name={me?.name ?? invitedAs ?? who.username ?? ''} full={!l.missing} />}
     </>
   );
 }
