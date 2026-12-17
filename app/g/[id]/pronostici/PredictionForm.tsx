@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { savePredictions } from '@/app/actions';
 import { Kit } from '@/components/ui';
+import { Minute } from '@/components/Minute';
 import { useT } from '@/components/Lang';
 
 export type FormMatch = {
@@ -109,7 +110,7 @@ export function PredictionForm({ groupId, matches, jokerEnabled }: { groupId: st
               <span>{m.kickoff}</span>
               {m.locked ? (
                 <span className={`font-semibold ${LIVE.has(m.status) ? 'text-accent' : ''}`}>
-                  {LIVE.has(m.status) ? (m.minute ? `${t('In corso')} · ${m.minute}` : t('In corso')) : m.status === 'FINISHED' ? t('Finale') : t('Chiusa')}
+                  {LIVE.has(m.status) ? (m.minute ? <Minute id={m.id} minute={m.minute} text={`${t('In corso')} · ${m.minute}`} /> : t('In corso')) : m.status === 'FINISHED' ? t('Finale') : t('Chiusa')}
                   {m.result && ` ${m.result[0]}–${m.result[1]}`}
                 </span>
               ) : jokerEnabled && (

@@ -17,6 +17,16 @@ export function matchState(m: MatchLite & { minute?: string | null }, t: T, now 
   return { state, label };
 }
 
+/** Il minuto più avanti fra i due: "45'+2'" viene prima di "46'". */
+export function laterMinute(a: string, b: string | undefined) {
+  if (!b) return a;
+  const [[x, i = 0], [y, j = 0]] = [a, b].map((s) => (s.match(/\d+/g) ?? ['0']).map(Number));
+  return y > x || (y === x && j > i) ? b : a;
+}
+
+/** Cambia per tutto quello che conta (punteggio, stato, orario, squadre), non per il solo minuto di gioco. */
+export const matchStamp = (row: Record<string, unknown>) => JSON.stringify({ ...row, live_minute: null, updated_at: null });
+
 /** Da dove parte l'elenco: la prima in corso, se no l'ultima finita, se no la prossima. Partite in ordine di data. */
 export function startMatch<M extends MatchLite>(matches: M[], now = Date.now()): M | undefined {
   // dopo 3 ore una partita senza risultato non è più "in corso": non deve tenere fermo l'elenco
@@ -26,7 +36,7 @@ export function startMatch<M extends MatchLite>(matches: M[], now = Date.now()):
 
 export type BoardMatch = {
   id: number; home: string; away: string; tla: string; state: 'next' | 'live' | 'done' | 'void';
-  hs: number | null; as: number | null; label: string; kickoff: string;
+  hs: number | null; as: number | null; label: string; minute?: string | null; kickoff: string;
 };
 /** text: "2–1", null = non ha pronosticato, "?" = coperto fino al fischio d'inizio. */
 export type Cell = { text: string | null; pts: number; kind: 'exact' | 'diff' | 'tendency' | 'miss' | null; joker: boolean };

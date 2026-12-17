@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { autoFocus, board, headline, strip, tally, type BoardMatch, type BoardPlayer, type Cell, type Cells } from '@/lib/board';
+import { useMinutes } from '@/components/Minute';
 import { useT } from '@/components/Lang';
 import { ordinal } from '@/lib/i18n';
 
@@ -15,6 +16,7 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
   base: string; title: string; prev: string | null; next: string | null; matches: BoardMatch[]; cells: Cells; players: BoardPlayer[]; me: string;
 }) {
   const t = useT();
+  const minutes = useMinutes(), labelOf = (m: BoardMatch) => minutes(m.id, m.minute, m.label);
   const [pick, setPick] = useState<number | null>(null);
   const [goal, setGoal] = useState<{ id: number; side: 'h' | 'a' } | null>(null); // l'ultimo gol visto con la pagina aperta
   const [flash, setFlash] = useState(false);
@@ -72,7 +74,7 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
               <span className="flex gap-3"><b className={`${tile} ${hot === 'h' ? 'goal' : ''}`}>{focus.hs ?? '–'}</b><b className={`${tile} ${hot === 'a' ? 'goal' : ''}`}>{focus.as ?? '–'}</b></span>
               <span className="break-words leading-tight">{focus.away}</span>
             </span>
-            <span className="mt-4 block text-center text-[15px] font-bold text-[--hot]"><span className="board-label">{hot ? `${t('Gol!')} ${focus.label.replace(t('In diretta, {minuto}', { minuto: '' }), '')}` : focus.label}</span></span>
+            <span className="mt-4 block text-center text-[15px] font-bold text-[--hot]"><span className="board-label">{hot ? `${t('Gol!')} ${labelOf(focus).replace(t('In diretta, {minuto}', { minuto: '' }), '')}` : labelOf(focus)}</span></span>
             <span aria-live="polite" className="mt-0.5 block min-h-[27px] text-center text-lg font-bold">{headline(rows, focus, me, pick !== null, over, t)}</span>
             {count && (
               <span className="mt-2.5 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
@@ -88,7 +90,7 @@ export function Board({ base, title, prev, next, matches, cells, players, me }: 
         {line.length > 0 && (
           <div className="board-strip flex gap-2 overflow-x-auto bg-black/30 px-[18px] py-2.5 [scrollbar-width:none]" role="group" aria-label={t('Partite')}>
             {line.map((m) => (
-              <button key={m.id} type="button" aria-pressed={m.id === focus?.id} aria-label={`${m.home} ${m.hs} ${m.away} ${m.as}, ${m.label}`} onClick={() => setPick(pick === m.id ? null : m.id)}
+              <button key={m.id} type="button" aria-pressed={m.id === focus?.id} aria-label={`${m.home} ${m.hs} ${m.away} ${m.as}, ${labelOf(m)}`} onClick={() => setPick(pick === m.id ? null : m.id)}
                 className={`min-h-[54px] w-[82px] shrink-0 border-2 text-center [border-radius:10px] ${m.id === focus?.id ? 'border-[--hot]' : 'border-[--chip-line]'} ${m.state === 'live' ? 'bg-[--live] text-[--live-on]' : 'bg-[--chip] text-[--chip-on]'}`}>
                 <span className="block font-cond text-[22px] leading-none">{m.hs}–{m.as}</span><span className="text-[13px] font-semibold">{m.tla}</span>
               </button>

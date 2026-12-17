@@ -23,7 +23,7 @@ export default async function Panoramica({ params, searchParams }: { params: Pro
     return {
       id: m.id, home: teamLabel(m.home, t), away: teamLabel(m.away, t), tla: `${m.home?.tla ?? '?'} ${m.away?.tla ?? '?'}`, state, kickoff: m.kickoff,
       hs: s?.home ?? null, as: s?.away ?? null,
-      label,
+      label, minute: state === 'live' ? m.minute : null,
     };
   });
   const cells: Cells = Object.fromEntries(ms.map((m) => [m.id, Object.fromEntries(d.members.map(({ userId }) => {

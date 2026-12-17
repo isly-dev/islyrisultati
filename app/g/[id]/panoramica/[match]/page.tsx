@@ -7,6 +7,7 @@ import { getGroupData } from '@/lib/group';
 import { getJinxes } from '@/lib/jinx';
 import { Section } from '@/components/ui';
 import { Arena, type Man } from './Arena';
+import { Minute } from '@/components/Minute';
 import { getT, pageTitle } from '@/lib/lang';
 
 export const generateMetadata = pageTitle('In piedi');
@@ -64,7 +65,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
   return (
     <main>
-      <Arena groupId={id} matchId={m.id} home={home} away={away} h={s.home} a={s.away} label={label} title={title} text={text}
+      <Arena groupId={id} matchId={m.id} home={home} away={away} h={s.home} a={s.away} label={done ? label : <Minute id={m.id} minute={m.minute} text={label} />} title={title} text={text}
         men={men} me={meId} canJinx={canJinx} last={last}>{top}</Arena>
       {jinxes.length > 0 && (
         <>

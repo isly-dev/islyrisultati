@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getGroupData, getUser } from '@/lib/group';
 import { createClient } from '@/lib/supabase/server';
+import { Minute } from '@/components/Minute';
 import { GameSwitcher } from '@/components/GameSwitcher';
 import { fate } from '@/lib/alive';
 import { isLocked, key } from '@/lib/engine';
@@ -63,7 +64,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
         {live.length > 0 ? (
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <i className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-            {live.length === 1 ? `${live[0].home?.short_name} ${live[0].home_score ?? 0}–${live[0].away_score ?? 0} ${live[0].away?.short_name}${live[0].minute ? ` · ${live[0].minute}` : ` ${t('in corso')}`}` : t('{n} partite in corso', { n: live.length })} · {t('{n} punti provvisori', { n: mdPts })}
+            {live.length === 1 ? <Minute id={live[0].id} minute={live[0].minute} text={`${live[0].home?.short_name} ${live[0].home_score ?? 0}–${live[0].away_score ?? 0} ${live[0].away?.short_name}${live[0].minute ? ` · ${live[0].minute}` : ` ${t('in corso')}`}`} /> : t('{n} partite in corso', { n: live.length })} · {t('{n} punti provvisori', { n: mdPts })}
           </p>
         ) : <p className="text-sm text-muted">{mdPts ? t('Ciao {nome}, {n} punti in questa giornata.', { nome: me.username, n: mdPts }) : t('Ciao {nome}, buona giornata di pronostici.', { nome: me.username })}</p>}
       </div>
