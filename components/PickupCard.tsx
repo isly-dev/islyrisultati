@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Shirt } from '@/components/Turf';
 import { Join, ShareButton } from '@/app/p/[code]/controls';
-import { fmtDay, fmtTime, inline } from '@/lib/format';
+import { fmtDay, fmtTime, inline, nearDay } from '@/lib/format';
 import { lineup, missingText, share, type Pickup } from '@/lib/pickup';
 import type { LastPickup } from '@/lib/pickupServer';
 import { getT } from '@/lib/lang';
@@ -37,7 +37,7 @@ export async function PickupCard({ p, userId }: { p: Pickup; userId: string }) {
       <Link href={`/p/${p.code}`} className="block">
         <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3">
           <span>
-            <b className="block text-lg font-semibold leading-tight">{when}</b>
+            <b className="block text-lg font-semibold leading-tight">{nearDay(p.kickoff, t)}, {fmtTime(p.kickoff)}</b>
             <small className="text-sm opacity-85">{[p.place ?? t('Campo da decidere'), p.booking?.status === 'confirmed' ? t('Prenotato') : p.booking?.status === 'requested' && t('In attesa del gestore'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
           </span>
           <span className="font-cond text-[30px] font-bold leading-none tabular-nums">{l.playing.length}/{p.size}</span>
@@ -72,7 +72,7 @@ export async function PickupRow({ p, userId }: { p: Pickup; userId: string }) {
   return (
     <Link href={`/p/${p.code}`} className="lift my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
       <span>
-        <b className="block font-semibold">{fmtDay(p.kickoff, t.lang)}, {fmtTime(p.kickoff)}</b>
+        <b className="block font-semibold">{nearDay(p.kickoff, t)}, {fmtTime(p.kickoff)}</b>
         <small className="text-sm text-muted">{[t('Calcetto'), p.place ?? t('Campo da decidere'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="font-cond text-2xl tabular-nums">{lineup(p).playing.length}/{p.size}</span>
@@ -86,7 +86,7 @@ export async function PickupLine({ p, userId }: { p: Pickup; userId: string }) {
   return (
     <Link href={`/p/${p.code}`} className="flex min-h-[60px] items-center justify-between gap-3 border-t border-white/20 px-3.5 py-2">
       <span className="min-w-0">
-        <b className="block font-semibold">{fmtDay(p.kickoff, t.lang)}, {fmtTime(p.kickoff)}</b>
+        <b className="block font-semibold">{nearDay(p.kickoff, t)}, {fmtTime(p.kickoff)}</b>
         <small className="block text-sm opacity-85">{[p.place ?? t('Campo da decidere'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="font-cond text-2xl tabular-nums">{lineup(p).playing.length}/{p.size}</span>

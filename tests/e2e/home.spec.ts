@@ -82,14 +82,20 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   await p.goto('/');
   await expect(p.getByRole('button', { name: 'Invita su WhatsApp' })).toHaveCount(1);
   const calcetto = p.getByRole('region', { name: 'Calcetto' }), pronostici = p.getByRole('region', { name: 'Pronostici' });
-  await expect(calcetto.getByText('Campo 3')).toBeVisible();
+  // le altre sono chiuse in una riga, e i pronostici che mancano si vedono lo stesso
+  await expect(p.getByRole('link', { name: 'Calcetto con gli amici' })).toHaveCount(0);
+  await expect(calcetto.getByText('Campo 3')).toBeHidden();
+  const others = pronostici.locator('summary');
+  await expect(others).toContainText('Altre 2 leghe');
+  await expect(others).toContainText(/\d+ pronostici da fare/);
+  if (process.env.FOTO) for (const s of ['notte', 'giorno', 'tabellone']) { await p.evaluate((x) => { document.documentElement.dataset.theme = x; }, s); await p.waitForTimeout(500); await p.screenshot({ path: `foto/tanti-${s}.png`, fullPage: true }); }
+  await others.click();
   await expect(calcetto.getByText('Lega due')).toHaveCount(0);
   await expect(pronostici.getByRole('link', { name: /^Lega/ })).toHaveCount(3);
   await expect(pronostici.getByText('Campo 3')).toHaveCount(0);
-  const more = calcetto.getByText('Altre 2 partite');
+  const more = calcetto.getByText('Altre 5 partite');
   await expect(p.getByText('Campo 7')).toBeHidden();
   await noSideScroll(p);
-  if (process.env.FOTO) for (const s of ['notte', 'giorno', 'tabellone']) { await p.evaluate((x) => { document.documentElement.dataset.theme = x; }, s); await p.waitForTimeout(500); await p.screenshot({ path: `foto/tanti-${s}.png`, fullPage: true }); }
   await more.click();
   await expect(p.getByText('Campo 7')).toBeVisible();
 });
