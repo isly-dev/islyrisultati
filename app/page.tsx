@@ -9,7 +9,7 @@ import { LiveRefresh } from '@/components/LiveRefresh';
 import { myLeagues } from '@/lib/homeServer';
 import { lastPickup, myPickups } from '@/lib/pickupServer';
 import { PickupCard, PickupRow, ReplayCard } from '@/components/PickupCard';
-import { NewGame } from '@/components/NewGame';
+import { JoinForm, NewGame } from '@/components/NewGame';
 import { Shortcuts } from '@/components/Shortcuts';
 import { arrange } from '@/lib/home';
 import { myPitches } from '@/lib/bookingServer';
@@ -39,8 +39,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         </Link>
       ))}
       <BookBanner />
-      {!empty && <Shortcuts error={errore} />}
-      {empty ? <><Welcome /><Shortcuts error={errore} /></> : (
+      {!empty && <Shortcuts />}
+      {empty ? <><Welcome /><Shortcuts /></> : (
         <>
           <div className="mb-4 mt-6 flex items-center justify-between gap-3">
             <h1 className="display text-[clamp(34px,10vw,46px)]">{t('I tuoi giochi')}</h1>
@@ -57,6 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           )}
         </>
       )}
+      <div className="card mt-6"><JoinForm error={errore} /></div>
       {leagues.length > 0 && <LiveRefresh competitions={[...new Set(leagues.flatMap((g) => g.competitions))].sort()} />}
 
       <div className="mt-6">

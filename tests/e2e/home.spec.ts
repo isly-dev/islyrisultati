@@ -12,7 +12,6 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   const p = await phone(browser);
   await p.goto('/');
   await login(p, 'home@example.com');
-  await p.getByRole('button', { name: 'Codice invito' }).click();
   await p.getByLabel('Ho un codice invito').fill('sbagliato');
   await p.getByRole('button', { name: 'Entra' }).click();
   await expect(p.getByText('Codice invito non valido')).toBeVisible();
