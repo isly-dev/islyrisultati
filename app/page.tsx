@@ -11,7 +11,6 @@ import { lastPickup, myPickups } from '@/lib/pickupServer';
 import { PickupCard, PickupLine, ReplayCard } from '@/components/PickupCard';
 import { JoinForm } from '@/components/JoinForm';
 import { Shortcuts } from '@/components/Shortcuts';
-import { fold } from '@/lib/home';
 import { myPitches } from '@/lib/bookingServer';
 import { Welcome } from '@/components/Welcome';
 import { getT } from '@/lib/lang';
@@ -25,21 +24,17 @@ function Title({ id, text, href, add }: { id: string; text: string; href: string
   );
 }
 
-/** Gli altri giochi dello stesso tipo, nello stesso riquadro del primo. */
-function More({ title, tone, rows, open }: { title: string; tone: string; rows: ReactNode[]; open: (n: number) => string }) {
-  if (!rows.length) return null;
-  const { small, hidden } = fold(rows);
+/** Gli altri giochi dello stesso tipo, chiusi in una riga: così la sezione dopo resta vicina. */
+function More({ tone, rows, label, note }: { tone: string; rows: ReactNode[]; label: string; note?: string | false }) {
+  if (rows.length < 2) return rows.length ? <div className={tone}>{rows}</div> : null; // nasconderne uno solo non fa risparmiare posto
   return (
-    <div className={tone}>
-      <h3 className="px-3.5 pb-1.5 pt-3 text-sm font-semibold">{title}</h3>
-      {small}
-      {hidden.length > 0 && (
-        <details className="group">
-          <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-center text-[15px] font-semibold underline group-open:hidden [&::-webkit-details-marker]:hidden">{open(hidden.length)}</summary>
-          {hidden}
-        </details>
-      )}
-    </div>
+    <details className={`group ${tone}`}>
+      <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2 [&::-webkit-details-marker]:hidden">
+        <span><b className="block font-semibold">{label}</b>{note && <small className="block text-sm font-semibold text-accent">{note}</small>}</span>
+        <span aria-hidden className="rotate-90 font-cond text-2xl transition-transform group-open:-rotate-90">›</span>
+      </summary>
+      {rows}
+    </details>
   );
 }
 
@@ -53,6 +48,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const [pickup, ...pickupsAfter] = pickups;
   // prima le leghe con una partita in corso, poi quella che gioca prima
   const [league, ...leaguesAfter] = leagues.sort((a, b) => (a.at === b.at ? 0 : a.at - b.at));
+  const left = leaguesAfter.reduce((n, g) => n + g.left, 0);
+  const playing = !!(pickup || last);
 
   return (
     <main>
@@ -62,17 +59,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           {p.waiting > 0 ? <span className="font-cond text-[30px] leading-none text-accent">{p.waiting}</span> : <span className="font-cond text-2xl">›</span>}
         </Link>
       ))}
-      <BookBanner />
-      {!empty && <Shortcuts />}
+      {!playing && <BookBanner />}
+      {!empty && <Shortcuts playing={playing} />}
       {empty ? <><Welcome /><Shortcuts /></> : (
         <>
           <h1 className="sr-only">{t('I tuoi giochi')}</h1>
-          {(pickup || last) && (
+          {playing && (
             <section aria-labelledby="calcetto">
               <Title id="calcetto" text={t('Calcetto')} href="/partitella/nuova" add={t('Nuova partita')} />
               <div className="turf overflow-hidden shadow-lift [border-radius:14px]">
                 {pickup && <PickupCard p={pickup} userId={user.id} />}
-                <More title={t('Prossime partite')} tone="bg-black/25" open={(n) => t('Altre {n} partite', { n })}
+                <More tone="bg-black/25" label={t('Altre {n} partite', { n: pickupsAfter.length })}
                   rows={pickupsAfter.map((p) => <PickupLine key={p.code} p={p} userId={user.id} />)} />
                 {last && <ReplayCard p={last} />}
               </div>
@@ -87,14 +84,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                   <span aria-hidden className="font-cond text-2xl">›</span>
                 </Link>
               )}
-              <More title={t('Le altre leghe')} tone="bg-tint" open={(n) => t('Altre {n} leghe', { n })}
+              <More tone="bg-tint" label={t('Altre {n} leghe', { n: leaguesAfter.length })}
+                note={left > 0 && t(left === 1 ? '1 pronostico da fare' : '{n} pronostici da fare', { n: left })}
                 rows={leaguesAfter.map((g) => <LeagueRow key={g.id} g={g} />)} />
             </div>
           </section>
         </>
       )}
       <div className="card mt-6"><JoinForm error={errore} /></div>
-      {leagues.length > 0 && <LiveRefresh competitions={[...new Set(leagues.flatMap((g) => g.competitions))].sort()} />}
+      {/* anche senza leghe: riaprendo l'app il giorno dopo, "Stasera" va ricalcolato */}
+      {!empty && <LiveRefresh competitions={[...new Set(leagues.flatMap((g) => g.competitions))].sort()} />}
 
       <div className="mt-6">
         <PushSettings compact />

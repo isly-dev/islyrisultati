@@ -28,11 +28,11 @@ export function LiveRefresh({ competitions }: { competitions: string[] }) {
     };
 
     const supabase = createClient();
-    const channel = supabase
+    const channel = list ? supabase
       .channel(`partite-${list}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: `competition=in.(${list})` }, onMatch);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: `competition=in.(${list})` }, onMatch) : null;
     // senza la sessione la diretta entra da anonima e le partite non le arrivano
-    supabase.auth.getSession()
+    if (channel) supabase.auth.getSession()
       .then(({ data }) => supabase.realtime.setAuth(data.session?.access_token ?? null))
       .then(() => channel.subscribe());
 
@@ -45,7 +45,7 @@ export function LiveRefresh({ competitions }: { competitions: string[] }) {
     return () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [list, router]);
   return null;

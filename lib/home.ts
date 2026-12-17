@@ -23,9 +23,3 @@ export function nextUp<M extends MatchLite>(matches: M[], mine: Set<number>, now
   return { kind: 'none' as const, match: null, more: 0, left, at };
 }
 
-/** Sotto il primo gioco gli altri stanno su una riga: oltre tre si aprono a richiesta. */
-export function fold<G>(games: G[], rows = 3) {
-  // nascondere un solo gioco non fa risparmiare posto
-  const shown = games.length === rows + 1 ? games.length : rows;
-  return { small: games.slice(0, shown), hidden: games.slice(shown) };
-}

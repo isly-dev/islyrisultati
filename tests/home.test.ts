@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MatchLite } from '../lib/engine';
-import { fold, nextUp } from '../lib/home';
+import { nextUp } from '../lib/home';
 
 const now = Date.parse('2026-12-17T20:00:00Z'), H = 3600_000;
 const m = (id: number, h: number, status = 'TIMED', matchday = 1): MatchLite =>
@@ -19,9 +19,4 @@ test('in corso, poi la prima senza pronostico, poi la prossima', () => {
 test('rinviate, finite e partite rimaste senza risultato non contano', () => {
   assert.equal(nextUp([m(1, -3.5), m(2, 3, 'POSTPONED'), m(3, -2, 'FINISHED')], new Set(), now).kind, 'none');
   assert.equal(nextUp([m(1, -0.1)], new Set(), now).kind, 'live'); // appena iniziata, prima del primo aggiornamento
-});
-
-test('tanti giochi: tre righe, gli altri si aprono, ma mai uno solo nascosto', () => {
-  const n = (x: number) => Object.values(fold(Array.from({ length: x }))).map((l) => l.length);
-  assert.deepEqual([0, 3, 4, 5].map(n), [[0, 0], [3, 0], [4, 0], [3, 2]]);
 });

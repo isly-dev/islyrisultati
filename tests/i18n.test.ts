@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { COMPETITIONS, assignRounds } from '../lib/competitions';
 import { EN } from '../lib/en';
 import { roundName } from '../lib/engine';
-import { fmtDay, fmtRange, inline } from '../lib/format';
+import { fmtDay, fmtRange, inline, nearDay } from '../lib/format';
 import { langOf, ordinal, translator } from '../lib/i18n';
 import { reminderText } from '../lib/notifyText';
 import { roundText, weekOf } from '../lib/weeks';
@@ -46,6 +46,16 @@ test('turni e date', () => {
   assert.equal(fmtRange(['2026-12-19T19:00:00Z', '2026-12-21T19:00:00Z'], 'en'), '19 – 21 December');
   assert.deepEqual([1, 2, 3, 4, 11, 22].map((n) => ordinal(n, 'en')), ['1st', '2nd', '3rd', '4th', '11th', '22nd']);
   assert.equal(ordinal(3, 'it'), '3°');
+});
+
+test('stasera, oggi, domani: conta il giorno in Italia', () => {
+  const near = (iso: string, now: string, t = it) => nearDay(iso, t, now);
+  assert.equal(near('2026-12-17T19:30:00Z', '2026-12-17T08:00:00Z'), 'Stasera');
+  assert.equal(near('2026-12-17T14:00:00Z', '2026-12-17T08:00:00Z'), 'Oggi');
+  assert.equal(near('2026-12-18T19:00:00Z', '2026-12-17T23:30:00Z'), 'Stasera'); // in Italia è già il 18
+  assert.equal(near('2026-12-18T19:00:00Z', '2026-12-17T22:30:00Z', en), 'Tomorrow');
+  assert.equal(near('2026-12-19T19:00:00Z', '2026-12-17T08:00:00Z'), 'Sabato 19 dicembre');
+  assert.equal(near('2027-03-28T18:00:00Z', '2027-03-27T22:30:00Z'), 'Domani'); // cambio dell'ora
 });
 
 test('vale la scelta, poi il telefono', () => {
