@@ -25,7 +25,12 @@ export async function login(page: Page, email: string) {
   await page.getByRole('button', { name: /^(Conferma codice|Confirm code)$/ }).click();
 }
 
-export const phone = async (browser: Browser) => (await browser.newContext()).newPage();
+export const phone = async (browser: Browser) => {
+  const context = await browser.newContext();
+  // senza, il pannello di condivisione del Mac si apre davvero e blocca la pagina
+  await context.addInitScript(() => { navigator.share = async () => {}; });
+  return context.newPage();
+};
 
 export async function noSideScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), page.url()).toBeLessThanOrEqual(0);

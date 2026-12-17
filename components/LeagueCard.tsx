@@ -15,11 +15,10 @@ export function LeagueCard({ g }: { g: League }) {
   const [saved, setSaved] = useState<string | null>(null);
   const m = g.match, base = `/g/${g.id}`;
   return (
-    <section aria-label={g.name} className="card my-2.5 !px-3.5 !py-0">
+    <section aria-label={g.name} className="px-3.5">
       <Link href={base} className="flex items-center justify-between gap-3 py-3">
         <span className="min-w-0">
-          <small className="block text-[13px] font-semibold text-accent">{t('Pronostici')}</small>
-          <b className="block font-semibold [overflow-wrap:anywhere]">{g.name}</b>
+          <b className="block text-lg font-semibold [overflow-wrap:anywhere]">{g.name}</b>
           <small className="text-sm text-muted">{g.comp}</small>
         </span>
         <span aria-hidden className="font-cond text-2xl">›</span>
@@ -44,7 +43,7 @@ export function LeagueRow({ g }: { g: League }) {
   const t = useT();
   const m = g.match;
   return (
-    <Link href={g.kind === 'todo' ? `/g/${g.id}/pronostici` : `/g/${g.id}`} className="lift my-2.5 flex min-h-[64px] items-center justify-between gap-3 border border-line bg-paper px-3.5 py-2.5 shadow-lift">
+    <Link href={g.kind === 'todo' ? `/g/${g.id}/pronostici` : `/g/${g.id}`} className="flex min-h-[60px] items-center justify-between gap-3 border-t border-line px-3.5 py-2">
       <span className="min-w-0">
         <b className="block truncate font-semibold">{g.name}</b>
         <small className="block text-sm text-muted">

@@ -49,8 +49,7 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   if (process.env.FOTO) await p.screenshot({ path: 'foto/live-notte.png' });
 
   // calcetto: si invita da qui, e chi aveva detto no ci ripensa con un tocco
-  await p.getByRole('button', { name: 'Nuovo' }).click();
-  await p.getByRole('link', { name: /Organizza un calcetto/ }).click();
+  await p.goto('/partitella/nuova');
   await p.getByText('Gli amici ti vedono come').click();
   await p.getByLabel('Il tuo nome').fill('Casa');
   await p.getByRole('button', { name: 'Crea e invita' }).click();
@@ -71,9 +70,9 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   await p.getByRole('button', { name: 'Ci sono' }).click();
   await expect(p.getByRole('button', { name: 'Invita su WhatsApp' })).toBeVisible();
 
-  // tanti giochi: in grande uno per tipo, gli altri su una riga
+  // tanti giochi: calcetto e pronostici separati, sotto il primo gli altri dello stesso tipo
   const when = (d: number) => new Date(Date.now() + d * 24 * HOUR).toISOString();
-  for (const d of [3, 4, 5]) expect((await db.rpc('pickup_create', { p_owner: user, p_name: 'Casa', p_kickoff: when(d), p_size: 10, p_pitch: null, p_place: `Campo ${d}`, p_price: null })).error).toBeNull();
+  for (const d of [3, 4, 5, 6, 7]) expect((await db.rpc('pickup_create', { p_owner: user, p_name: 'Casa', p_kickoff: when(d), p_size: 10, p_pitch: null, p_place: `Campo ${d}`, p_price: null })).error).toBeNull();
   for (const n of ['Lega due', 'Lega tre']) {
     await p.goto('/nuovo');
     await p.getByLabel('Nome del gioco').fill(n);
@@ -82,10 +81,15 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   }
   await p.goto('/');
   await expect(p.getByRole('button', { name: 'Invita su WhatsApp' })).toHaveCount(1);
-  const more = p.getByText('Altri 2 giochi');
-  await expect(p.getByText('Campo 5')).toBeHidden();
+  const calcetto = p.getByRole('region', { name: 'Calcetto' }), pronostici = p.getByRole('region', { name: 'Pronostici' });
+  await expect(calcetto.getByText('Campo 3')).toBeVisible();
+  await expect(calcetto.getByText('Lega due')).toHaveCount(0);
+  await expect(pronostici.getByRole('link', { name: /^Lega/ })).toHaveCount(3);
+  await expect(pronostici.getByText('Campo 3')).toHaveCount(0);
+  const more = calcetto.getByText('Altre 2 partite');
+  await expect(p.getByText('Campo 7')).toBeHidden();
   await noSideScroll(p);
   if (process.env.FOTO) for (const s of ['notte', 'giorno', 'tabellone']) { await p.evaluate((x) => { document.documentElement.dataset.theme = x; }, s); await p.waitForTimeout(500); await p.screenshot({ path: `foto/tanti-${s}.png`, fullPage: true }); }
   await more.click();
-  await expect(p.getByText('Campo 5')).toBeVisible();
+  await expect(p.getByText('Campo 7')).toBeVisible();
 });

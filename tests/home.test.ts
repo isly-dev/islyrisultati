@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MatchLite } from '../lib/engine';
-import { arrange, nextUp } from '../lib/home';
+import { fold, nextUp } from '../lib/home';
 
 const now = Date.parse('2026-12-17T20:00:00Z'), H = 3600_000;
 const m = (id: number, h: number, status = 'TIMED', matchday = 1): MatchLite =>
@@ -21,12 +21,7 @@ test('rinviate, finite e partite rimaste senza risultato non contano', () => {
   assert.equal(nextUp([m(1, -0.1)], new Set(), now).kind, 'live'); // appena iniziata, prima del primo aggiornamento
 });
 
-test('tanti giochi: in grande il primo di ogni tipo, poi righe, e oltre tre si aprono', () => {
-  const g = (s: string) => [...s].map((type, n) => ({ type, n }));
-  const ids = (s: string) => Object.values(arrange(g(s))).map((x) => x.map((y) => y.n));
-  assert.deepEqual(ids(''), [[], [], []]);
-  assert.deepEqual(ids('lc'), [[0, 1], [], []]);
-  assert.deepEqual(ids('llcl'), [[0, 2], [1, 3], []]);
-  assert.deepEqual(ids('lclclc'), [[0, 1], [2, 3, 4, 5], []]); // uno solo in più: si mostra
-  assert.deepEqual(ids('lclclcl'), [[0, 1], [2, 3, 4], [5, 6]]);
+test('tanti giochi: tre righe, gli altri si aprono, ma mai uno solo nascosto', () => {
+  const n = (x: number) => Object.values(fold(Array.from({ length: x }))).map((l) => l.length);
+  assert.deepEqual([0, 3, 4, 5].map(n), [[0, 0], [3, 0], [4, 0], [3, 2]]);
 });

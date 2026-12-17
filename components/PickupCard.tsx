@@ -33,19 +33,18 @@ export async function PickupCard({ p, userId }: { p: Pickup; userId: string }) {
   const when = `${fmtDay(p.kickoff, t.lang)}, ${fmtTime(p.kickoff)}`;
   const open = !p.cancelled && +new Date(p.kickoff) > Date.now();
   return (
-    <section aria-label={when} className="card my-2.5 overflow-hidden !p-0">
+    <section aria-label={when}>
       <Link href={`/p/${p.code}`} className="block">
         <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3">
           <span>
-            <small className="block text-[13px] font-semibold text-accent">{t('Calcetto con gli amici')}</small>
-            <b className="block font-semibold">{when}</b>
-            <small className="text-sm text-muted">{[p.place ?? t('Campo da decidere'), p.booking?.status === 'confirmed' ? t('Prenotato') : p.booking?.status === 'requested' && t('In attesa del gestore'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
+            <b className="block text-lg font-semibold leading-tight">{when}</b>
+            <small className="text-sm opacity-85">{[p.place ?? t('Campo da decidere'), p.booking?.status === 'confirmed' ? t('Prenotato') : p.booking?.status === 'requested' && t('In attesa del gestore'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
           </span>
           <span className="font-cond text-[30px] font-bold leading-none tabular-nums">{l.playing.length}/{p.size}</span>
         </span>
-        <span className="turf block px-3 py-3"><Shirts p={p} userId={userId} /></span>
+        <span className="block px-3 pb-3.5 pt-1"><Shirts p={p} userId={userId} /></span>
       </Link>
-      {open && (me && !me.going ? <div className="px-3.5 pb-3.5 pt-3"><Join code={p.code} name={me.name} full={l.missing <= 0} /></div>
+      {open && (me && !me.going ? <div className="px-3.5 pb-3.5 [&_[role=alert]]:text-inherit"><Join code={p.code} name={me.name} full={l.missing <= 0} /></div>
         : l.missing > 0 && <div className="-mt-1 px-3.5 pb-3.5"><ShareButton main path={`/p/${p.code}`} text={`${t('Calcetto')} ${inline(when, t.lang)}${p.place ? `, ${p.place}` : ''}. ${missingText(l.missing, t)}: ${t('rispondi qui')}`} /></div>)}
     </section>
   );
@@ -81,14 +80,28 @@ export async function PickupRow({ p, userId }: { p: Pickup; userId: string }) {
   );
 }
 
+/** In pagina iniziale, sotto la prima partita: le altre, una riga per una. */
+export async function PickupLine({ p, userId }: { p: Pickup; userId: string }) {
+  const t = await getT();
+  return (
+    <Link href={`/p/${p.code}`} className="flex min-h-[60px] items-center justify-between gap-3 border-t border-white/20 px-3.5 py-2">
+      <span className="min-w-0">
+        <b className="block font-semibold">{fmtDay(p.kickoff, t.lang)}, {fmtTime(p.kickoff)}</b>
+        <small className="block text-sm opacity-85">{[p.place ?? t('Campo da decidere'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
+      </span>
+      <span className="font-cond text-2xl tabular-nums">{lineup(p).playing.length}/{p.size}</span>
+    </Link>
+  );
+}
+
 /** Chi ha organizzato l'ultima riparte da quella: giorno, ora, campo e giocatori sono già scelti. */
 export async function ReplayCard({ p }: { p: LastPickup }) {
   const t = await getT();
   return (
-    <section aria-label={t('Rigioca')} className="card my-2.5 flex items-center justify-between gap-3">
+    <section aria-label={t('Rigioca')} className="flex items-center justify-between gap-3 border-t border-white/20 px-3.5 py-3 first:border-0">
       <span className="min-w-0">
         <b className="block font-semibold">{t('Si rigioca?')}</b>
-        <small className="block text-sm text-muted">{[fmtDay(p.kickoff, t.lang), p.place].filter(Boolean).join(' · ')}</small>
+        <small className="block text-sm opacity-85">{[fmtDay(p.kickoff, t.lang), p.place].filter(Boolean).join(' · ')}</small>
       </span>
       <Link href={`/partitella/nuova?rigioca=${p.code}`} className="btn-primary shrink-0">{t('Rigioca')}</Link>
     </section>
