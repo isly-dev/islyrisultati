@@ -22,3 +22,15 @@ export function nextUp<M extends MatchLite>(matches: M[], mine: Set<number>, now
   if (open.length) return { kind: 'next' as const, match: open[0], more: 0, left, at };
   return { kind: 'none' as const, match: null, more: 0, left, at };
 }
+
+/**
+ * Tiene in ordine la pagina quando i giochi sono tanti: in grande solo il primo di ogni tipo,
+ * gli altri su una riga, e oltre tre si aprono a richiesta. I giochi arrivano già in ordine di data.
+ */
+export function arrange<G extends { type: string }>(games: G[], rows = 3) {
+  const big = games.filter((g, i) => games.findIndex((x) => x.type === g.type) === i);
+  const small = games.filter((g) => !big.includes(g));
+  // nascondere un solo gioco non fa risparmiare posto
+  const shown = small.length === rows + 1 ? small.length : rows;
+  return { big, small: small.slice(0, shown), hidden: small.slice(shown) };
+}

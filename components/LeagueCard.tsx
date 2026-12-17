@@ -39,6 +39,25 @@ export function LeagueCard({ g }: { g: League }) {
   );
 }
 
+/** Dalla seconda lega in poi: una riga, con la sola cosa che conta adesso. */
+export function LeagueRow({ g }: { g: League }) {
+  const t = useT();
+  const m = g.match;
+  return (
+    <Link href={g.kind === 'todo' ? `/g/${g.id}/pronostici` : `/g/${g.id}`} className="lift my-2.5 flex min-h-[64px] items-center justify-between gap-3 border border-line bg-paper px-3.5 py-2.5 shadow-lift">
+      <span className="min-w-0">
+        <b className="block truncate font-semibold">{g.name}</b>
+        <small className="block text-sm text-muted">
+          {g.kind === 'live' && m ? <>{m.home} {m.h}–{m.a} {m.away}, <span className="font-semibold text-accent"><Minute id={m.id} minute={m.minute} text={m.label} /></span></>
+            : g.left > 0 ? <span className="font-semibold text-accent">{t(g.left === 1 ? '1 pronostico da fare' : '{n} pronostici da fare', { n: g.left })}</span>
+              : g.kind === 'next' ? t('Tutti inseriti') : g.comp}
+        </small>
+      </span>
+      <span aria-hidden className="font-cond text-2xl">›</span>
+    </Link>
+  );
+}
+
 function Live({ m, base, more }: { m: Match; base: string; more: number }) {
   const t = useT();
   // il punteggio di quando si è aperta la pagina: se cambia davanti agli occhi, la casella si accende

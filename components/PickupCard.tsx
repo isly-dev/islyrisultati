@@ -74,7 +74,7 @@ export async function PickupRow({ p, userId }: { p: Pickup; userId: string }) {
     <Link href={`/p/${p.code}`} className="lift my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border border-line bg-paper px-3.5 py-3 shadow-lift">
       <span>
         <b className="block font-semibold">{fmtDay(p.kickoff, t.lang)}, {fmtTime(p.kickoff)}</b>
-        <small className="text-sm text-muted">{[p.place ?? t('Campo da decidere'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
+        <small className="text-sm text-muted">{[t('Calcetto'), p.place ?? t('Campo da decidere'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="font-cond text-2xl tabular-nums">{lineup(p).playing.length}/{p.size}</span>
     </Link>
