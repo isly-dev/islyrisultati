@@ -91,6 +91,7 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
         <p className="mt-2 text-[17px] font-semibold">{t('{n} su {totale}', { n: l.playing.length, totale: p.size })}. {missingText(l.missing, t)}</p>
       </section>
 
+      {mine && started && !p.cancelled && <Link href={`/partitella/nuova?rigioca=${code}`} className="btn-primary mt-4 w-full">{t('Rigioca la settimana prossima')}</Link>}
       {mine && open && cambiata && <p role="status" className="mt-4 text-[15px] font-semibold">{t('Partita cambiata. Manda di nuovo il link al gruppo: chi ha risposto senza account non riceve avvisi.')}</p>}
       {open && <ShareButton text={inviteText} main={mine && (l.missing > 0 || !!cambiata)} />}
 

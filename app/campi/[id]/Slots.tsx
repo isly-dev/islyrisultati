@@ -9,13 +9,13 @@ import { share } from '@/lib/pickup';
 import type { Court, Slot } from '@/lib/booking';
 import { useT } from '@/components/Lang';
 
-export function Slots({ courts, slots, code, logged, name: initial, here, onStale }: { courts: Court[]; slots: Slot[]; code: string | null; logged: boolean; name: string; here: string; onStale?: () => void }) {
+export function Slots({ courts, slots, code, logged, name: initial, here, time, onStale }: { courts: Court[]; slots: Slot[]; code: string | null; logged: boolean; name: string; here: string; time?: string; onStale?: () => void }) {
   const t = useT();
   const router = useRouter();
   // chi entra con l'email a metà ritrova l'orario che aveva scelto, se è ancora libero
   const chosen = useSearchParams().get('scelto');
   const idOf = (s: Slot) => `${s.court}|${s.start}`;
-  const [pick, setPick] = useState<Slot | null>(() => slots.find((s) => s.free && idOf(s) === chosen) ?? null);
+  const [pick, setPick] = useState<Slot | null>(() => slots.find((s) => s.free && (time ? fmtTime(s.start) === time : idOf(s) === chosen)) ?? null);
   const [name, setName] = useState(initial);
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);

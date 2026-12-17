@@ -180,3 +180,38 @@ test('chi vuole solo prenotare: dal campo alla prenotazione, entrando a metà', 
   await expect(p).toHaveURL(/\/campi$/);
   await noSideScroll(p);
 });
+
+test('rigioca: la partita di prima, una settimana dopo', async ({ browser }) => {
+  const db = admin(), p = await phone(browser);
+  await p.goto('/partitella/nuova');
+  await login(p, 'rigioca@example.com');
+  await p.getByLabel('Campo', { exact: true }).selectOption('altro');
+  await p.getByLabel('Dove si gioca').fill('Oratorio');
+  await p.getByRole('button', { name: '21:30' }).click();
+  await p.getByText('7', { exact: true }).click();
+  await p.getByRole('button', { name: 'Crea e invita' }).click();
+  await expect(p).toHaveURL(/\/p\/[0-9a-f]{16}$/);
+  const old = new URL(p.url()).pathname, code = old.slice(3);
+  await p.goto('/');
+  await expect(p.getByRole('link', { name: 'Rigioca' })).toHaveCount(0); // deve ancora giocarsi
+  const { data } = await db.from('pickups').select('kickoff').eq('code', code).single();
+  const back = (days: number) => new Date(+new Date(data!.kickoff) - days * 86_400_000).toISOString();
+  expect((await db.from('pickups').update({ kickoff: back(4), created_at: back(8) }).eq('code', code)).error).toBeNull();
+
+  await p.goto(old);
+  await expect(p.getByRole('link', { name: 'Rigioca la settimana prossima' })).toBeVisible();
+  await p.goto('/');
+  if (process.env.FOTO) await p.screenshot({ path: 'foto/rigioca-home.png' });
+  await p.getByRole('link', { name: 'Rigioca' }).click();
+  await expect(p.getByRole('button', { name: '21:30' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(p.getByLabel('Dove si gioca')).toHaveValue('Oratorio');
+  if (process.env.FOTO) { await p.waitForTimeout(600); await p.screenshot({ path: 'foto/rigioca.png', fullPage: true }); }
+  await p.getByRole('button', { name: 'Crea e invita' }).click();
+  await expect(p).toHaveURL(/\/p\/[0-9a-f]{16}$/);
+  expect(new URL(p.url()).pathname).not.toBe(old);
+  await expect(p.getByText(/^1 su 14/)).toBeVisible();
+  const { data: now } = await db.from('pickups').select('kickoff').eq('code', new URL(p.url()).pathname.slice(3)).single();
+  expect(+new Date(now!.kickoff) - +new Date(back(4))).toBe(7 * 86_400_000);
+  await p.goto('/');
+  await expect(p.getByRole('link', { name: 'Rigioca' })).toHaveCount(0); // già rifatta
+});

@@ -1,6 +1,7 @@
 // Partitella: chi gioca, chi aspetta e le due squadre. Logica pura, testata.
 
-import { euro } from './format';
+import { addDays } from './booking';
+import { euro, fmtTime, romeDay, romeToISO } from './format';
 import type { Lang, T } from './i18n';
 
 export type Player = { id: string; user_id: string | null; guest_id: string | null; name: string; going: boolean; side: 0 | 1 | null };
@@ -44,6 +45,14 @@ export function shuffleSides(players: Player[], random = Math.random): Record<st
 export function share(price: number | null, size: number, lang: Lang) {
   if (!price) return null;
   return euro(Math.ceil((price / size) * 10) / 10, lang);
+}
+
+/** Rigioca: stesso giorno della settimana e stessa ora italiana, la prima volta che deve ancora venire. */
+export function nextWeek(kickoff: string, now = Date.now()) {
+  const time = fmtTime(kickoff);
+  let day = romeDay(kickoff);
+  do day = addDays(day, 7); while (+new Date(romeToISO(`${day}T${time}`)) <= now);
+  return { day, time };
 }
 
 /** Nome mostrato agli altri: una riga, al massimo 20 caratteri. */

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Header } from '@/components/ui';
-import { PickupHero, PickupRow } from '@/components/PickupCard';
+import { PickupHero, PickupRow, ReplayCard } from '@/components/PickupCard';
 import { getUser } from '@/lib/group';
-import { myPickups } from '@/lib/pickupServer';
+import { lastPickup, myPickups } from '@/lib/pickupServer';
 import { getT, pageTitle } from '@/lib/lang';
 
 export const generateMetadata = pageTitle('Partitella');
@@ -10,7 +10,7 @@ export const generateMetadata = pageTitle('Partitella');
 export default async function PartitellaPage() {
   const t = await getT();
   const user = await getUser();
-  const [next, ...others] = await myPickups(user.id);
+  const [[next, ...others], last] = await Promise.all([myPickups(user.id), lastPickup(user.id)]);
   return (
     <main>
       <Header title={t('Partitella')} back="/" />
@@ -20,6 +20,7 @@ export default async function PartitellaPage() {
           <p className="mb-5">{t('Scegli giorno e campo, poi manda il link nel gruppo WhatsApp. Gli amici rispondono senza scaricare niente.')}</p>
         </>
       )}
+      {last && <ReplayCard p={last} />}
       {others.map((p) => <PickupRow key={p.code} p={p} userId={user.id} />)}
       <div className="mt-5 space-y-3">
         <Link href="/partitella/nuova" className={`${next ? 'btn-ghost' : 'btn-primary'} w-full`}>{t('Nuova partita')}</Link>

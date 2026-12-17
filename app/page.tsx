@@ -7,8 +7,8 @@ import { BookBanner } from '@/components/BookBanner';
 import { LeagueCard } from '@/components/LeagueCard';
 import { LiveRefresh } from '@/components/LiveRefresh';
 import { myLeagues } from '@/lib/homeServer';
-import { myPickups } from '@/lib/pickupServer';
-import { PickupCard } from '@/components/PickupCard';
+import { lastPickup, myPickups } from '@/lib/pickupServer';
+import { PickupCard, ReplayCard } from '@/components/PickupCard';
 import { JoinForm, NewGame } from '@/components/NewGame';
 import { myPitches } from '@/lib/bookingServer';
 import { Welcome } from '@/components/Welcome';
@@ -19,8 +19,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const t = await getT();
   const user = await getUser();
   const supabase = await createClient();
-  const [leagues, pickups, pitches] = await Promise.all([myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id)]);
-  const empty = !pickups.length && !leagues.length;
+  const [leagues, pickups, pitches, last] = await Promise.all([myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id), lastPickup(user.id)]);
+  const empty = !pickups.length && !leagues.length && !last;
   // prima le partite in corso, poi quello che viene prima
   const cards = [
     ...pickups.map((p) => ({ key: p.code, at: +new Date(p.kickoff), card: <PickupCard p={p} userId={user.id} /> })),
@@ -42,6 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             <h1 className="display text-[clamp(34px,10vw,46px)]">{t('I tuoi giochi')}</h1>
             <NewGame />
           </div>
+          {last && <ReplayCard p={last} />}
           {cards.map((c) => <Fragment key={c.key}>{c.card}</Fragment>)}
         </>
       )}

@@ -17,8 +17,8 @@ const TIMES = ['18:00', '19:00', '20:00', '20:30', '21:00', '21:30', '22:00'];
  * Dove, quando e in quanti, quasi tutto con un tocco. Serve a creare e a modificare (code).
  * Se il campo si prenota dall'app, al posto dell'ora ci sono i suoi orari liberi e si prenota da qui.
  */
-export function PickupForm({ action, days, pitches, start, name, askName, code, error, children }: {
-  action: (f: FormData) => Promise<void>; days: Day[]; pitches: Pitch[]; start: PickupStart; name: string; askName?: boolean; code?: string; error?: string; children: ReactNode;
+export function PickupForm({ action, days, pitches, start, name, askName, replay, code, error, children }: {
+  action: (f: FormData) => Promise<void>; days: Day[]; pitches: Pitch[]; start: PickupStart; name: string; askName?: boolean; replay?: boolean; code?: string; error?: string; children: ReactNode;
 }) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function PickupForm({ action, days, pitches, start, name, askName, code, 
   const [day, setDay] = useState(start.day);
   const [time, setTime] = useState(start.time);
   const managed = !!pitches.find((p) => p.id === pitch)?.managed;
-  const week = managed ? days : days.slice(0, 7);
+  const week = managed ? days : days.slice(0, 8); // fino allo stesso giorno della settimana prossima
   const [otherDay, setOtherDay] = useState(!week.some((d) => d.value === start.day));
   const [otherTime, setOtherTime] = useState(!TIMES.includes(start.time));
   // i giorni prenotabili sono solo quelli della striscia; gli altri campi ne mostrano meno, più "Altro giorno"
@@ -79,7 +79,7 @@ export function PickupForm({ action, days, pitches, start, name, askName, code, 
           <p className="label">{t('Orari liberi')}</p>
           {!calendar ? <p role="status" className="py-4 text-muted">{t('Un attimo…')}</p>
             : !calendar.calendar ? <button type="button" onClick={() => setAgain((n) => n + 1)} className="btn-ghost w-full">{t('Non c\'è connessione. Riprova.')}</button>
-              : <Slots key={which} courts={calendar.calendar.courts} slots={calendar.calendar.slots} code={code ?? null} logged name={name} here="" onStale={() => setAgain((n) => n + 1)} />}
+              : <Slots key={which} courts={calendar.calendar.courts} slots={calendar.calendar.slots} code={code ?? null} logged name={name} here="" time={replay ? start.time : undefined} onStale={() => setAgain((n) => n + 1)} />}
         </div>
       ) : (
         <form action={action} className="space-y-6">

@@ -3,6 +3,7 @@ import { Shirt } from '@/components/Turf';
 import { Join, ShareButton } from '@/app/p/[code]/controls';
 import { fmtDay, fmtTime, inline } from '@/lib/format';
 import { lineup, missingText, share, type Pickup } from '@/lib/pickup';
+import type { LastPickup } from '@/lib/pickupServer';
 import { getT } from '@/lib/lang';
 import type { T } from '@/lib/i18n';
 
@@ -77,5 +78,19 @@ export async function PickupRow({ p, userId }: { p: Pickup; userId: string }) {
       </span>
       <span className="font-cond text-2xl tabular-nums">{lineup(p).playing.length}/{p.size}</span>
     </Link>
+  );
+}
+
+/** Chi ha organizzato l'ultima riparte da quella: giorno, ora, campo e giocatori sono già scelti. */
+export async function ReplayCard({ p }: { p: LastPickup }) {
+  const t = await getT();
+  return (
+    <section aria-label={t('Rigioca')} className="card my-2.5 flex items-center justify-between gap-3">
+      <span className="min-w-0">
+        <b className="block font-semibold">{t('Si rigioca?')}</b>
+        <small className="block text-sm text-muted">{[fmtDay(p.kickoff, t.lang), p.place].filter(Boolean).join(' · ')}</small>
+      </span>
+      <Link href={`/partitella/nuova?rigioca=${p.code}`} className="btn-primary shrink-0">{t('Rigioca')}</Link>
+    </section>
   );
 }
