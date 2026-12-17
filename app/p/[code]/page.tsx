@@ -116,7 +116,7 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
           <div className="card my-3">
             <p className="font-semibold">{p.place}{(asked || confirmed) && `, ${p.booking!.court}`}</p>
             {p.address && <p className="text-sm text-muted">{p.address}, {p.city}</p>}
-            {p.price != null && p.price > 0 && <p className="text-sm text-muted">{t('{prezzo} in tutto, si paga al campo', { prezzo: euro(p.price, t.lang) })}</p>}
+            {p.price != null && p.price > 0 && <p className="text-sm text-muted">{t('{prezzo} in tutto, si paga al campo in contanti', { prezzo: euro(p.price, t.lang) })}</p>}
             {mine && open && asked && <p className="mt-2 text-[15px]">{t('L\'orario è tenuto per te. Se il gestore non risponde, chiamalo.')}</p>}
             {mine && open && p.booking?.status === 'declined' && <p className="mt-2 text-[15px] font-semibold text-danger">{t('Il gestore non può darti quest\'orario. Scegline un altro.')}</p>}
             {mine && open && p.managed && !asked && !confirmed && !p.booked && <Link href={`/campi/${p.pitch_id}?partita=${code}`} className="btn-primary mt-3 w-full">{t('Vedi gli orari liberi')}</Link>}

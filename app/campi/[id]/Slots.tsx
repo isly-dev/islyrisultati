@@ -67,7 +67,7 @@ export function Slots({ courts, slots, code, logged, name: initial, here, onStal
                 </div>
               )}
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-muted"><b className="block text-base text-ink">{fmtTime(pick.start)}, {court.name}</b>{t('{prezzo}, paghi al campo', { prezzo: euro(court.price, t.lang) })}</p>
+                <p className="text-sm text-muted"><b className="block text-base text-ink">{fmtTime(pick.start)}, {court.name}</b>{t('{prezzo}, paghi al campo in contanti', { prezzo: euro(court.price, t.lang) })}</p>
                 {logged ? <button disabled={pending} className="btn-primary px-6">{pending ? t('Un attimo…') : t('Prenota')}</button> : <Link href={`/login?next=${encodeURIComponent(`${here}&scelto=${encodeURIComponent(idOf(pick))}`)}`} className="btn-primary px-6">{t('Entra e prenota')}</Link>}
               </div>
               {logged && <p className="mt-2 text-[13px] text-muted">{t('Il numero lo vede solo il gestore.')}</p>}

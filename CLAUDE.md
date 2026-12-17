@@ -28,7 +28,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
 - **Dal browser si invita a scaricare l'app** (`components/GetApp.tsx`), con una striscia che si chiude per 7 giorni. Mai sulle pagine di invito.
 - **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa. Si può usare anche solo per prenotare un campo.
-- **Si paga al campo.** L'app non prende soldi.
+- **Si paga al campo, in contanti.** L'app non prende soldi.
 - **Panoramica:** le partite entrano al fischio d'inizio, quelle in corso stanno in alto. Niente griglia con tutte le partite.
 - **I pronostici degli altri restano coperti** fino al fischio d'inizio. Lo garantisce il database, non solo l'interfaccia.
 
