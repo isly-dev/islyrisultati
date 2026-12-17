@@ -1,7 +1,10 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import type { Pickup } from '@/lib/pickup';
+import { dayPart, romeDate } from '@/lib/format';
+import type { T } from '@/lib/i18n';
+import type { Invite, Pickup } from '@/lib/pickup';
+import { BOOK_DAYS } from '@/lib/booking';
 
 export const GUEST_COOKIE = 'ospite';
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -24,6 +27,19 @@ export async function getPickup(code: string): Promise<Pickup | null> {
   return data as Pickup | null;
 }
 
+/** Gli inviti per nome: vuoto se non è chi organizza. */
+export async function getInvites(code: string, owner: string): Promise<Invite[]> {
+  const { data, error } = await createAdminClient().rpc('pickup_invited', { p_code: code, p_owner: owner });
+  if (error) throw new Error(`inviti: ${error.message}`);
+  return data as Invite[];
+}
+
+/** Il nome scritto da chi ha invitato, finché nessuno ha risposto da quel link. */
+export async function inviteName(code: string, token: string): Promise<string | null> {
+  const { data } = await createAdminClient().rpc('pickup_invite_name', { p_code: code, p_token: token });
+  return (data as string | null) ?? null;
+}
+
 /** Le prossime partite di una persona. Se il database non è ancora aggiornato la home resta in piedi. */
 export async function myPickups(userId: string): Promise<Pickup[]> {
   const { data, error } = await createAdminClient().rpc('pickup_mine', { p_user: userId });
@@ -38,3 +54,9 @@ export async function getPitches(): Promise<Pitch[]> {
   if (error) { console.error('campi non letti', error.message); return []; }
   return data as Pitch[];
 }
+
+/** I giorni da toccare: una settimana, due se il campo si prenota dall'app. Scritti qui: telefono e server non sempre scrivono le date uguali. */
+export const formDays = (t: T) => Array.from({ length: BOOK_DAYS }, (_, i) => {
+  const value = romeDate(i);
+  return { value, short: i ? dayPart(value, t.lang, { weekday: 'short' }) : t('Oggi'), n: dayPart(value, t.lang, { day: 'numeric' }), long: dayPart(value, t.lang, { weekday: 'long', day: 'numeric', month: 'long' }) };
+});

@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Share } from '@capacitor/share';
 import { Section } from '@/components/ui';
-import { addFriend, answer, cancelCourt, cancelPickup, removePlayer, setBooked, shuffleTeams, type Result } from '@/app/partitella/actions';
+import { answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, shuffleTeams, uninvite, type Result } from '@/app/partitella/actions';
 import { useT } from '@/components/Lang';
 
 /** Esegue un'azione e tiene l'errore da mostrare. */
@@ -36,18 +37,18 @@ export function AutoRefresh() {
   return null;
 }
 
-export function Answer({ code, going, name: initial, full }: { code: string; going: boolean | null; name: string; full: boolean }) {
+export function Answer({ code, going, name: initial, full, invite }: { invite: string | null; code: string; going: boolean | null; name: string; full: boolean }) {
   const t = useT();
   const [name, setName] = useState(initial);
   const { pending, error, run } = useAction();
-  const send = (yes: boolean) => run(() => answer(code, yes, name));
+  const send = (yes: boolean) => run(() => answer(code, yes, name, invite));
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper pb-[calc(14px+var(--bottom))] pt-3 shadow-[0_-10px_24px_-14px_rgb(var(--shadow)/.45)]">
       <form className="mx-auto max-w-md px-[18px]" onSubmit={(e) => { e.preventDefault(); send(true); }}>
         {going === null && (
           <div className="mb-3 flex items-center gap-3">
             <label htmlFor="nome" className="shrink-0 font-semibold">{t('Il tuo nome')}</label>
-            <input id="nome" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="given-name" required />
+            <input id="nome" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('Come ti conoscono gli altri')} autoComplete="given-name" required />
           </div>
         )}
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-2.5">
@@ -75,20 +76,25 @@ export function Join({ code, name, full }: { code: string; name: string; full: b
   return <><button type="button" disabled={pending} onClick={() => run(() => answer(code, true, name))} className="btn-primary w-full">{pending ? t('Un attimo…') : full ? t('Mettimi in lista') : t('Ci sono')}</button><Err text={error} /></>;
 }
 
+/** Apre la condivisione del telefono; se non c'è, copia il link. */
+function useShare() {
+  const [copied, setCopied] = useState(false);
+  async function share(text: string, path?: string) {
+    const url = path ? location.origin + path : location.href.split(/[?#]/)[0];
+    try {
+      if ((await Share.canShare()).value) return await Share.share({ text, url });
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* annullato */ }
+  }
+  return { copied, share };
+}
+
 export function ShareButton({ text, main, path }: { text: string; main: boolean; path?: string }) {
   const t = useT();
-  const [copied, setCopied] = useState(false);
-  async function share() {
-    const url = path ? location.origin + path : location.href.split(/[?#]/)[0];
-    if ((await Share.canShare()).value) {
-      try { await Share.share({ text, url }); } catch { /* annullato */ }
-      return;
-    }
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-  return <button type="button" onClick={share} className={`${main ? 'btn-primary' : 'btn-ghost'} mt-4 w-full`}>{copied ? t('Link copiato') : t('Invita su WhatsApp')}</button>;
+  const { copied, share } = useShare();
+  return <button type="button" onClick={() => share(text, path)} className={`${main ? 'btn-primary' : 'btn-ghost'} mt-4 w-full`}>{copied ? t('Link copiato') : t('Invita su WhatsApp')}</button>;
 }
 
 /** Disdice solo il campo: la partita resta, con le risposte di tutti. */
@@ -109,22 +115,64 @@ export function CancelCourt({ code }: { code: string }) {
   );
 }
 
+/** Inviti per nome: ognuno ha un link suo, e qui si vede chi non ha ancora risposto. */
+export function Invites({ code, text, waiting }: { code: string; text: string; waiting: { token: string; name: string }[] }) {
+  const t = useT();
+  const { pending, error, run } = useAction();
+  const { copied, share } = useShare();
+  const [friend, setFriend] = useState('');
+  const send = (token: string) => share(text, `/p/${code}?per=${token}`);
+  const small = 'min-h-[44px] text-sm font-semibold';
+  return (
+    <>
+      <form className="mt-4" onSubmit={(e) => {
+        e.preventDefault();
+        let token: string | undefined;
+        run(async () => { const r = await inviteFriend(code, friend); token = r.token; return r; }, () => { setFriend(''); if (token) send(token); });
+      }}>
+        <label htmlFor="amico" className="label">{t('Invita un amico per nome')}</label>
+        <div className="flex gap-2.5">
+          <input id="amico" className="input" value={friend} onChange={(e) => setFriend(e.target.value)} maxLength={20} placeholder="Gianmarco" autoComplete="off" required />
+          <button disabled={pending} className="btn-ghost">{t('Invita')}</button>
+        </div>
+        <p className="mt-2 text-sm text-muted">{copied ? t('Link copiato') : t('Gli mandi un link solo suo: sai chi ha risposto, anche se si mette un altro nome.')}</p>
+      </form>
+      <Err text={error} />
+      {waiting.length > 0 && (
+        <>
+          <Section right={waiting.length}>{t('In attesa di risposta')}</Section>
+          <ul>
+            {waiting.map((x) => (
+              <li key={x.token} className="border-b border-line py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate font-semibold">{x.name}</span>
+                  <button type="button" onClick={() => send(x.token)} className="btn-ghost shrink-0" aria-label={t('Manda il link a {nome}', { nome: x.name })}>{t('Manda link')}</button>
+                </div>
+                <div className="flex gap-5">
+                  <button type="button" disabled={pending} onClick={() => run(() => answerFor(code, x.token, true))} className={small} aria-label={t('{nome} viene', { nome: x.name })}>{t('Viene')}</button>
+                  <button type="button" disabled={pending} onClick={() => run(() => answerFor(code, x.token, false))} className={small} aria-label={t('{nome} non viene', { nome: x.name })}>{t('Non viene')}</button>
+                  <button type="button" disabled={pending} onClick={() => run(() => uninvite(code, x.token))} className={`${small} ml-auto text-danger`} aria-label={t('Togli {nome}', { nome: x.name })}>{t('Togli')}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
 export function Organizer({ code, booked, manual, canShuffle, players }: { code: string; booked: boolean; manual: boolean; canShuffle: boolean; players: { id: string; name: string }[] }) {
   const t = useT();
   const { pending, error, run } = useAction();
-  const [friend, setFriend] = useState('');
   const [asking, setAsking] = useState(false);
   return (
     <>
       <Section>{t('Organizzi tu')}</Section>
       <div className="mt-3 space-y-3">
+        <Link href={`/p/${code}/modifica`} className="btn-ghost w-full">{t('Cambia giorno, ora o campo')}</Link>
         {manual && <button type="button" disabled={pending} onClick={() => run(() => setBooked(code, !booked))} className="btn-ghost w-full">{booked ? t('Il campo non è più prenotato') : t('Ho prenotato il campo')}</button>}
         {canShuffle && <button type="button" disabled={pending} onClick={() => run(() => shuffleTeams(code))} className="btn-ghost w-full">{t('Rifai squadre')}</button>}
-        <form className="flex gap-2.5" onSubmit={(e) => { e.preventDefault(); run(() => addFriend(code, friend), () => setFriend('')); }}>
-          <label htmlFor="amico" className="sr-only">{t('Nome dell\'amico')}</label>
-          <input id="amico" className="input" value={friend} onChange={(e) => setFriend(e.target.value)} maxLength={20} placeholder={t('Aggiungi un amico')} required />
-          <button disabled={pending} className="btn-ghost">{t('Aggiungi')}</button>
-        </form>
         <Err text={error} />
         {players.length > 0 && (
           <details>

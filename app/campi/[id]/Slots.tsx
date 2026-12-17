@@ -9,7 +9,7 @@ import { share } from '@/lib/pickup';
 import type { Court, Slot } from '@/lib/booking';
 import { useT } from '@/components/Lang';
 
-export function Slots({ courts, slots, code, logged, name: initial, here }: { courts: Court[]; slots: Slot[]; code: string | null; logged: boolean; name: string; here: string }) {
+export function Slots({ courts, slots, code, logged, name: initial, here, onStale }: { courts: Court[]; slots: Slot[]; code: string | null; logged: boolean; name: string; here: string; onStale?: () => void }) {
   const t = useT();
   const router = useRouter();
   // chi entra con l'email a metà ritrova l'orario che aveva scelto, se è ancora libero
@@ -28,7 +28,7 @@ export function Slots({ courts, slots, code, logged, name: initial, here }: { co
     start(async () => {
       setError(null);
       const r = await bookCourt({ court: pick.court, start: pick.start, name, phone, code });
-      if (r && !r.ok) { setError(r.error ?? t('Errore')); router.refresh(); } // gli orari possono essere cambiati
+      if (r && !r.ok) { setError(r.error ?? t('Errore')); if (onStale) onStale(); else router.refresh(); } // gli orari possono essere cambiati
     });
   }
 
@@ -67,7 +67,7 @@ export function Slots({ courts, slots, code, logged, name: initial, here }: { co
                 </div>
               )}
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-muted"><b className="block text-base text-ink">{fmtTime(pick.start)}, {court.name}</b>{t('{prezzo}, paghi al campo', { prezzo: euro(court.price, t.lang) })}</p>
+                <p className="text-sm text-muted"><b className="block text-base text-ink">{fmtTime(pick.start)}, {court.name}</b>{t('{prezzo}, paghi al campo in contanti', { prezzo: euro(court.price, t.lang) })}</p>
                 {logged ? <button disabled={pending} className="btn-primary px-6">{pending ? t('Un attimo…') : t('Prenota')}</button> : <Link href={`/login?next=${encodeURIComponent(`${here}&scelto=${encodeURIComponent(idOf(pick))}`)}`} className="btn-primary px-6">{t('Entra e prenota')}</Link>}
               </div>
               {logged && <p className="mt-2 text-[13px] text-muted">{t('Il numero lo vede solo il gestore.')}</p>}

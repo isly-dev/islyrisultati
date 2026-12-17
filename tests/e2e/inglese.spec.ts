@@ -43,6 +43,7 @@ test('con il telefono in inglese tutta l\'app è in inglese, e si può cambiare'
 
   // una partitella, e l'errore scritto dal database
   await p.goto('/partitella/nuova');
+  await p.getByText('Friends see you as').click();
   await p.getByLabel('Your name').fill('Emma');
   await p.getByRole('button', { name: 'Create and invite' }).click();
   await expect(p.getByRole('heading', { name: 'You\'re in!' })).toBeVisible();

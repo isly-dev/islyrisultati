@@ -12,6 +12,9 @@ export type Pickup = {
   players: Player[]; // in ordine di risposta
 };
 
+/** Invito per nome. player: chi ha risposto da quel link, null se è ancora in sospeso. */
+export type Invite = { token: string; name: string; player: string | null };
+
 export const SIZES = [10, 14, 16, 22] as const;
 
 /** I primi `size` che hanno detto sì giocano, gli altri aspettano un posto. */

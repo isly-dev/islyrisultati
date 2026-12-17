@@ -35,6 +35,9 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   await login(elena, 'elena@example.com');
   await elena.getByRole('link', { name: /A calcetto/ }).click();
   await elena.getByRole('link', { name: 'Nuova partita' }).click();
+  if (process.env.FOTO) await elena.waitForTimeout(600); // fine dell'animazione
+  if (process.env.FOTO) await elena.screenshot({ path: 'foto/nuova.png', fullPage: true });
+  await elena.getByText('Gli amici ti vedono come').click();
   await elena.getByLabel('Il tuo nome').fill('Elena');
   await elena.getByLabel('Campo', { exact: true }).selectOption({ label: 'Campo di prova, Termoli' });
   await elena.getByRole('button', { name: 'Crea e invita' }).click();
@@ -54,6 +57,44 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   await fabio.reload();
   await expect(fabio.getByText(/^2 su 10/)).toBeVisible();
   await expect(fabio.getByRole('button', { name: 'Annulla la partita' })).toHaveCount(0); // solo chi organizza
+
+  // Elena invita Gianmarco per nome: lui si fa chiamare Totti10, ma lei sa chi è
+  for (const n of ['Gianmarco', 'Luca']) {
+    await elena.getByLabel('Invita un amico per nome').fill(n);
+    await elena.getByRole('button', { name: 'Invita', exact: true }).click();
+    await expect(elena.getByRole('button', { name: `Manda il link a ${n}` })).toBeVisible();
+  }
+  if (process.env.FOTO) await elena.screenshot({ path: 'foto/inviti.png', fullPage: true });
+  const personal = (await db.from('pickup_invites').select('token').eq('name', 'Gianmarco').single()).data!.token as string;
+  const totti = await phone(browser);
+  noErrors(totti, errors);
+  await totti.goto(`${link}?per=${personal}`);
+  await expect(totti.getByLabel('Il tuo nome')).toHaveValue('Gianmarco');
+  await totti.getByLabel('Il tuo nome').fill('Totti10');
+  await totti.getByRole('button', { name: 'Non posso' }).click();
+  await expect(totti.getByRole('heading', { name: 'Non ci sei' })).toBeVisible();
+  await elena.reload();
+  await expect(elena.getByText('Totti10 (Gianmarco)').first()).toBeVisible();
+  await expect(elena.getByRole('button', { name: 'Manda il link a Gianmarco' })).toHaveCount(0);
+  await elena.getByRole('button', { name: 'Luca viene', exact: true }).click(); // l'ha detto a voce
+  await expect(elena.getByText(/^3 su 10/)).toBeVisible();
+  await fabio.reload();
+  expect(await fabio.content()).not.toContain('Gianmarco');
+
+  // Elena cambia ora e posto: Fabio resta dentro
+  await elena.getByRole('link', { name: 'Cambia giorno, ora o campo' }).click();
+  await expect(elena.getByRole('button', { name: '20:30' })).toHaveAttribute('aria-pressed', 'true');
+  await elena.getByRole('button', { name: '21:30' }).click();
+  await elena.getByRole('button', { name: 'Altro giorno' }).click();
+  await elena.getByLabel('Altro giorno').last().fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+  if (process.env.FOTO) await elena.screenshot({ path: 'foto/modifica.png', fullPage: true });
+  await elena.getByRole('button', { name: 'Salva' }).click();
+  await expect(elena.getByText(/^Partita cambiata/)).toBeVisible();
+  await expect(elena.getByRole('main').getByText(/21:30/)).toBeVisible();
+  await expect(elena.getByRole('listitem').filter({ hasText: 'Fabio' }).first()).toBeVisible();
+  if (process.env.FOTO) await elena.screenshot({ path: 'foto/partita.png', fullPage: true });
+  await fabio.goto(`${link}/modifica`); // solo chi organizza
+  await expect(fabio).toHaveURL(new RegExp(`${link}$`));
 
   // Gino gestisce il campo: entra dall'invito, aggiunge un campo e lo rende prenotabile
   const invite = (await db.rpc('pitch_invite', { p_city: 'Termoli', p_name: 'Campo di prova' })).data as string;
@@ -86,7 +127,11 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   await noSideScroll(gino);
   await elena.reload();
   await expect(elena.getByText('Prenotato', { exact: true })).toBeVisible();
-  await expect(elena.getByText(/^2 su 10/)).toBeVisible();
+  await expect(elena.getByText(/^3 su 10/)).toBeVisible();
+  // prenotato: per cambiare bisogna prima disdire
+  await elena.goto(`${link}/modifica`);
+  await expect(elena.getByText(/prima disdicilo/)).toBeVisible();
+  await expect(elena.getByRole('button', { name: 'Salva' })).toHaveCount(0);
   // il numero di Elena lo vede solo il gestore
   await fabio.reload();
   expect(await fabio.content()).not.toContain('3331234567');
@@ -107,6 +152,7 @@ test('chi vuole solo prenotare: dal campo alla prenotazione, entrando a metà', 
   if (process.env.FOTO) await p.screenshot({ path: 'foto/campi.png', fullPage: true });
   await p.getByRole('link', { name: 'Vedi gli orari liberi' }).click();
   await p.locator('a[href*="giorno="]').nth(1).click();
+  await expect(p).toHaveURL(/giorno=/);
   await p.getByRole('button', { name: '20:00' }).click();
   await p.getByRole('link', { name: 'Entra e prenota' }).click();
   await login(p, 'solo@example.com');
@@ -115,8 +161,18 @@ test('chi vuole solo prenotare: dal campo alla prenotazione, entrando a metà', 
   await p.getByRole('button', { name: 'Prenota', exact: true }).click();
   await expect(p).toHaveURL(/\/p\/[0-9a-f]{16}$/);
   await expect(p.getByText('Prenotato', { exact: true })).toBeVisible();
+  // lo stesso campo dal modulo: il calendario al posto dell'ora, e l'orario preso non si tocca
+  await p.goto('/partitella/nuova');
+  await p.getByLabel('Campo', { exact: true }).selectOption({ label: 'Campo Solo, Guglionesi (si prenota qui)' });
+  await expect(p.getByRole('button', { name: '20:00, occupato' })).toBeDisabled();
+  await p.getByRole('button', { name: '21:00' }).click();
+  await p.getByLabel('Telefono').fill('3339876543');
+  if (process.env.FOTO) await p.screenshot({ path: 'foto/calendario.png' });
+  await p.getByRole('button', { name: 'Prenota', exact: true }).click();
+  await expect(p).toHaveURL(/\/p\/[0-9a-f]{16}$/);
+  await expect(p.getByText('Prenotato', { exact: true })).toBeVisible();
   await p.goto('/');
-  await expect(p.getByText(/Campo Solo · Prenotato/)).toBeVisible();
+  await expect(p.getByText(/Campo Solo · Prenotato/).first()).toBeVisible();
   if (process.env.FOTO) await p.screenshot({ path: 'foto/solo.png' });
   await p.getByRole('link', { name: /Prenota un campo/ }).first().click();
   await expect(p).toHaveURL(/\/campi$/);
