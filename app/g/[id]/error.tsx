@@ -11,7 +11,7 @@ export default function GroupError({ reset }: { error: Error; reset: () => void 
       <p className="my-4 text-muted">{t('Non siamo riusciti a caricare questa pagina. Riprova tra un attimo.')}</p>
       <div className="flex gap-2">
         <button onClick={reset} className="btn-primary flex-1">{t('Riprova')}</button>
-        <Link href="/" className="btn-ghost flex-1">{t('I miei giochi')}</Link>
+        <Link href="/" className="btn-ghost flex-1">{t('I tuoi giochi')}</Link>
       </div>
     </main>
   );

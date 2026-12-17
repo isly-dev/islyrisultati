@@ -92,3 +92,33 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   expect(await fabio.content()).not.toContain('3331234567');
   expect(errors).toEqual([]);
 });
+
+test('chi vuole solo prenotare: dal campo alla prenotazione, entrando a metà', async ({ browser }) => {
+  const db = admin();
+  const { data: pitch } = await db.from('pitches').insert({ name: 'Campo Solo', city: 'Guglionesi', address: 'Via Sola 1', phone: '0875 123456', managed: true, auto_confirm: true }).select('id').single();
+  expect((await db.from('courts').insert({ pitch_id: pitch!.id, name: 'Campo 1', size: 10, price: 50 })).error).toBeNull();
+  expect((await db.from('pitches').insert({ name: 'Al telefono', city: 'Guglionesi', phone: '0875 654321' })).error).toBeNull();
+
+  const p = await phone(browser);
+  await p.goto('/campi?citta=Guglionesi');
+  await expect(p.getByRole('heading', { name: 'Prenota un campo' })).toBeVisible();
+  await expect(p.getByRole('article').first()).toContainText('Campo Solo'); // prima quello che si prenota da qui
+  await expect(p.getByRole('link', { name: 'Chiama per prenotare' })).toHaveAttribute('href', 'tel:0875654321');
+  if (process.env.FOTO) await p.screenshot({ path: 'foto/campi.png', fullPage: true });
+  await p.getByRole('link', { name: 'Vedi gli orari liberi' }).click();
+  await p.locator('a[href*="giorno="]').nth(1).click();
+  await p.getByRole('button', { name: '20:00' }).click();
+  await p.getByRole('link', { name: 'Entra e prenota' }).click();
+  await login(p, 'solo@example.com');
+  await expect(p.getByRole('button', { name: '20:00' })).toHaveAttribute('aria-pressed', 'true');
+  await p.getByLabel('Telefono').fill('3339876543');
+  await p.getByRole('button', { name: 'Prenota', exact: true }).click();
+  await expect(p).toHaveURL(/\/p\/[0-9a-f]{16}$/);
+  await expect(p.getByText('Prenotato', { exact: true })).toBeVisible();
+  await p.goto('/');
+  await expect(p.getByText(/Campo Solo · Prenotato/)).toBeVisible();
+  if (process.env.FOTO) await p.screenshot({ path: 'foto/solo.png' });
+  await p.getByRole('link', { name: /Prenota un campo/ }).first().click();
+  await expect(p).toHaveURL(/\/campi$/);
+  await noSideScroll(p);
+});

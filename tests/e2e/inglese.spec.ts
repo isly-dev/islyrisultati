@@ -48,7 +48,6 @@ test('con il telefono in inglese tutta l\'app è in inglese, e si può cambiare'
   await expect(p.getByRole('heading', { name: 'You\'re in!' })).toBeVisible();
   await english(p);
   await p.goto(`/?errore=`);
-  await p.getByText('I have an invite code').click();
   await p.getByPlaceholder('a1b2c3d4').fill('zzzz');
   await p.getByRole('button', { name: 'Continue' }).click();
   await expect(p.getByText('Invalid invite code')).toBeVisible();
