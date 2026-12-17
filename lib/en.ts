@@ -536,7 +536,7 @@ export const EN = {
   'Non viene': 'Not coming',
   '{nome} viene': '{nome} is coming',
   '{nome} non viene': '{nome} is not coming',
-  'Come ti conoscono gli altri': 'What your friends call you',
+  'Come ti chiamano': 'What people call you',
   'Hai già invitato 60 persone': 'You have already invited 60 people',
   'Il prezzo va in euro interi': 'The price must be in whole euros',
   'Altro giorno': 'Another day',

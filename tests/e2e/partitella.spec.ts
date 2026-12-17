@@ -70,6 +70,8 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   noErrors(totti, errors);
   await totti.goto(`${link}?per=${personal}`);
   await expect(totti.getByLabel('Il tuo nome')).toHaveValue('Gianmarco');
+  await expect(totti.getByRole('button', { name: 'Ci sono' })).toBeInViewport(); // si risponde senza scorrere
+  if (process.env.FOTO) await totti.screenshot({ path: 'foto/invitato.png' });
   await totti.getByLabel('Il tuo nome').fill('Totti10');
   await totti.getByRole('button', { name: 'Non posso' }).click();
   await expect(totti.getByRole('heading', { name: 'Non ci sei' })).toBeVisible();

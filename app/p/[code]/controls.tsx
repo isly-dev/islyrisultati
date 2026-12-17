@@ -43,12 +43,12 @@ export function Answer({ code, going, name: initial, full, invite }: { invite: s
   const { pending, error, run } = useAction();
   const send = (yes: boolean) => run(() => answer(code, yes, name, invite));
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper pb-[calc(14px+var(--bottom))] pt-3 shadow-[0_-10px_24px_-14px_rgb(var(--shadow)/.45)]">
-      <form className="mx-auto max-w-md px-[18px]" onSubmit={(e) => { e.preventDefault(); send(true); }}>
+    <div className="card mt-4 text-left text-ink">
+      <form onSubmit={(e) => { e.preventDefault(); send(true); }}>
         {going === null && (
           <div className="mb-3 flex items-center gap-3">
             <label htmlFor="nome" className="shrink-0 font-semibold">{t('Il tuo nome')}</label>
-            <input id="nome" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('Come ti conoscono gli altri')} autoComplete="given-name" required />
+            <input id="nome" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('Come ti chiamano')} autoComplete="given-name" required />
           </div>
         )}
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-2.5">
