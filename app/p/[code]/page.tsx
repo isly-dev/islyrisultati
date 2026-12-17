@@ -73,8 +73,7 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
   const when = `${fmtDay(p.kickoff, t.lang)}, ${fmtTime(p.kickoff)}`;
   const inviteText = `${t('Calcetto')} ${inline(when, t.lang)}${p.place ? `, ${p.place}` : ''}. ${missingText(l.missing, t)}: ${t('rispondi qui')}`;
   return (
-    <>
-    <main className={open ? 'pb-24' : ''}>
+    <main>
       {open && <AutoRefresh />}
       <section className="turf -mx-[18px] px-[18px] pb-4 pt-4 text-center">
         {who.userId
@@ -86,6 +85,7 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
           {[p.place ?? t('Campo da decidere'), each && t('{prezzo} a testa', { prezzo: each })].filter(Boolean).join(', ')}
         </p>
         {waitingAt > 0 && <p className="mt-2 font-semibold">{t('Sei il numero {n} in attesa: se qualcuno rinuncia entri tu.', { n: waitingAt })}</p>}
+        {open && <Answer key={me?.name ?? ''} code={code} going={me ? me.going : null} invite={token} name={me?.name ?? invitedAs ?? who.username ?? ''} full={!l.missing} />}
         {/* con pochi giocatori il campo sarebbe quasi vuoto: basta l'elenco */}
         {l.playing.length >= p.size / 2 && <div className="mt-4"><Turf teams={teams} label={t('In campo')} /></div>}
         <p className="mt-2 text-[17px] font-semibold">{t('{n} su {totale}', { n: l.playing.length, totale: p.size })}. {missingText(l.missing, t)}</p>
@@ -149,8 +149,5 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
       )}
       {!who.userId && <LangSwitch />}
     </main>
-    {/* fuori da main: la sua animazione sposterebbe la barra fissa */}
-    {open && <Answer key={me?.name ?? ''} code={code} going={me ? me.going : null} invite={token} name={me?.name ?? invitedAs ?? who.username ?? ''} full={!l.missing} />}
-    </>
   );
 }
