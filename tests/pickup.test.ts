@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanName, lineup, share, shuffleSides, spots, type Player } from '../lib/pickup';
+import { nextWeek, cleanName, lineup, share, shuffleSides, spots, type Player } from '../lib/pickup';
 
 const p = (id: string, going = true, side: 0 | 1 | null = null): Player => ({ id, user_id: null, guest_id: id, name: id, going, side });
 const many = (n: number) => Array.from({ length: n }, (_, i) => p(`g${i}`));
@@ -51,4 +51,12 @@ test('un posto sul campo per ogni giocatore, tutti dentro le linee', () => {
     }
     assert.ok(Math.max(...s.places[0].map((q) => q.y)) < s.middle && Math.min(...s.places[1].map((q) => q.y)) > s.middle);
   }
+});
+
+test('rigioca: stesso giorno e stessa ora, anche se cambia l\'ora legale o è passato un po\'', () => {
+  const at = (iso: string) => +new Date(iso);
+  assert.deepEqual(nextWeek('2026-12-10T19:30:00Z', at('2026-12-10T22:00:00Z')), { day: '2026-12-17', time: '20:30' });
+  assert.deepEqual(nextWeek('2026-10-22T18:30:00Z', at('2026-10-23T08:00:00Z')), { day: '2026-10-29', time: '20:30' });
+  assert.deepEqual(nextWeek('2026-12-10T19:30:00Z', at('2026-12-17T10:00:00Z')), { day: '2026-12-17', time: '20:30' }); // oggi, più tardi
+  assert.deepEqual(nextWeek('2026-12-10T19:30:00Z', at('2026-12-17T19:30:00Z')), { day: '2026-12-24', time: '20:30' });
 });

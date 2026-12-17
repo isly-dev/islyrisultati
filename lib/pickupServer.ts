@@ -47,6 +47,18 @@ export async function myPickups(userId: string): Promise<Pickup[]> {
   return (data ?? []) as Pickup[];
 }
 
+export type LastPickup = { code: string; kickoff: string; place: string | null };
+
+/** L'ultima partita organizzata e giocata da poco, finché non se ne crea un'altra: è quella da rigiocare. */
+export async function lastPickup(userId: string): Promise<LastPickup | null> {
+  const { data, error } = await createAdminClient().from('pickups').select('code, kickoff, created_at, place, pitches(name)')
+    .eq('owner_id', userId).eq('cancelled', false).gt('kickoff', new Date(Date.now() - 14 * 86_400_000).toISOString()).order('kickoff', { ascending: false });
+  if (error) { console.error('ultima partitella non letta', error.message); return null; }
+  const last = data.find((p) => +new Date(p.kickoff) < Date.now() - 3_600_000); // un'ora dopo l'inizio
+  if (!last || data.some((p) => +new Date(p.created_at) > +new Date(last.kickoff))) return null;
+  return { code: last.code, kickoff: last.kickoff, place: (last.pitches as unknown as { name: string } | null)?.name ?? last.place };
+}
+
 export type Pitch = { id: string; name: string; city: string; address: string | null; phone: string | null; kind: string | null; price: number | null; managed: boolean; lat: number | null; lng: number | null };
 
 export async function getPitches(): Promise<Pitch[]> {
