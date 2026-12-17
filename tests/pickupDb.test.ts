@@ -90,19 +90,20 @@ test('partitelle nel database', async (t) => {
     const invites = async (who = anna) => (await db.query<{ i: { token: string; name: string; player: string | null }[] }>('select pickup_invited($1,$2) i', [code, who])).rows[0].i;
     const by = (k: string, g: string | null, name: string, yes: boolean, u: string | null = null) => db.query('select pickup_answer($1,$2,$3,$4,$5,$6)', [code, u, g, name, yes, k]);
     const nameOf = async (k: string) => (await db.query<{ n: string | null }>('select pickup_invite_name($1,$2) n', [code, k])).rows[0].n;
+    const whoIs = async (k: string) => (await invites()).find((i) => i.token === k)!.player; // per codice: creati nello stesso istante, l'ordine può variare
     const gian = await invite('Gianmarco'), zio = await invite('Zio'), via = await invite('Via');
     await assert.rejects(invite('X', bruno), /Solo chi organizza/);
     assert.deepEqual(await invites(bruno), []); // i nomi li vede solo chi organizza
     assert.equal(await nameOf(gian), 'Gianmarco');
 
     await by(gian, null, 'Anna', true, anna); // chi organizza prova il link: non lo consuma
-    assert.equal((await invites())[0].player, null);
+    assert.equal(await whoIs(gian), null);
     await by(gian, totti, 'Totti10', false);
     const t10 = (await get(code)).players.find((x) => x.name === 'Totti10')!;
-    assert.deepEqual([(await invites())[0].player, t10.going], [t10.id, false]);
+    assert.deepEqual([await whoIs(gian), t10.going], [t10.id, false]);
     assert.equal(await nameOf(gian), null);
     await by(gian, altro, 'Altro', true); // link inoltrato: è un'altra persona
-    assert.equal((await invites())[0].player, t10.id);
+    assert.equal(await whoIs(gian), t10.id);
     assert.equal((await get(code)).players.find((x) => x.name === 'Totti10')!.going, false);
 
     await db.query('select pickup_say($1,$2,$3,true)', [code, anna, zio]);
