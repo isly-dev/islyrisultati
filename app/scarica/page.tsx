@@ -3,7 +3,7 @@ import { getT, pageTitle } from '@/lib/lang';
 
 export const generateMetadata = pageTitle('Scarica Isly Calcio');
 
-const APK = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/app/isly-risultati.apk?download=isly-risultati.apk`;
+const APK = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/app/isly-risultati.apk?download=isly-calcio.apk`;
 
 const Steps = ({ items }: { items: string[] }) => (
   <ol className="my-2">
@@ -23,14 +23,10 @@ export default async function Scarica() {
       <p className="mb-2 mt-3 text-sm text-muted">{t('Pronostici, calcetto e campi con gli amici')}</p>
 
       <Section>Android</Section>
-      <div className="ticket my-3">
-        <a href={APK} className="btn-primary w-full">{t('Scarica per Android')}</a>
-        <p className="mt-4 text-center text-xs text-muted">{t('Gratis, da Android 8 in su')}</p>
-      </div>
       <Steps items={[
-        t('Tocca "Scarica per Android" e apri il file quando ha finito.'),
-        t('Il telefono chiede il permesso di installare app sconosciute: tocca Impostazioni e attivalo per il tuo browser.'),
-        t('Torna indietro e tocca Installa. Se Play Protect chiede conferma, scegli di installare comunque.'),
+        t('Apri questo sito con Chrome.'),
+        t('Tocca i tre puntini in alto, poi "Aggiungi a schermata Home" e "Installa".'),
+        t('Apri Isly Calcio dalla nuova icona.'),
       ]} />
 
       <Section>iPhone</Section>
@@ -39,6 +35,16 @@ export default async function Scarica() {
         t('Tocca Condividi e poi "Aggiungi alla schermata Home".'),
         t('Apri Isly Calcio dalla nuova icona.'),
       ]} />
+
+      <Section>{t('Altro modo per Android: il file APK')}</Section>
+      <p className="my-2 text-sm text-muted">{t('Solo se con Chrome non riesci. Alcuni telefoni, come i Samsung, bloccano le app che non arrivano da uno store.')}</p>
+      <Steps items={[
+        t('Tocca "Scarica per Android" e apri il file quando ha finito.'),
+        t('Il telefono chiede il permesso di installare app sconosciute: tocca Impostazioni e attivalo per il tuo browser.'),
+        t('Torna indietro e tocca Installa. Se Play Protect chiede conferma, scegli di installare comunque.'),
+      ]} />
+      <a href={APK} className="btn-ghost mt-3 w-full">{t('Scarica per Android')}</a>
+      <p className="mt-2 text-center text-xs text-muted">{t('Gratis, da Android 8 in su')}</p>
 
       <Section>{t('Sei al computer?')}</Section>
       <div className="flex items-center gap-4 py-3">
