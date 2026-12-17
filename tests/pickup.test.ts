@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextWeek, cleanName, lineup, share, shuffleSides, spots, type Player } from '../lib/pickup';
+import { nextWeek, cleanName, lineup, seats, share, shuffleSides, spots, type Player } from '../lib/pickup';
 
 const p = (id: string, going = true, side: 0 | 1 | null = null): Player => ({ id, user_id: null, guest_id: id, name: id, going, side });
 const many = (n: number) => Array.from({ length: n }, (_, i) => p(`g${i}`));
@@ -20,6 +20,18 @@ test('squadre equilibrate nel numero anche se qualcuno rinuncia dopo il sorteggi
   assert.deepEqual(l.teams.map((t) => t.length), [5, 1]);
   const m = lineup({ size: 10, players: [p('a', true, 0), p('b', true, 0), p('c'), p('d')] });
   assert.deepEqual(m.teams.map((t) => t.map((x) => x.id)), [['a', 'b'], ['c', 'd']]);
+});
+
+test('posti: chi ha scelto resta lì, gli altri riempiono i buchi e nessuno si perde', () => {
+  const at = (id: string, side: 0 | 1 | null, spot: number | null): Player => ({ ...p(id, true, side), spot });
+  const ids = (players: Player[], size = 10) => seats({ size, players }).map((t) => t.map((x) => x?.id ?? '-').join(''));
+  assert.deepEqual(ids([p('a'), p('b')]), ['a----', 'b----']);
+  assert.deepEqual(ids([at('a', 0, 3), at('b', 1, 0), p('c'), p('d')]), ['c--a-', 'bd---']);
+  assert.deepEqual(ids([at('a', 0, 2), at('b', 0, 2)]), ['b-a--', '-----']); // stesso posto: il secondo va nel primo libero
+  assert.deepEqual(ids([at('a', null, 4)]), ['a----', '-----']); // senza squadra il posto non vale
+  assert.deepEqual(ids([at('a', 0, 9)]), ['a----', '-----']); // da 22 a 10 giocatori quel posto non c'è più
+  const full = Array.from({ length: 12 }, (_, i) => at(String.fromCharCode(97 + i), i % 3 ? 0 : 1, i % 5));
+  assert.equal(new Set(seats({ size: 10, players: full }).flat().filter(Boolean)).size, 10);
 });
 
 test('il sorteggio divide a metà e non perde nessuno', () => {

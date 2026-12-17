@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Share } from '@capacitor/share';
 import { Section } from '@/components/ui';
-import { answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, shuffleTeams, uninvite, type Result } from '@/app/partitella/actions';
+import { Turf, type Spot } from '@/components/Turf';
+import type { Place } from '@/lib/pickup';
+import { addPlayer, answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, shuffleTeams, uninvite, type Result } from '@/app/partitella/actions';
 import { useT } from '@/components/Lang';
 
 /** Esegue un'azione e tiene l'errore da mostrare. */
@@ -112,6 +114,42 @@ export function CancelCourt({ code }: { code: string }) {
       </div>
       <Err text={error} />
     </div>
+  );
+}
+
+/** Il campo di chi organizza: si tocca una maglia vuota e si mette qualcuno in quel posto. */
+export function Field({ code, teams, text }: { code: string; teams: [Spot[], Spot[]]; text: string }) {
+  const t = useT();
+  const { pending, error, run } = useAction();
+  const { copied, share } = useShare();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [name, setName] = useState('');
+  const [at, setAt] = useState<Place>({ side: 0, spot: 0 });
+  const close = () => sheet.current?.close();
+  const add = () => run(() => addPlayer(code, name, at), close);
+  const invite = () => {
+    let token: string | undefined;
+    run(async () => { const r = await inviteFriend(code, name, at); token = r.token; return r; }, () => { close(); if (token) share(text, `/p/${code}?per=${token}`); });
+  };
+  return (
+    <>
+      <Turf teams={teams} label={t('In campo')} add={{ label: t('Aggiungi un giocatore'), run: (place) => { setAt(place); setName(''); sheet.current?.showModal(); } }} />
+      <p role="status" className="mt-2 text-[15px]">{copied ? t('Link copiato') : t('Tocca una maglia vuota per aggiungere un giocatore.')}</p>
+      <dialog ref={sheet} aria-labelledby="aggiungi" onClick={(e) => { if (e.target === sheet.current) close(); }}
+        className="mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-md border border-line bg-paper p-0 text-left text-ink backdrop:bg-black/60 [border-radius:20px_20px_0_0]">
+        <form onSubmit={(e) => { e.preventDefault(); add(); }} className="px-[18px] pb-[calc(18px+var(--bottom))] pt-5">
+          <h2 id="aggiungi" className="mb-3 text-lg font-semibold">{t('Aggiungi un giocatore')}</h2>
+          <label htmlFor="giocatore" className="label">{t('Nome del giocatore')}</label>
+          <input id="giocatore" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="off" autoFocus required />
+          <button disabled={pending || !name.trim()} className="btn-primary mt-4 w-full">{pending ? t('Un attimo…') : t('Aggiungi subito')}</button>
+          <p className="mb-4 mt-2 text-sm text-muted">{t('Per chi ti ha già detto sì.')}</p>
+          <button type="button" disabled={pending || !name.trim()} onClick={invite} className="btn-ghost w-full">{t('Manda un invito')}</button>
+          <p className="mt-2 text-sm text-muted">{t('Risponde dal suo link. Se dice sì, va in questo posto.')}</p>
+          <Err text={error} />
+          <button type="button" onClick={close} className="mt-3 min-h-[44px] w-full text-[15px] font-semibold">{t('Chiudi')}</button>
+        </form>
+      </dialog>
+    </>
   );
 }
 

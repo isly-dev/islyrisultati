@@ -120,6 +120,25 @@ test('partitelle nel database', async (t) => {
     await db.exec('set role service_role');
   });
 
+  await t.test('il posto toccato sul campo: aggiunto a mano, invitato, e azzerato rifacendo le squadre', async () => {
+    const code = await create(), gian = randomUUID();
+    const at = async () => (await get(code)).players.map((x) => [x.name, x.side, x.spot]);
+    await db.query('select pickup_add($1,$2,$3,1,0)', [code, anna, 'Zio']);
+    const inv = async (name: string, spot: number) => (await db.query<{ k: string }>('select pickup_invite($1,$2,$3,0,$4) k', [code, anna, name, spot])).rows[0].k;
+    const g = await inv('Gianmarco', 4), no = await inv('Ugo', 3), voce = await inv('Pia', 2);
+    await db.query('select pickup_answer($1,null,$2,$3,true,$4)', [code, gian, 'Totti10', g]);
+    await db.query('select pickup_answer($1,null,$2,$3,false,$4)', [code, randomUUID(), 'Ugo', no]);
+    await db.query('select pickup_say($1,$2,$3,true)', [code, anna, voce]);
+    assert.deepEqual(await at(), [['Anna', null, null], ['Zio', 1, 0], ['Totti10', 0, 4], ['Ugo', null, null], ['Pia', 0, 2]]);
+    await assert.rejects(db.query('select pickup_add($1,$2,$3,0,11)', [code, anna, 'Fuori']), /check/);
+    await assert.rejects(db.query('select pickup_add($1,$2,$3,0,1)', [code, bruno, 'X']), /Solo chi organizza/);
+    const id = (await get(code)).players[0].id;
+    await db.query('select pickup_sides($1,$2,$3,$4)', [code, anna, JSON.stringify({ [id]: 0 }), JSON.stringify({ [id]: 1 })]);
+    assert.deepEqual((await at())[0], ['Anna', 0, 1]);
+    await db.query('select pickup_sides($1,$2,$3)', [code, anna, JSON.stringify({ [id]: 1 })]);
+    assert.deepEqual((await at()).map((x) => x[2]), [null, null, null, null, null]);
+  });
+
   await t.test('dal calcio d\'inizio non si risponde più, e le risposte hanno un limite', async () => {
     const code = await create();
     for (let i = 0; i < 59; i++) await say(code, null, randomUUID(), `n${i}`);

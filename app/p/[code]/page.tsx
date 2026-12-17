@@ -5,10 +5,10 @@ import { cache } from 'react';
 import { Section } from '@/components/ui';
 import { Turf, type Spot } from '@/components/Turf';
 import { euro, fmtDay, fmtTime, inline } from '@/lib/format';
-import { lineup, missingText, share, type Player } from '@/lib/pickup';
+import { lineup, missingText, seats, share, type Player } from '@/lib/pickup';
 import { getInvites, getPickup, inviteName, viewer } from '@/lib/pickupServer';
 import { telHref } from '@/lib/booking';
-import { Answer, AutoRefresh, Invites, CancelCourt, Organizer, ShareButton } from './controls';
+import { Answer, AutoRefresh, Field, Invites, CancelCourt, Organizer, ShareButton } from './controls';
 import { getT } from '@/lib/lang';
 import { LangSwitch } from '@/components/Lang';
 
@@ -57,18 +57,11 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
           : l.missing ? t('Manchi tu') : t('Al completo');
   const each = share(p.price, p.size, t.lang);
 
-  let invite = open && !me; // il primo posto vuoto è il tuo
-  const teams = l.teams.map((team, side) => {
-    const full: Spot[] = team.map((x) => ({ name: x.name, look: x === me ? 'tu' : side ? 'scuri' : 'chiari' }));
-    return full;
-  }) as [Spot[], Spot[]];
-  const first = teams[0].length <= teams[1].length ? 0 : 1;
-  for (const side of [first, 1 - first]) {
-    while (teams[side].length < p.size / 2) {
-      teams[side].push({ name: invite ? t('Tu?') : t('Libero'), look: 'vuoto' });
-      invite = false;
-    }
-  }
+  const placed = seats(p), count = l.teams.map((x) => x.length);
+  const yours = open && !me ? (count[0] <= count[1] ? 0 : 1) : null; // il primo posto vuoto è il tuo
+  const teams = placed.map((team, side) => team.map((x, i): Spot => (x
+    ? { name: x.name, look: x === me ? 'tu' : side ? 'scuri' : 'chiari' }
+    : side === yours && i === team.indexOf(null) ? { name: t('Tu?'), look: 'vuoto' } : { name: t('Libero'), look: 'vuoto', quiet: true }))) as [Spot[], Spot[]];
 
   const when = `${fmtDay(p.kickoff, t.lang)}, ${fmtTime(p.kickoff)}`;
   const inviteText = `${t('Calcetto')} ${inline(when, t.lang)}${p.place ? `, ${p.place}` : ''}. ${missingText(l.missing, t)}: ${t('rispondi qui')}`;
@@ -86,8 +79,7 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
         </p>
         {waitingAt > 0 && <p className="mt-2 font-semibold">{t('Sei il numero {n} in attesa: se qualcuno rinuncia entri tu.', { n: waitingAt })}</p>}
         {open && <Answer key={me?.name ?? ''} code={code} going={me ? me.going : null} invite={token} name={me?.name ?? invitedAs ?? who.username ?? ''} full={!l.missing} />}
-        {/* con pochi giocatori il campo sarebbe quasi vuoto: basta l'elenco */}
-        {l.playing.length >= p.size / 2 && <div className="mt-4"><Turf teams={teams} label={t('In campo')} /></div>}
+        <div className="mt-4">{mine && open && l.missing > 0 ? <Field code={code} teams={teams} text={inviteText} /> : <Turf teams={teams} label={t('In campo')} />}</div>
         <p className="mt-2 text-[17px] font-semibold">{t('{n} su {totale}', { n: l.playing.length, totale: p.size })}. {missingText(l.missing, t)}</p>
       </section>
 

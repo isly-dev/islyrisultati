@@ -1,4 +1,4 @@
-import { spots } from '@/lib/pickup';
+import { spots, type Place } from '@/lib/pickup';
 
 export const SHIRT = 'M13 2 L3 8 L7 17 L11 15 V34 H29 V15 L33 17 L37 8 L27 2 C25 6 15 6 13 2Z';
 
@@ -10,19 +10,21 @@ const LOOKS: Record<Look, { fill: string; stroke: string; dash?: string }> = {
   vuoto: { fill: 'rgb(6 16 11 / .35)', stroke: '#c6ff3d', dash: '4 3' },
 };
 
-export function Shirt({ look, width = 34 }: { look: Look; width?: number }) {
+export function Shirt({ look, width = 34, plus }: { look: Look; width?: number; plus?: boolean }) {
   const l = LOOKS[look];
   return (
     <svg aria-hidden width={width} height={width * 0.9} viewBox="0 0 40 36" className="mx-auto block max-w-full">
       <path d={SHIRT} fill={l.fill} stroke={l.stroke} strokeWidth="2" strokeDasharray={l.dash} />
+      {plus && <path d="M20 14v12M14 20h12" stroke={l.stroke} strokeWidth="3" strokeLinecap="round" />}
     </svg>
   );
 }
 
-export type Spot = { name: string; look: Look };
+/** quiet: il nome lo sente solo chi usa il lettore di schermo. In 22 le scritte si coprirebbero. */
+export type Spot = { name: string; look: Look; quiet?: boolean };
 
-/** Il campo visto dalla tribuna, con una maglia per ogni posto: chiari in alto, scuri in basso. */
-export function Turf({ teams, label }: { teams: [Spot[], Spot[]]; label: string }) {
+/** Il campo visto dalla tribuna, con una maglia per ogni posto: chiari in alto, scuri in basso. add: le maglie vuote si toccano. */
+export function Turf({ teams, label, add }: { teams: [Spot[], Spot[]]; label: string; add?: { label: string; run: (at: Place) => void } }) {
   const s = spots(teams[0].length);
   const x = (y: number) => s.edge(y);
   const band = (a: number, b: number) => `M0 ${a}H358V${b}H0Z`;
@@ -47,11 +49,16 @@ export function Turf({ teams, label }: { teams: [Spot[], Spot[]]; label: string 
       </svg>
       <ul aria-label={label}>
         {teams.map((team, side) => team.map((p, i) => {
-          const at = s.places[side][i];
+          const at = s.places[side][i], free = add && p.look === 'vuoto';
+          const shirt = (
+            <>
+              <Shirt look={p.look} width={side ? 40 : 33} plus={free} />
+              <span className={`mt-px inline-block max-w-full truncate rounded-md bg-[#06100b] px-1.5 text-[13px] font-semibold leading-[18px] text-[#eef5ef] ${p.quiet ? 'opacity-0' : ''}`}>{p.name}</span>
+            </>
+          );
           return (
             <li key={`${side}${i}`} className={`absolute ${team.length === 5 ? 'w-[27%]' : 'w-[21%]'} -translate-x-1/2 -translate-y-1/2 text-center`} style={{ left: `${at.x / 3.58}%`, top: `${(at.y / s.height) * 100}%` }}>
-              <Shirt look={p.look} width={side ? 40 : 33} />
-              <span className="mt-px inline-block max-w-full truncate rounded-md bg-[#06100b] px-1.5 text-[13px] font-semibold leading-[18px] text-[#eef5ef]">{p.name}</span>
+              {free ? <button type="button" aria-haspopup="dialog" aria-label={add.label} onClick={() => add.run({ side: side as 0 | 1, spot: i })} className="block w-full">{shirt}</button> : shirt}
             </li>
           );
         }))}

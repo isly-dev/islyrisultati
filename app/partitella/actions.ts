@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
-import { cleanName, lineup, shuffleSides, SIZES } from '@/lib/pickup';
+import { cleanName, lineup, seats, shuffleSides, SIZES, type Place } from '@/lib/pickup';
 import { getPickup, getPitches, GUEST_COOKIE, isCode, viewer } from '@/lib/pickupServer';
 import { romeToISO } from '@/lib/format';
 import { asDay, cleanPhone, type Day } from '@/lib/booking';
@@ -90,12 +90,34 @@ export async function answer(code: string, going: boolean, rawName: string, invi
   return call('pickup_answer', { p_user: userId, p_guest: guest, p_name: name, p_going: going, p_invite: invite }, code);
 }
 
-/** Un link solo suo: torna il codice da mandare. */
-export async function inviteFriend(code: string, rawName: string): Promise<Result & { token?: string }> {
+/** Prima di riempire un posto toccato sul campo si fissano gli altri dove si vedono adesso, se no cambierebbero squadra. */
+async function pin(code: string, userId: string, at: Place): Promise<Result> {
+  const p = isCode(code) ? await getPickup(code) : null;
+  if (!p) return fail('Partita non trovata');
+  if ((at.side !== 0 && at.side !== 1) || !Number.isInteger(at.spot) || at.spot < 0 || at.spot >= p.size / 2) return fail('Errore');
+  const now = seats(p).flatMap((team, side) => team.flatMap((x, spot) => (x ? [{ id: x.id, side, spot }] : [])));
+  return call('pickup_sides', {
+    p_owner: userId, p_sides: Object.fromEntries(now.map((x) => [x.id, x.side])), p_spots: Object.fromEntries(now.map((x) => [x.id, x.spot])),
+  }, code);
+}
+
+/** Chi organizza segna chi ha già detto sì, nel posto toccato. */
+export async function addPlayer(code: string, rawName: string, at: Place): Promise<Result> {
+  const name = cleanName(rawName);
+  if (!name) return fail('Scrivi il nome del tuo amico');
+  const userId = await owner();
+  const r = await pin(code, userId, at);
+  return r.ok ? call('pickup_add', { p_owner: userId, p_name: name, p_side: at.side, p_spot: at.spot }, code) : r;
+}
+
+/** Un link solo suo: torna il codice da mandare. at: il posto in campo, se è stato toccato. */
+export async function inviteFriend(code: string, rawName: string, at?: Place): Promise<Result & { token?: string }> {
   const name = cleanName(rawName);
   if (!name) return fail('Scrivi il nome del tuo amico');
   if (!isCode(code)) return fail('Partita non trovata');
-  const { data, error } = await createAdminClient().rpc('pickup_invite', { p_code: code, p_owner: await owner(), p_name: name });
+  const userId = await owner();
+  if (at) { const r = await pin(code, userId, at); if (!r.ok) return r; }
+  const { data, error } = await createAdminClient().rpc('pickup_invite', { p_code: code, p_owner: userId, p_name: name, p_side: at?.side ?? null, p_spot: at?.spot ?? null });
   if (error) return { ok: false, error: await dbError(error) };
   revalidatePath(`/p/${code}`);
   return { ok: true, token: data as string };

@@ -4,7 +4,9 @@ import { addDays } from './booking';
 import { euro, fmtTime, romeDay, romeToISO } from './format';
 import type { Lang, T } from './i18n';
 
-export type Player = { id: string; user_id: string | null; guest_id: string | null; name: string; going: boolean; side: 0 | 1 | null };
+export type Player = { id: string; user_id: string | null; guest_id: string | null; name: string; going: boolean; side: 0 | 1 | null; spot?: number | null };
+/** Un posto in campo: squadra e numero dal portiere in su. */
+export type Place = { side: 0 | 1; spot: number };
 export type Pickup = {
   code: string; owner_id: string; kickoff: string; size: number; booked: boolean; cancelled: boolean; price: number | null;
   place: string | null; address: string | null; city: string | null; phone: string | null;
@@ -29,6 +31,20 @@ export function lineup(p: Pick<Pickup, 'players' | 'size'>) {
   const placed = new Set(teams.flat());
   for (const x of playing) if (!placed.has(x)) teams[teams[0].length <= teams[1].length ? 0 : 1].push(x);
   return { playing, waiting: yes.slice(p.size), out: p.players.filter((x) => !x.going), teams, missing: p.size - playing.length };
+}
+
+/** Le due squadre posto per posto: prima chi ha un posto scelto, poi gli altri nei primi liberi. */
+export function seats(p: Pick<Pickup, 'players' | 'size'>) {
+  return lineup(p).teams.map((team, side) => {
+    const out = Array<Player | null>(p.size / 2).fill(null);
+    const rest = team.filter((x) => {
+      if (x.side !== side || x.spot == null || out[x.spot] !== null) return true;
+      out[x.spot] = x;
+      return false;
+    });
+    for (const x of rest) out[out.indexOf(null)] = x;
+    return out;
+  }) as [(Player | null)[], (Player | null)[]];
 }
 
 /** Squadre a caso, con lo stesso numero di giocatori (uno in più se sono dispari). */
