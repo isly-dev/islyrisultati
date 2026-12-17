@@ -20,10 +20,10 @@ export default async function PartitellaPage() {
           <p className="mb-5">{t('Scegli giorno e campo, poi manda il link nel gruppo WhatsApp. Gli amici rispondono senza scaricare niente.')}</p>
         </>
       )}
-      {others.map((p) => <PickupRow key={p.code} p={p} />)}
+      {others.map((p) => <PickupRow key={p.code} p={p} userId={user.id} />)}
       <div className="mt-5 space-y-3">
         <Link href="/partitella/nuova" className={`${next ? 'btn-ghost' : 'btn-primary'} w-full`}>{t('Nuova partita')}</Link>
-        <Link href="/campi" className="btn-ghost w-full">{t('Campi dove giocare')}</Link>
+        <Link href="/campi" className="btn-ghost w-full">{t('Prenota un campo')}</Link>
       </div>
     </main>
   );

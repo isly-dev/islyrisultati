@@ -27,10 +27,15 @@ export async function loadGroupMatches<T extends Row = Row>(db: SupabaseClient, 
     if (!data || data.length < 1000) break;
   }
 
+  if (!g.only_teams_of) return scoped(rows, g);
+  const { data } = await db.from('competitions').select('team_ids').eq('code', g.only_teams_of).maybeSingle();
+  return scoped(rows, g, new Set((data?.team_ids as number[] | null) ?? []));
+}
+
+/** Filtro sulle squadre (ids: quelle del campionato di riferimento) e turni a settimane, su partite già lette. */
+export function scoped<T extends Row>(rows: T[], g: GroupScope, ids = new Set<number>()): T[] {
   let out = rows;
   if (g.only_teams_of) {
-    const { data } = await db.from('competitions').select('team_ids').eq('code', g.only_teams_of).maybeSingle();
-    const ids = new Set<number>((data?.team_ids as number[] | null) ?? []);
     const ref = rows.filter((m) => m.competition === g.only_teams_of);
     out = [...ref, ...onlyTeamsOf(rows.filter((m) => m.competition !== g.only_teams_of), ids)]
       .sort((a, b) => +new Date(a.kickoff) - +new Date(b.kickoff));

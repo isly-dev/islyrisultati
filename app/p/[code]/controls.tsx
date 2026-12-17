@@ -68,11 +68,18 @@ export function Answer({ code, going, name: initial, full }: { code: string; goi
   );
 }
 
-export function ShareButton({ text, main }: { text: string; main: boolean }) {
+/** Dalla pagina iniziale, per chi aveva detto di no: ci ripensa con un tocco. */
+export function Join({ code, name, full }: { code: string; name: string; full: boolean }) {
+  const t = useT();
+  const { pending, error, run } = useAction();
+  return <><button type="button" disabled={pending} onClick={() => run(() => answer(code, true, name))} className="btn-primary w-full">{pending ? t('Un attimo…') : full ? t('Mettimi in lista') : t('Ci sono')}</button><Err text={error} /></>;
+}
+
+export function ShareButton({ text, main, path }: { text: string; main: boolean; path?: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   async function share() {
-    const url = location.href.split(/[?#]/)[0];
+    const url = path ? location.origin + path : location.href.split(/[?#]/)[0];
     if ((await Share.canShare()).value) {
       try { await Share.share({ text, url }); } catch { /* annullato */ }
       return;

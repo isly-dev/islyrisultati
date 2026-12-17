@@ -9,7 +9,7 @@ import { euro } from '@/lib/format';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t('Campi da calcetto'), description: t('Dove giocare a calcetto: indirizzi, telefoni e partite con gli amici') };
+  return { title: t('Prenota un campo'), description: t('Dove giocare a calcetto: indirizzi, telefoni e partite con gli amici') };
 }
 
 const mapHref = (p: Pitch) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat != null ? `${p.lat},${p.lng}` : `${p.address ?? p.name}, ${p.city}`)}`;
@@ -19,11 +19,11 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
   const [all, { citta }] = await Promise.all([getPitches(), searchParams]);
   const cities = [...new Set(all.map((p) => p.city))];
   const city = cities.find((c) => c === citta) ?? cities[0];
-  const pitches = all.filter((p) => p.city === city);
+  const pitches = all.filter((p) => p.city === city).sort((a, b) => Number(b.managed) - Number(a.managed)); // prima quelli che si prenotano da qui
   const pins = pitches.filter((p) => p.lat != null && p.lng != null).map(({ id, name, lat, lng }) => ({ id, name, lat, lng })) as Pin[];
   return (
     <main>
-      <Header title={t('Campi')} back="/partitella" />
+      <Header title={t('Prenota un campo')} back="/" />
       <h2 className="display mb-3 mt-5 text-[clamp(40px,12vw,50px)]">{t('Dove si gioca?')}</h2>
       {!all.length && (
         <>
@@ -43,14 +43,14 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
             <div><h3 className="text-lg font-semibold">{p.name}</h3><p className="text-sm text-muted">{[p.kind && t.any(p.kind), p.address].filter(Boolean).join(', ')}</p></div>
             {p.price != null && <b className="font-cond text-2xl font-normal">{euro(p.price, t.lang)}</b>}
           </div>
-          {p.phone && <p className="mt-1 text-[15px]">{p.phone}</p>}
-          <div className="mt-3 flex gap-2.5">
-            {p.phone && <a href={telHref(p.phone)} className="btn-ghost flex-1">{t('Chiama')}</a>}
-            <a href={mapHref(p)} target="_blank" rel="noreferrer" className="btn-ghost flex-1">{t('Portami lì')}</a>
+          {p.phone ? <p className="mt-1 text-[15px]">{p.phone}</p> : !p.managed && <p className="mt-1 text-[15px] text-muted">{t('Non abbiamo ancora il telefono.')}</p>}
+          {p.managed ? <Link href={`/campi/${p.id}`} className="btn-primary mt-3 w-full">{t('Vedi gli orari liberi')}</Link>
+            : p.phone && <a href={telHref(p.phone)} className="btn-primary mt-3 w-full">{t('Chiama per prenotare')}</a>}
+          <div className="mt-2.5 flex gap-2.5">
+            {p.managed ? p.phone && <a href={telHref(p.phone)} className="btn-ghost flex-1 !px-2">{t('Chiama')}</a>
+              : <Link href={`/partitella/nuova?campo=${p.id}`} className="btn-ghost flex-1 !px-2">{t('Invita amici')}</Link>}
+            <a href={mapHref(p)} target="_blank" rel="noreferrer" className="btn-ghost flex-1 !px-2">{t('Portami lì')}</a>
           </div>
-          {p.managed
-            ? <Link href={`/campi/${p.id}`} className="btn-primary mt-3 w-full">{t('Prenota')}</Link>
-            : <Link href={`/partitella/nuova?campo=${p.id}`} className="btn-primary mt-3 w-full">{t('Gioca qui')}</Link>}
         </article>
       ))}
     </main>

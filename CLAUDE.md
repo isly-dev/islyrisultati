@@ -7,6 +7,7 @@ App per il telefono, in italiano e in inglese: pronostici sul calcio tra amici, 
 Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
+- **Pagina iniziale** (`app/page.tsx`): in cima "Prenota un campo", poi le schede dei giochi. Di ogni lega si vede la partita in corso o la prima da pronosticare, e si salva da lì (`lib/home.ts`, `lib/homeServer.ts`, `components/LeagueCard.tsx`). "+ Nuovo" per iniziare, codice invito sempre visibile. Legge solo le partite dei prossimi 15 giorni: mai caricare la stagione intera qui.
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account.
 - **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
 - **Partite** (`app/partite`): tutte le partite di una competizione; `g/[id]/partite` solo quelle della lega. L'elenco (`components/MatchList.tsx`) parte dalla diretta o dall'ultima finita: sopra le passate, sotto le future. Toccando una partita iniziata si aprono possesso palla, tiri in porta, gol, rigori, cartellini e VAR (`lib/matchDetails.ts`, letti da ESPN al momento, non salvati).
@@ -26,7 +27,7 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota.
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
 - **Dal browser si invita a scaricare l'app** (`components/GetApp.tsx`), con una striscia che si chiude per 7 giorni. Mai sulle pagine di invito.
-- **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa.
+- **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa. Si può usare anche solo per prenotare un campo.
 - **Si paga al campo.** L'app non prende soldi.
 - **Panoramica:** le partite entrano al fischio d'inizio, quelle in corso stanno in alto. Niente griglia con tutte le partite.
 - **I pronostici degli altri restano coperti** fino al fischio d'inizio. Lo garantisce il database, non solo l'interfaccia.

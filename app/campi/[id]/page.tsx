@@ -40,7 +40,7 @@ export default async function PitchPage({ params, searchParams }: { params: Prom
           <DayStrip days={days} active={day} href={here} />
           <h2 className="display mb-1 mt-4 text-[34px]">{longDay(day, t.lang)}</h2>
           <Slots key={day} courts={courts} slots={slots} code={mine?.code ?? null} logged={!!who.userId}
-            name={cleanName(who.username)} loginHref={`/login?next=${encodeURIComponent(here(day))}`} />
+            name={cleanName(who.username)} here={here(day)} />
         </>
       ) : <p className="my-5">{t('Questo campo non si prenota ancora dall\'app.')}</p>}
       {pitch.phone && <p className="mt-6 text-[15px] text-muted">{t('Hai bisogno d\'altro?')} <a className="font-semibold text-ink underline" href={telHref(pitch.phone)}>{t('Chiama il {numero}', { numero: pitch.phone })}</a></p>}

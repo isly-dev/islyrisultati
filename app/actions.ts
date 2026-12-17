@@ -183,6 +183,16 @@ export async function updateUsername(formData: FormData) {
 
 export type PredictionInput = { matchId: number; home: number | null; away: number | null };
 
+/** Un pronostico solo, dalla pagina iniziale. Partita iniziata, lega e turno li controlla il database; il Jolly resta dov'è. */
+export async function savePrediction(groupId: string, matchId: number, home: number, away: number) {
+  const { supabase, user } = await authed();
+  const { error } = await supabase.from('predictions')
+    .upsert({ group_id: groupId, user_id: user.id, match_id: matchId, matchday: 0, home, away }); // matchday: lo mette il trigger
+  if (error) return { ok: false, error: await msg(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
 export async function savePredictions(groupId: string, entries: PredictionInput[], jokerMatchId: number | null) {
   const { supabase, user } = await authed();
   const { matches } = await getGroupData(groupId);
