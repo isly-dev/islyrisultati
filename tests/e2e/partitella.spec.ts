@@ -46,6 +46,25 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   await noSideScroll(elena);
   const link = new URL(elena.url()).pathname;
 
+  // il campo c'è anche da soli: Elena tocca una maglia vuota e mette Nico in quel posto, poi invita Olga
+  const field = elena.getByRole('list', { name: 'In campo' });
+  const shirts = field.getByRole('listitem');
+  await expect(field.getByRole('button')).toHaveCount(9);
+  await shirts.nth(8).getByRole('button').click();
+  await elena.getByLabel('Nome del giocatore').fill('Nico');
+  if (process.env.FOTO) { await elena.waitForTimeout(300); await elena.screenshot({ path: 'foto/aggiungi.png' }); }
+  await elena.getByRole('button', { name: 'Aggiungi subito' }).click();
+  await expect(shirts.nth(8)).toHaveText('Nico');
+  await expect(shirts.nth(0)).toHaveText('Elena'); // gli altri non si spostano
+  await shirts.nth(5).getByRole('button').click();
+  await elena.getByLabel('Nome del giocatore').fill('Olga');
+  await elena.getByRole('button', { name: 'Manda un invito' }).click();
+  await elena.getByRole('button', { name: 'Olga viene', exact: true }).click();
+  await expect(shirts.nth(5)).toHaveText('Olga');
+  if (process.env.FOTO) for (const s of ['notte', 'giorno', 'tabellone']) { await elena.evaluate((x) => { document.documentElement.dataset.theme = x; scrollTo(0, 0); }, s); await elena.waitForTimeout(400); await elena.screenshot({ path: `foto/campo-${s}.png` }); }
+  await elena.getByText('Togli qualcuno').click();
+  for (const n of ['Nico', 'Olga']) { await elena.getByRole('button', { name: `Togli ${n}` }).click(); await expect(elena.getByRole('button', { name: `Togli ${n}` })).toHaveCount(0); }
+
   // Fabio risponde dal link senza account, e la risposta resta dopo il ricaricamento
   const fabio = await phone(browser);
   noErrors(fabio, errors);
@@ -56,6 +75,7 @@ test('partitella con un ospite, poi campo prenotato e confermato dal gestore', a
   await expect(fabio.getByRole('heading', { name: 'Ci sei!' })).toBeVisible();
   await fabio.reload();
   await expect(fabio.getByText(/^2 su 10/)).toBeVisible();
+  await expect(fabio.getByRole('list', { name: 'In campo' }).getByRole('button')).toHaveCount(0);
   await expect(fabio.getByRole('button', { name: 'Annulla la partita' })).toHaveCount(0); // solo chi organizza
 
   // Elena invita Gianmarco per nome: lui si fa chiamare Totti10, ma lei sa chi è
