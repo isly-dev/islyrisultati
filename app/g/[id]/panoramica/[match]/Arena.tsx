@@ -24,7 +24,7 @@ function Owl() {
 }
 
 export function Arena({ groupId, matchId, home, away, h, a, label, title, text, men, me, canJinx, last, children }: {
-  groupId: string; matchId: number; home: string; away: string; h: number; a: number; label: string; title: string; text: string;
+  groupId: string; matchId: number; home: string; away: string; h: number; a: number; label: ReactNode; title: string; text: string;
   men: Man[]; me: string; canJinx: boolean; last: Last | null; children: ReactNode;
 }) {
   const t = useT();

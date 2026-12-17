@@ -1,6 +1,7 @@
 'use client';
 import Link, { useLinkStatus } from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useT } from '@/components/Lang';
 import type { Key } from '@/lib/i18n';
 
@@ -21,10 +22,13 @@ function Label({ text }: { text: string }) {
   return <span className={pending ? 'animate-pulse text-accent' : ''}>{text}</span>;
 }
 
-export function BottomNav({ groupId }: { groupId: string }) {
+/** stamp cambia quando il server rifà la pagina (nuovo risultato, salvataggio): le schede pronte sono state svuotate e si ripreparano. */
+export function BottomNav({ groupId, stamp }: { groupId: string; stamp: number }) {
   const path = usePathname();
   const t = useT();
+  const router = useRouter();
   const base = `/g/${groupId}`;
+  useEffect(() => { for (const it of items) router.prefetch(base + it.href); }, [router, base, stamp]);
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink bg-paper pb-[var(--bottom)] shadow-[0_-10px_24px_-14px_rgb(var(--shadow)/.45)]">
       <div className="mx-auto flex max-w-md">

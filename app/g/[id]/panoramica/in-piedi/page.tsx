@@ -6,6 +6,7 @@ import { fmtKickoff, inline } from '@/lib/format';
 import { getJinxes } from '@/lib/jinx';
 import { ScoreShirt } from '@/components/ScoreShirt';
 import { Header, MatchdayNav, Section } from '@/components/ui';
+import { Minute } from '@/components/Minute';
 import { getT, pageTitle } from '@/lib/lang';
 import type { Key } from '@/lib/i18n';
 
@@ -81,7 +82,7 @@ export default async function InPiedi({ params, searchParams }: { params: Promis
         const n = men.filter((x) => x.up).length;
         return (
           <Link key={m.id} href={`/g/${id}/panoramica/${m.id}`} className="card lift my-4 block">
-            <span className="flex items-baseline justify-between gap-2"><b className="text-lg font-semibold">{m.home?.short_name} {s.home}–{s.away} {m.away?.short_name}</b><span className={`shrink-0 text-sm ${done ? 'text-muted' : 'text-accent'}`}>{done ? t('Finita') : m.status === 'PAUSED' ? t('Intervallo') : m.minute ? t('In diretta, {minuto}', { minuto: m.minute }) : t('In diretta')}</span></span>
+            <span className="flex items-baseline justify-between gap-2"><b className="text-lg font-semibold">{m.home?.short_name} {s.home}–{s.away} {m.away?.short_name}</b><span className={`shrink-0 text-sm ${done ? 'text-muted' : 'text-accent'}`}>{done ? t('Finita') : m.status === 'PAUSED' ? t('Intervallo') : m.minute ? <Minute id={m.id} minute={m.minute} text={t('In diretta, {minuto}', { minuto: m.minute })} /> : t('In diretta')}</span></span>
             <span className="mt-3 flex gap-1">
               {men.slice(0, 8).map((x) => (
                 <span key={x.u} className="min-w-0 flex-1 text-center" style={{ maxWidth: 48 }}>

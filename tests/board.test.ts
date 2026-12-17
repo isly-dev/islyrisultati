@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { autoFocus, board, headline, matchState, startMatch, strip, tally, type BoardMatch, type Cells } from '../lib/board';
+import { autoFocus, board, headline, laterMinute, matchStamp, matchState, startMatch, strip, tally, type BoardMatch, type Cells } from '../lib/board';
 import { translator } from '../lib/i18n';
 
 const t = translator('it');
@@ -64,4 +64,16 @@ test("l'elenco parte dalla diretta, se no dall'ultima finita, se no dalla prossi
   assert.equal(startMatch([old, a, b, n], now)!.id, 3); // una vecchia senza risultato non conta
   assert.equal(startMatch([n, n2], now)!.id, 5);
   assert.equal(startMatch([], now), undefined);
+});
+test('il minuto in diretta va solo avanti e da solo non fa ricaricare la pagina', () => {
+  assert.equal(laterMinute("63'", "64'"), "64'");
+  assert.equal(laterMinute("64'", "63'"), "64'");
+  assert.equal(laterMinute("9'", "10'"), "10'");
+  assert.equal(laterMinute("45'", "45'+2'"), "45'+2'");
+  assert.equal(laterMinute("45'+2'", "46'"), "46'");
+  assert.equal(laterMinute("63'", undefined), "63'");
+  const row = { id: 1, status: 'TIMED', live_home: 0, live_away: 0, live_status: 'IN_PLAY', live_minute: "63'", updated_at: 'a' };
+  assert.equal(matchStamp(row), matchStamp({ ...row, live_minute: "64'", updated_at: 'b' }));
+  assert.notEqual(matchStamp(row), matchStamp({ ...row, live_home: 1 }));
+  assert.notEqual(matchStamp(row), matchStamp({ ...row, live_status: 'PAUSED' }));
 });

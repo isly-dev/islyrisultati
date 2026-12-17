@@ -1,5 +1,6 @@
 import { Kit, Section } from '@/components/ui';
 import { MatchDetails } from '@/components/MatchDetails';
+import { Minute } from '@/components/Minute';
 import { StartHere } from '@/components/StartHere';
 import { matchState, startMatch } from '@/lib/board';
 import { hasScore } from '@/lib/engine';
@@ -52,7 +53,7 @@ export async function MatchList({ matches, nameOf }: { matches: Row[]; nameOf?: 
                       <Side team={m.home} t={t} />
                       <span className="min-w-[68px] text-center">
                         <b className={`block whitespace-nowrap font-cond text-[26px] font-bold leading-none tabular-nums ${state === 'live' ? 'text-accent' : ''}`}>{state === 'next' ? fmtTime(m.kickoff) : score}</b>
-                        {state !== 'next' && <small className={`mt-1 block text-xs ${state === 'live' ? 'font-semibold text-accent' : 'text-muted'}`}>{state === 'live' && m.minute ? <><span className="sr-only">{t('In diretta')}, </span>{m.minute}</> : label}</small>}
+                        {state !== 'next' && <small className={`mt-1 block text-xs ${state === 'live' ? 'font-semibold text-accent' : 'text-muted'}`}>{state === 'live' && m.minute ? <><span className="sr-only">{t('In diretta')}, </span><Minute id={m.id} minute={m.minute} text={m.minute} /></> : label}</small>}
                       </span>
                       <Side team={m.away} away t={t} />
                     </span>
@@ -60,7 +61,7 @@ export async function MatchList({ matches, nameOf }: { matches: Row[]; nameOf?: 
                   return (
                     <li key={m.id} id={m.id === start ? 'adesso' : undefined}
                       className="scroll-mt-[calc(230px+var(--top))] border-b border-line">
-                      {hasScore(m) ? <MatchDetails id={m.id} stamp={`${m.status} ${score} ${m.minute ?? ''}`}>{line}</MatchDetails> : line}
+                      {hasScore(m) ? <MatchDetails id={m.id} stamp={`${m.status} ${score}`} minute={m.minute}>{line}</MatchDetails> : line}
                     </li>
                   );
                 })}

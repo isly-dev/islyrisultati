@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { Moment, moments } from '@/lib/espn';
+import { useMinutes } from '@/components/Minute';
 import { useT } from '@/components/Lang';
 import type { Key } from '@/lib/i18n';
 
@@ -34,9 +35,10 @@ function Stat({ name, pair: [h, a], unit = '' }: { name: string; pair: [number, 
   );
 }
 
-/** Una partita iniziata: toccandola si apre quello che è successo. stamp cambia con punteggio e minuto, e fa rileggere. */
-export function MatchDetails({ id, stamp, children }: { id: number; stamp: string; children: ReactNode }) {
+/** Una partita iniziata: toccandola si apre quello che è successo. stamp (il punteggio) e minuto, quando cambiano, fanno rileggere. */
+export function MatchDetails({ id, stamp, minute, children }: { id: number; stamp: string; minute: string | null | undefined; children: ReactNode }) {
   const t = useT();
+  const now = useMinutes()(id, minute, minute ?? '');
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ReturnType<typeof moments> | null | 'error'>();
   useEffect(() => {
@@ -46,7 +48,7 @@ export function MatchDetails({ id, stamp, children }: { id: number; stamp: strin
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(setData, () => { if (!stop.signal.aborted) setData((d) => d ?? 'error'); }); // un giro andato male non cancella quello che si vede
     return () => stop.abort();
-  }, [open, id, stamp]);
+  }, [open, id, stamp, now]);
 
   const list = data && data !== 'error' ? data.moments : [];
   return (
