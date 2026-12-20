@@ -67,10 +67,11 @@ export async function lastPickup(userId: string): Promise<LastPickup | null> {
   return { code: last.code, kickoff: last.kickoff, place: (last.pitches as unknown as { name: string } | null)?.name ?? last.place };
 }
 
-export type Pitch = { id: string; name: string; city: string; address: string | null; phone: string | null; kind: string | null; price: number | null; managed: boolean; lat: number | null; lng: number | null };
+export type Pitch = { id: string; name: string; city: string; address: string | null; phone: string | null; kind: string | null; price: number | null; managed: boolean; lat: number | null; lng: number | null;
+  description?: string | null; features?: string[]; photos?: string[] };
 
 export async function getPitches(): Promise<Pitch[]> {
-  const { data, error } = await (await createClient()).from('pitches').select('id, name, city, address, phone, kind, price, managed, lat, lng').order('city').order('name');
+  const { data, error } = await (await createClient()).from('pitches').select('id, name, city, address, phone, kind, price, managed, lat, lng, description, features, photos').order('city').order('name');
   if (error) { console.error('campi non letti', error.message); return []; }
   return data as Pitch[];
 }
