@@ -10,7 +10,7 @@ export default async function GroupLayout({ children, params }: { children: Reac
     <>
       {children}
       {d && <LiveRefresh competitions={d.competition.codes} />}
-      <BottomNav groupId={id} />
+      <BottomNav groupId={id} stamp={Date.now()} />
     </>
   );
 }
