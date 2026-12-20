@@ -7,7 +7,7 @@ import { withLive, type LiveCols } from '@/lib/espn';
 import { fmtKickoff, teamLabel } from '@/lib/format';
 import type { Match } from '@/lib/group';
 import { MATCH_COLS, scoped, type GroupScope } from '@/lib/groupMatches';
-import { nextUp } from '@/lib/home';
+import { liveStrip, nextUp } from '@/lib/home';
 import type { T } from '@/lib/i18n';
 
 type Group = GroupScope & { id: string; name: string; comp: { name: string; kind: string } | null };
@@ -26,7 +26,7 @@ export async function myLeagues(db: SupabaseClient, userId: string, t: T) {
   ]);
   if (error) throw error;
   const groups = (data ?? []).map((r) => r.groups as unknown as Group);
-  if (!groups.length) return [];
+  if (!groups.length) return { leagues: [], live: [] };
 
   const [matches, refs] = await Promise.all([
     db.from('matches').select(`season, ${MATCH_COLS}`).in('competition', [...new Set(groups.flatMap((g) => g.competitions))])
@@ -37,8 +37,18 @@ export async function myLeagues(db: SupabaseClient, userId: string, t: T) {
   const rows = matches.data as unknown as Row[];
   const ids = new Map((refs.data ?? []).map((c) => [c.code as string, new Set(c.team_ids as number[])]));
 
-  return groups.map((g) => {
-    const ms = withLive(scoped(rows.filter((m) => m.season === g.season && g.competitions.includes(m.competition)), g, ids.get(g.only_teams_of ?? ''))) as Match[];
+  const scopedMatches = groups.map((g) => ({
+    id: g.id, matches: withLive(scoped(rows.filter((m) => m.season === g.season && g.competitions.includes(m.competition)), g, ids.get(g.only_teams_of ?? ''))) as Match[],
+  }));
+  // sigle e colori, mai stemmi
+  const side = (x: Match['home']) => ({ name: teamLabel(x, t), tla: x?.tla ?? null });
+  const live = liveStrip(scopedMatches, now).map(({ match: m, groupId }) => ({
+    id: m.id, groupId, home: side(m.home), away: side(m.away),
+    h: m.home_score ?? 0, a: m.away_score ?? 0, label: matchState(m, t, now).label, minute: m.minute ?? null,
+  }));
+
+  const leagues = groups.map((g, i) => {
+    const ms = scopedMatches[i].matches;
     const mine = new Map((preds.data ?? []).filter((p) => p.group_id === g.id).map((p) => [p.match_id as number, p as unknown as { home: number; away: number }]));
     const up = nextUp(ms, new Set(mine.keys()), now), m = up.match, p = m && mine.get(m.id);
     return {
@@ -51,5 +61,7 @@ export async function myLeagues(db: SupabaseClient, userId: string, t: T) {
       },
     };
   });
+  return { leagues, live };
 }
-export type League = Awaited<ReturnType<typeof myLeagues>>[number];
+export type League = Awaited<ReturnType<typeof myLeagues>>['leagues'][number];
+export type LiveMatch = Awaited<ReturnType<typeof myLeagues>>['live'][number];

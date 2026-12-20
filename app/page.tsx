@@ -6,6 +6,7 @@ import { PushSettings } from '@/components/PushSettings';
 import { BookBanner } from '@/components/BookBanner';
 import { LeagueCard, LeagueRow } from '@/components/LeagueCard';
 import { LiveRefresh } from '@/components/LiveRefresh';
+import { LiveStrip } from '@/components/LiveStrip';
 import { myLeagues } from '@/lib/homeServer';
 import { lastPickup, myPickups } from '@/lib/pickupServer';
 import { PickupCard, PickupLine, ReplayCard } from '@/components/PickupCard';
@@ -43,7 +44,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const t = await getT();
   const user = await getUser();
   const supabase = await createClient();
-  const [leagues, pickups, pitches, last] = await Promise.all([myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id), lastPickup(user.id)]);
+  const [{ leagues, live }, pickups, pitches, last] = await Promise.all([myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id), lastPickup(user.id)]);
   const empty = !pickups.length && !leagues.length && !last;
   const [pickup, ...pickupsAfter] = pickups;
   // prima le leghe con una partita in corso, poi quella che gioca prima
@@ -61,6 +62,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       ))}
       {!playing && <BookBanner />}
       {!empty && <Shortcuts playing={playing} />}
+      {live.length > 0 && <LiveStrip matches={live} />}
       {empty ? <><Welcome /><Shortcuts /></> : (
         <>
           <h1 className="sr-only">{t('I tuoi giochi')}</h1>
