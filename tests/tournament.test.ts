@@ -16,3 +16,56 @@ test('iscrizioni aperte', () => {
   assert.equal(signupOpen({ ...t, teams: 2 }, '2026-12-01'), false);
   assert.equal(signupOpen({ ...t, teams: [{}], cancelled: true }, '2026-12-01'), false);
 });
+
+import { bracket, groupSeeds, roundRobin, schedule, standings, winner, type TMatch } from '../lib/tournament';
+
+const ids = (n: number) => Array.from({ length: n }, (_, i) => `t${i + 1}`);
+
+test('campionato: tutti contro tutti, una volta sola', () => {
+  for (const n of [2, 3, 4, 5, 8]) {
+    const rounds = roundRobin(ids(n), false);
+    const pairs = rounds.flat().map(([h, a]) => [h, a].sort().join('-'));
+    assert.equal(pairs.length, (n * (n - 1)) / 2);
+    assert.equal(new Set(pairs).size, pairs.length);
+    for (const r of rounds) assert.equal(new Set(r.flat()).size, r.length * 2); // nessuno gioca due volte nella stessa giornata
+  }
+  const back = roundRobin(ids(4), true);
+  assert.equal(back.length, 6);
+  assert.deepEqual(back[3], back[0].map(([h, a]) => [a, h]));
+});
+
+test('eliminazione diretta: 8 squadre e 6 squadre con chi passa senza giocare', () => {
+  const eight = bracket(ids(8).map((team) => ({ team })));
+  assert.deepEqual(eight.map((m) => m.round), [1, 1, 1, 1, 2, 2, 3]);
+  assert.deepEqual(eight.filter((m) => m.round === 1).map((m) => [m.home, m.away]), [['t1', 't8'], ['t4', 't5'], ['t2', 't7'], ['t3', 't6']]);
+  const six = bracket(ids(6).map((team) => ({ team })));
+  const first = six.filter((m) => m.round === 1);
+  assert.equal(first.length, 2);
+  assert.deepEqual(six.filter((m) => m.round === 2).map((m) => [m.home, m.away]), [['t1', null], ['t2', null]]);
+  assert.equal(new Set([...first.flatMap((m) => [m.home, m.away])]).size, 4);
+  assert.equal(bracket(ids(2).map((team) => ({ team }))).length, 1);
+});
+
+test('gironi: due gironi, passano le prime due, nessun incrocio dello stesso girone in semifinale', () => {
+  const r = schedule({ format: 'gironi', groups: 2, advance: 2, two_legs: false }, ids(8));
+  assert.ok('matches' in r);
+  const group = r.matches.filter((m) => m.stage === 'girone'), final = r.matches.filter((m) => m.stage === 'finale');
+  assert.equal(group.length, 12);
+  assert.deepEqual(final.filter((m) => m.round === 1).map((m) => [m.home_seed, m.away_seed]), [['A1', 'B2'], ['B1', 'A2']]);
+  assert.equal(final.length, 3);
+  assert.deepEqual(schedule({ format: 'gironi', groups: 4, advance: 2, two_legs: false }, ids(6)), { error: 'Troppi gironi per queste squadre' });
+  assert.deepEqual(schedule({ format: 'gironi', groups: 2, advance: 3, two_legs: false }, ids(6)), { error: 'Passano troppe squadre per girone' });
+  assert.deepEqual(schedule({ format: 'campionato', groups: 2, advance: 2, two_legs: false }, ['t1']), { error: 'Servono almeno 2 squadre' });
+});
+
+test('classifica, chi passa e chi vince ai rigori', () => {
+  const teams = ids(3).map((id) => ({ id, name: id.toUpperCase() }));
+  const m = (home: string, away: string, hg: number | null, ag: number | null, extra: Partial<TMatch> = {}): TMatch =>
+    ({ id: home + away, stage: 'girone', grp: 0, round: 1, slot: 0, home, away, home_seed: null, away_seed: null, home_goals: hg, away_goals: ag, home_pens: null, away_pens: null, starts_at: null, ...extra });
+  const games = [m('t1', 't2', 1, 1), m('t2', 't3', 3, 0), m('t3', 't1', 2, 1)];
+  assert.deepEqual(standings(teams, games).map((r) => [r.id, r.pts, r.gf - r.ga]), [['t2', 4, 3], ['t3', 3, -2], ['t1', 1, -1]]);
+  assert.deepEqual(groupSeeds(teams, games, 2), { A1: 't2', A2: 't3' });
+  assert.equal(groupSeeds(teams, [...games, m('t1', 't3', null, null)], 2), null);
+  assert.equal(winner(m('t1', 't2', 2, 2, { home_pens: 4, away_pens: 5 })), 't2');
+  assert.equal(winner(m('t1', 't2', null, null)), null);
+});

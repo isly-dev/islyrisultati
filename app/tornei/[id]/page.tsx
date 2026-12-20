@@ -11,6 +11,7 @@ import { viewer } from '@/lib/pickupServer';
 import { getT, pageTitle } from '@/lib/lang';
 import { dayRange, signupOpen } from '@/lib/tournament';
 import { JoinTeam, RemoveTeam } from './controls';
+import { Schedule } from './Schedule';
 
 export const generateMetadata = pageTitle('Torneo');
 
@@ -45,16 +46,17 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
           <li key={s.id} className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line py-2">
             <span className="min-w-0"><b className="font-semibold">{i + 1}. {s.name}</b>
               <small className="block text-sm text-muted">{s.captain}{s.phone && <> · <a href={telHref(s.phone)} className="underline">{s.phone}</a></>}</small></span>
-            {(x.manager || s.id === x.mine) && <RemoveTeam id={x.id} team={s.id} label={x.manager && s.id !== x.mine ? t('Togli') : t('Ritira')} />}
+            {(x.manager || s.id === x.mine) && !x.matches.length && <RemoveTeam id={x.id} team={s.id} label={x.manager && s.id !== x.mine ? t('Togli') : t('Ritira')} />}
           </li>
         ))}
       </ol>
 
       <div className="mt-6">
-        {x.mine ? <p className="card font-semibold">{t('La tua squadra è iscritta. Il campo ti chiama per il calendario delle partite.')}</p>
-          : open && !x.manager && (who.userId ? <JoinTeam id={x.id} name={cleanName(who.username)} />
+        {x.mine ? !x.matches.length && <p className="card font-semibold">{t('La tua squadra è iscritta. Il campo ti chiama per il calendario delle partite.')}</p>
+          : open && !x.manager && !x.matches.length && (who.userId ? <JoinTeam id={x.id} name={cleanName(who.username)} />
             : <Link href={`/login?next=${encodeURIComponent(`/tornei/${x.id}`)}`} className="btn-primary w-full">{t('Entra e iscrivi la squadra')}</Link>)}
       </div>
+      <Schedule x={{ ...x, teams: x.teams.map(({ id, name }) => ({ id, name })) }} />
       {x.pitch.phone && <p className="mt-6 text-[15px] text-muted">{t('Domande?')} <a className="font-semibold text-ink underline" href={telHref(x.pitch.phone)}>{t('Chiama il {numero}', { numero: x.pitch.phone })}</a></p>}
 
       {x.manager && (

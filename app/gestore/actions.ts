@@ -4,8 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
 import { cleanPhone } from '@/lib/booking';
-import { randomUUID } from 'node:crypto';
-import { appUrl, dbError, isId, push, sessionUser, tellPlayer } from '@/lib/bookingServer';
+import { randomInt, randomUUID } from 'node:crypto';
+import { appUrl, dbError, getTournament, isId, push, sessionUser, tellPlayer } from '@/lib/bookingServer';
+import { romeToISO } from '@/lib/format';
+import { groupSeeds, schedule } from '@/lib/tournament';
 import { adminIds } from '@/lib/admin';
 import { FEATURES } from '@/lib/booking';
 import { getT } from '@/lib/lang';
@@ -167,9 +169,13 @@ export async function saveTournament(pitch: string, id: string | null, formData:
   if (![5, 6, 7, 8, 11].includes(size)) return bad('Scegli quanti giocatori');
   if (!Number.isInteger(max) || max < 2 || max > 64) return bad('Le squadre vanno da 2 a 64');
   if (!Number.isInteger(fee) || fee < 0 || fee > 2000) return bad('La quota va in euro interi');
+  const format = String(formData.get('formula') ?? 'eliminazione'), groups = Number(formData.get('gironi') || 2), advance = Number(formData.get('passano') || 2);
+  if (!['eliminazione', 'campionato', 'gironi'].includes(format)) return bad('Scegli la formula');
+  if (!Number.isInteger(groups) || groups < 2 || groups > 8 || !Number.isInteger(advance) || advance < 1 || advance > 4) return bad('Controlla i gironi');
   const { data, error } = await call('tournament_save', {
     p_pitch: pitch, p_id: id, p_name: name, p_starts: starts, p_ends: ends, p_signup: signup, p_team_size: size, p_max: max, p_fee: fee,
     p_prize: line(formData.get('premi'), 120) || null, p_description: text(formData.get('descrizione'), 600), p_cancelled: formData.get('annulla') === '1',
+    p_format: format, p_groups: groups, p_advance: advance, p_two_legs: formData.get('ritorno') === '1',
   });
   if (error) return refused(error);
   if (!id) redirect(`/tornei/${data}`);
@@ -180,6 +186,51 @@ export async function removeTeam(team: string): Promise<Result> {
   if (!isId(team)) return bad('Squadra non trovata');
   const { error } = await call('tournament_leave', { p_team: team });
   return error ? refused(error) : { ok: true };
+}
+
+/** Sorteggio e calendario di tutte le partite, con la formula scelta. */
+export async function drawTournament(id: string): Promise<Result> {
+  const user = await sessionUser();
+  if (!user) redirect('/login?next=%2Fgestore');
+  const x = isId(id) ? await getTournament(id, user) : null;
+  if (!x?.manager) return bad('Torneo non trovato');
+  const teams = x.teams.map((s) => s.id);
+  for (let i = teams.length - 1; i > 0; i--) { const j = randomInt(i + 1); [teams[i], teams[j]] = [teams[j], teams[i]]; }
+  const r = schedule(x, teams);
+  if ('error' in r) return bad(r.error);
+  const { error } = await call('tournament_draw', { p_id: id, p_matches: r.matches });
+  return error ? refused(error) : { ok: true };
+}
+
+export async function clearTournament(id: string): Promise<Result> {
+  if (!isId(id)) return bad('Torneo non trovato');
+  const { error } = await call('tournament_clear', { p_id: id });
+  return error ? refused(error) : { ok: true };
+}
+
+/** Finiti i gironi, chi passa va nel tabellone. */
+export async function seedTournament(id: string): Promise<Result> {
+  const user = await sessionUser();
+  if (!user) redirect('/login?next=%2Fgestore');
+  const x = isId(id) ? await getTournament(id, user) : null;
+  if (!x?.manager) return bad('Torneo non trovato');
+  const seeds = groupSeeds(x.teams, x.matches, x.advance);
+  if (!seeds) return bad('Mancano risultati nei gironi');
+  const { error } = await call('tournament_seed', { p_id: id, p_seeds: seeds });
+  return error ? refused(error) : { ok: true };
+}
+
+/** Giorno, ora e risultato di una partita del torneo. Vuoti = non ancora deciso o non ancora giocata. */
+export async function saveTournamentMatch(match: string, formData: FormData): Promise<Result> {
+  if (!isId(match)) return bad('Partita non trovata');
+  const goals = (k: string) => { const v = String(formData.get(k) ?? '').trim(); return v === '' ? null : Number(v); };
+  const [h, a, ph, pa] = ['casa', 'fuori', 'rigori_casa', 'rigori_fuori'].map(goals);
+  if ([h, a, ph, pa].some((v) => v != null && (!Number.isInteger(v) || v < 0 || v > 99))) return bad('I gol vanno da 0 a 99');
+  const when = String(formData.get('quando') ?? '');
+  if (when && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) return bad('Scegli giorno e ora');
+  const at = when ? romeToISO(when) : null;
+  const { error } = await call('tournament_match_save', { p_match: match, p_at: at, p_home: h, p_away: a, p_home_pens: ph, p_away_pens: pa });
+  return error ? refused(error) : saved();
 }
 
 // ───────────── Calendario: chiusure e prezzi ─────────────

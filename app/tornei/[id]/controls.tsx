@@ -4,13 +4,13 @@ import { useState, useTransition } from 'react';
 import { useT } from '@/components/Lang';
 import { joinTournament, leaveTournament, type Result } from '../actions';
 
-function useAction() {
+export function useAction() {
   const t = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const run = (job: () => Promise<Result>) => start(async () => {
+  const run = (job: () => Promise<Result>, done?: () => void) => start(async () => {
     setError(null);
-    try { const r = await job(); if (r && !r.ok) setError(r.error ?? null); } catch { setError(t('Non c\'è connessione. Riprova.')); }
+    try { const r = await job(); if (r && !r.ok) setError(r.error ?? null); else done?.(); } catch { setError(t('Non c\'è connessione. Riprova.')); }
   });
   const note = error && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{error}</p>;
   return { pending, run, note };
