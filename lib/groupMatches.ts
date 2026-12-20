@@ -17,19 +17,25 @@ type Row = { kickoff: string; matchday: number; round_name: string | null; compe
  * campionato di riferimento se c'è il filtro. Nelle leghe settimanali il turno diventa la settimana.
  */
 export async function loadGroupMatches<T extends Row = Row>(db: SupabaseClient, g: GroupScope): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('matches').select(MATCH_COLS)
-      .in('competition', g.competitions).eq('season', g.season)
-      .order('kickoff').order('id').range(from, from + 999);
-    if (error) throw error;
-    rows.push(...(data as unknown as T[]));
-    if (!data || data.length < 1000) break;
-  }
+  const rows = await readAll<T>(() => db.from('matches').select(MATCH_COLS, { count: 'exact' })
+    .in('competition', g.competitions).eq('season', g.season).order('kickoff').order('id'));
 
   if (!g.only_teams_of) return scoped(rows, g);
   const { data } = await db.from('competitions').select('team_ids').eq('code', g.only_teams_of).maybeSingle();
   return scoped(rows, g, new Set((data?.team_ids as number[] | null) ?? []));
+}
+
+type Page = { data: unknown[] | null; error: unknown; count: number | null };
+/**
+ * Tutte le righe di una lettura: Supabase ne dà al massimo 1000 per volta. La prima pagina dice quante sono
+ * (serve count: 'exact' nella select), le altre partono insieme. query deve dare sempre lo stesso ordine.
+ */
+export async function readAll<T>(query: () => { range(from: number, to: number): PromiseLike<Page> }): Promise<T[]> {
+  const first = await query().range(0, 999);
+  if (first.error) throw first.error;
+  const rest = await Promise.all(Array.from({ length: Math.ceil((first.count ?? 0) / 1000) - 1 }, (_, i) => query().range((i + 1) * 1000, (i + 2) * 1000 - 1)));
+  for (const r of rest) if (r.error) throw r.error;
+  return [first, ...rest].flatMap((r) => (r.data ?? []) as T[]);
 }
 
 /** Filtro sulle squadre (ids: quelle del campionato di riferimento) e turni a settimane, su partite già lette. */

@@ -1,14 +1,15 @@
 import { BottomNav } from '@/components/BottomNav';
 import { LiveRefresh } from '@/components/LiveRefresh';
-import { createClient } from '@/lib/supabase/server';
+import { getGroupData } from '@/lib/group';
 
 export default async function GroupLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { data: group } = await (await createClient()).from('groups').select('competitions').eq('id', id).maybeSingle();
+  // la stessa lettura della pagina (cache di React). Errori e lega mancante li mostra la pagina, che li ritrova uguali.
+  const d = await getGroupData(id).catch(() => null);
   return (
     <>
       {children}
-      {group && <LiveRefresh competitions={group.competitions as string[]} />}
+      {d && <LiveRefresh competitions={d.competition.codes} />}
       <BottomNav groupId={id} stamp={Date.now()} />
     </>
   );

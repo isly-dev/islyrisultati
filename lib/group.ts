@@ -1,10 +1,11 @@
 import 'server-only';
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { unstable_cache } from 'next/cache';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { COMPETITIONS, seasonLabel } from '@/lib/competitions';
 import { withLive, type LiveCols } from '@/lib/espn';
-import { loadGroupMatches, type GroupScope } from '@/lib/groupMatches';
+import { loadGroupMatches, readAll, type GroupScope } from '@/lib/groupMatches';
 import { getT } from '@/lib/lang';
 import { roundText } from '@/lib/weeks';
 import {
@@ -19,27 +20,41 @@ export type BonusQuestion = {
   id: string; question: string; points: number; deadline: string; correct_answer: string | null;
 };
 
-type Supa = Awaited<ReturnType<typeof createClient>>;
+const PRED = 'user_id, match_id, home, away, is_joker';
+type MatchRow = Match & LiveCols & { competition: string; home_team_id: number | null; away_team_id: number | null };
 
-
-
-async function fetchAllPredictions(supabase: Supa, groupId: string) {
-  const out: PredLite[] = [];
-  const page = 1000;
-  for (let from = 0; ; from += page) {
-    const { data, error } = await supabase
-      .from('predictions')
-      .select('user_id, match_id, home, away, is_joker')
-      .eq('group_id', groupId)
-      .order('match_id')
-      .order('user_id')
-      .range(from, from + page - 1);
-    if (error) throw error;
-    out.push(...(data as PredLite[]));
-    if (!data || data.length < page) break;
-  }
-  return out;
+/**
+ * Quello che è uguale per tutti i membri: lega, membri, partite, domande bonus, e dei pronostici e delle risposte
+ * solo quelli che tutti i membri possono già vedere (partita iniziata, domanda scaduta). Così si può tenere
+ * in cache fra utenti: i pronostici coperti non ci finiscono mai. Si legge senza RLS: chi guarda lo controlla getGroupData.
+ */
+async function loadShared(groupId: string) {
+  const db = createAdminClient();
+  const now = new Date().toISOString();
+  const { data: group, error } = await db.from('groups').select('*, comp:competitions!groups_competition_fkey(name, kind)').eq('id', groupId).maybeSingle();
+  if (error) throw error;
+  if (!group) return null;
+  const [members, matches, predictions, questions, answers] = await Promise.all([
+    db.from('group_members').select('user_id, role, joined_at, profiles(username, avatar_url)').eq('group_id', groupId).order('joined_at'),
+    loadGroupMatches<MatchRow>(db, group as GroupScope),
+    readAll<PredLite>(() => db.from('predictions').select(`${PRED}, matches!inner()`, { count: 'exact' })
+      .eq('group_id', groupId).lte('matches.kickoff', now).order('match_id').order('user_id')),
+    db.from('bonus_questions').select('*').eq('group_id', groupId).order('deadline'),
+    db.from('bonus_answers').select('question_id, user_id, answer, bonus_questions!inner()')
+      .eq('bonus_questions.group_id', groupId).lte('bonus_questions.deadline', now),
+  ]);
+  for (const r of [members, questions, answers]) if (r.error) throw r.error;
+  return {
+    group, matches, predictions,
+    members: members.data as unknown as { user_id: string; role: string; profiles: { username: string; avatar_url: string | null } | null }[],
+    bonusQuestions: questions.data as BonusQuestion[],
+    bonusAnswers: answers.data as unknown as BonusAnswerLite[],
+  };
 }
+
+/** In cache finché non cambia stamp: group_stamp (0018) cambia da solo con tutto quello che c'è qui dentro. */
+const sharedData = (groupId: string, stamp: string) =>
+  unstable_cache(() => loadShared(groupId), ['lega', groupId, stamp], { revalidate: 3600 })();
 
 export const getUser = cache(async () => {
   const supabase = await createClient();
@@ -53,21 +68,19 @@ export const getGroupData = cache(async (groupId: string) => {
   const user = await getUser();
   const t = await getT();
 
-  const { data: group } = await supabase.from('groups').select('*, comp:competitions!groups_competition_fkey(name, kind)').eq('id', groupId).maybeSingle();
-  if (!group) notFound();
-
-  const [membersRes, matchesRes, predictions, bqRes] = await Promise.all([
-    supabase
-      .from('group_members')
-      .select('user_id, role, joined_at, profiles(username, avatar_url)')
-      .eq('group_id', groupId)
-      .order('joined_at'),
-    loadGroupMatches<Match & LiveCols & { competition: string; home_team_id: number | null; away_team_id: number | null }>(supabase, group as GroupScope),
-    fetchAllPredictions(supabase, groupId),
-    supabase.from('bonus_questions').select('*').eq('group_id', groupId).order('deadline'),
+  // con la RLS di chi guarda: la chiave (null se non è della lega), i suoi pronostici e le sue risposte, anche quelli coperti
+  const [stampRes, minePreds, mineAnswers] = await Promise.all([
+    supabase.rpc('group_stamp', { g: groupId }),
+    readAll<PredLite>(() => supabase.from('predictions').select(PRED, { count: 'exact' }).eq('group_id', groupId).eq('user_id', user.id).order('match_id')),
+    supabase.from('bonus_answers').select('question_id, user_id, answer, bonus_questions!inner()').eq('user_id', user.id).eq('bonus_questions.group_id', groupId),
   ]);
+  for (const r of [stampRes, mineAnswers]) if (r.error) throw r.error;
+  if (!stampRes.data) notFound();
+  const shared = await sharedData(groupId, stampRes.data as string);
+  if (!shared) notFound();
+  const { group } = shared;
 
-  const members: Member[] = (membersRes.data ?? []).map((r: any) => ({
+  const members: Member[] = shared.members.map((r) => ({
     userId: r.user_id,
     role: r.role,
     username: r.profiles?.username ?? t('Giocatore'),
@@ -76,17 +89,12 @@ export const getGroupData = cache(async (groupId: string) => {
   const me = members.find((m) => m.userId === user.id);
   if (!me) notFound();
 
-  const matches = withLive(matchesRes) as (Match & { competition: string })[];
-  const bonusQuestions = (bqRes.data ?? []) as BonusQuestion[];
-
-  let bonusAnswers: BonusAnswerLite[] = [];
-  if (bonusQuestions.length) {
-    const { data } = await supabase
-      .from('bonus_answers')
-      .select('question_id, user_id, answer')
-      .in('question_id', bonusQuestions.map((q) => q.id));
-    bonusAnswers = (data ?? []) as BonusAnswerLite[];
-  }
+  const matches = withLive(shared.matches) as (Match & { competition: string })[];
+  const bonusQuestions = shared.bonusQuestions;
+  // quello che la RLS mostrerebbe a chi guarda: i suoi tutti, degli altri solo i visibili a tutti
+  const predictions = [...shared.predictions.filter((p) => p.user_id !== user.id), ...minePreds]
+    .sort((a, b) => a.match_id - b.match_id || (a.user_id < b.user_id ? -1 : a.user_id > b.user_id ? 1 : 0));
+  const bonusAnswers = [...shared.bonusAnswers.filter((a) => a.user_id !== user.id), ...(mineAnswers.data as unknown as BonusAnswerLite[])];
 
   const memberIds = members.map((m) => m.userId);
   const engine = computeGroup({

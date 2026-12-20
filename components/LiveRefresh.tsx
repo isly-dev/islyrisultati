@@ -16,8 +16,8 @@ export function LiveRefresh({ competitions }: { competitions: string[] }) {
   const list = competitions.join(',');
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // più partite cambiano insieme: un solo aggiornamento
-    const refresh = () => { clearTimeout(timer); timer = setTimeout(() => router.refresh(), 800); };
+    // più partite cambiano insieme (il sync le scrive una dopo l'altra): un solo aggiornamento
+    const refresh = () => { clearTimeout(timer); timer = setTimeout(() => router.refresh(), 3000); };
 
     const seen = new Map<number, string>();
     const onMatch = ({ new: row }: { new: Record<string, unknown> }) => {

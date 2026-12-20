@@ -15,19 +15,22 @@ type Row = Match & LiveCols & { competition: string; season: number; home_team_i
 
 /** Le leghe di una persona con la partita da mostrare. Solo i giorni vicini: la stagione intera renderebbe lenta la pagina più aperta. */
 export async function myLeagues(db: SupabaseClient, userId: string, t: T) {
-  const { data, error } = await db.from('group_members')
-    .select('groups(id, name, season, competitions, weekly, only_teams_of, comp:competitions!groups_competition_fkey(name, kind))')
-    .eq('user_id', userId).order('joined_at');
+  const now = Date.now(), from = new Date(now - 4 * 3600_000).toISOString(), to = new Date(now + 15 * 86_400_000).toISOString();
+  // i miei pronostici non dipendono dalle leghe: partono subito, insieme
+  const [{ data, error }, preds] = await Promise.all([
+    db.from('group_members')
+      .select('groups(id, name, season, competitions, weekly, only_teams_of, comp:competitions!groups_competition_fkey(name, kind))')
+      .eq('user_id', userId).order('joined_at'),
+    db.from('predictions').select('group_id, match_id, home, away, matches!inner(kickoff)').eq('user_id', userId)
+      .gte('matches.kickoff', from).lte('matches.kickoff', to),
+  ]);
   if (error) throw error;
   const groups = (data ?? []).map((r) => r.groups as unknown as Group);
   if (!groups.length) return [];
 
-  const now = Date.now(), from = new Date(now - 4 * 3600_000).toISOString(), to = new Date(now + 15 * 86_400_000).toISOString();
-  const [matches, preds, refs] = await Promise.all([
+  const [matches, refs] = await Promise.all([
     db.from('matches').select(`season, ${MATCH_COLS}`).in('competition', [...new Set(groups.flatMap((g) => g.competitions))])
       .gte('kickoff', from).lte('kickoff', to).order('kickoff').order('id'),
-    db.from('predictions').select('group_id, match_id, home, away, matches!inner(kickoff)').eq('user_id', userId).in('group_id', groups.map((g) => g.id))
-      .gte('matches.kickoff', from).lte('matches.kickoff', to),
     db.from('competitions').select('code, team_ids').in('code', groups.flatMap((g) => g.only_teams_of ?? [])),
   ]);
   for (const r of [matches, preds, refs]) if (r.error) throw r.error;
