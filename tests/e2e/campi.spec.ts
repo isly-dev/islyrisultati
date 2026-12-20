@@ -17,7 +17,7 @@ test('un proprietario iscrive il campo, noi lo approviamo, organizza un torneo e
   await owner.goto('/gestore/nuovo');
   await login(owner, `proprietario-${Date.now()}@isly.test`);
   await expect(owner.getByRole('heading', { name: 'Iscrivi il tuo campo' })).toBeVisible();
-  await owner.getByLabel('Nome del campo').fill('Arena Foggia');
+  await owner.getByLabel('Nome del centro sportivo').fill('Arena Foggia');
   await owner.getByLabel('Città').fill('Foggia');
   await owner.getByLabel('Indirizzo').fill('Via Lunga 3');
   await owner.getByLabel('Telefono per chi gioca').fill('0881 123456');
@@ -25,7 +25,11 @@ test('un proprietario iscrive il campo, noi lo approviamo, organizza un torneo e
   await owner.getByText('Docce', { exact: true }).click();
   await owner.getByText('Bar', { exact: true }).click();
   await owner.getByLabel(/^Descrizione/).fill('Erba nuova, due spogliatoi.');
+  // due campi: uno a 5 e uno a 7
   await owner.getByLabel('Prezzo, €').fill('60');
+  await owner.getByRole('button', { name: '+ Aggiungi un campo' }).click();
+  await owner.getByLabel('Prezzo, €').nth(1).fill('80');
+  await owner.getByLabel('Giocatori').nth(1).selectOption({ label: '7 contro 7' });
   await noSideScroll(owner);
   await owner.getByRole('button', { name: 'Iscrivi il campo' }).click();
   await expect(owner.getByText('Stiamo controllando il tuo campo.')).toBeVisible();
@@ -61,6 +65,9 @@ test('un proprietario iscrive il campo, noi lo approviamo, organizza un torneo e
   await expect(player.getByRole('list', { name: "Cosa c'è" })).toContainText('Docce');
   await expect(player.getByText('Erba nuova, due spogliatoi.')).toBeVisible();
   await expect(player.getByText("Questo campo non si prenota ancora dall'app.")).toHaveCount(0); // orari liberi da subito
+  await owner.goto(`/gestore/impostazioni?campo=${pitch}`);
+  await expect(owner.getByLabel('Nome', { exact: true })).toHaveCount(2);
+  await expect(owner.getByLabel('Nome', { exact: true }).nth(1)).toHaveValue('Campo 2');
 
   // il torneo
   await owner.goto(`/gestore/tornei?campo=${pitch}`);
