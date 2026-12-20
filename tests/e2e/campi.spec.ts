@@ -56,7 +56,8 @@ test('un proprietario iscrive il campo, noi lo approviamo, organizza un torneo e
   await expect(admin.getByText('Nessun campo da controllare.')).toBeVisible();
   // chi non è amministratore non entra
   await owner.goto('/admin');
-  await expect(owner.getByRole('heading', { name: 'Campi da controllare' })).toHaveCount(0);
+  await expect(owner.getByText('Questa pagina è solo per chi amministra Isly Calcio.')).toBeVisible();
+  await expect(owner.getByRole('button', { name: 'Approva' })).toHaveCount(0);
 
   // ora si vede, con servizi e foto
   await player.goto('/campi?citta=Foggia');
