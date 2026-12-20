@@ -6,12 +6,12 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { cleanPhone } from '@/lib/booking';
 import { randomInt, randomUUID } from 'node:crypto';
 import { appUrl, dbError, getTournament, isId, push, sessionUser, tellPlayer } from '@/lib/bookingServer';
-import { romeToISO } from '@/lib/format';
-import { groupSeeds, schedule } from '@/lib/tournament';
+import { fmtKickoff, romeToISO } from '@/lib/format';
+import { groupSeeds, matchNews, schedule, type TMatch } from '@/lib/tournament';
 import { adminIds } from '@/lib/admin';
 import { FEATURES } from '@/lib/booking';
 import { getT } from '@/lib/lang';
-import type { Key } from '@/lib/i18n';
+import type { Key, T } from '@/lib/i18n';
 
 export type Result = { ok: boolean; error?: string; info?: string };
 
@@ -188,6 +188,27 @@ export async function removeTeam(team: string): Promise<Result> {
   return error ? refused(error) : { ok: true };
 }
 
+/** Avvisa i capitani: calendario pronto (before = null), o partite fissate, spostate, con l'avversario appena deciso. */
+async function tellTeams(id: string, user: string, before: TMatch[] | null) {
+  const [x, { data: caps }] = await Promise.all([getTournament(id, user), createAdminClient().from('tournament_teams').select('id, captain').eq('tournament_id', id)]);
+  if (!x) return;
+  const captain = new Map((caps ?? []).map((c) => [c.id as string, c.captain as string]));
+  const name = new Map(x.teams.map((s) => [s.id, s.name]));
+  const url = `${appUrl()}/tornei/${id}`;
+  if (!before) {
+    const at = Date.now(); // un sorteggio rifatto è un avviso nuovo
+    return push([...captain.values()].map((userId) => ({ userId, kind: 'booking' as const, ref: `torneo:${id}:calendario:${at}`, url,
+      msg: (t) => ({ title: t('Il calendario è pronto'), body: t('{torneo}: guarda quando giochi', { torneo: x.name }) }) })));
+  }
+  const title = { fissata: 'Partita fissata', spostata: 'Partita spostata', avversario: 'Prossima partita' } as const;
+  await push(matchNews(before, x.matches).flatMap(({ match: m, what }) => [m.home!, m.away!].flatMap((team) => {
+    const userId = captain.get(team);
+    return userId ? [{ userId, kind: 'booking' as const, ref: `torneo:${m.id}:${m.home}:${m.away}:${m.starts_at}`, url,
+      msg: (t: T) => ({ title: t(title[what]),
+        body: [`${x.name}: ${name.get(m.home!)} – ${name.get(m.away!)}`, m.starts_at && fmtKickoff(m.starts_at, t.lang)].filter(Boolean).join(', ') }) }] : [];
+  })));
+}
+
 /** Sorteggio e calendario di tutte le partite, con la formula scelta. */
 export async function drawTournament(id: string): Promise<Result> {
   const user = await sessionUser();
@@ -199,7 +220,9 @@ export async function drawTournament(id: string): Promise<Result> {
   const r = schedule(x, teams);
   if ('error' in r) return bad(r.error);
   const { error } = await call('tournament_draw', { p_id: id, p_matches: r.matches });
-  return error ? refused(error) : { ok: true };
+  if (error) return refused(error);
+  await tellTeams(id, user, null);
+  return { ok: true };
 }
 
 export async function clearTournament(id: string): Promise<Result> {
@@ -217,7 +240,9 @@ export async function seedTournament(id: string): Promise<Result> {
   const seeds = groupSeeds(x.teams, x.matches, x.advance);
   if (!seeds) return bad('Mancano risultati nei gironi');
   const { error } = await call('tournament_seed', { p_id: id, p_seeds: seeds });
-  return error ? refused(error) : { ok: true };
+  if (error) return refused(error);
+  await tellTeams(id, user, x.matches);
+  return { ok: true };
 }
 
 /** Giorno, ora e risultato di una partita del torneo. Vuoti = non ancora deciso o non ancora giocata. */
@@ -229,8 +254,14 @@ export async function saveTournamentMatch(match: string, formData: FormData): Pr
   const when = String(formData.get('quando') ?? '');
   if (when && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) return bad('Scegli giorno e ora');
   const at = when ? romeToISO(when) : null;
+  const user = await sessionUser();
+  if (!user) redirect('/login?next=%2Fgestore');
+  const { data: row } = await createAdminClient().from('tournament_matches').select('tournament_id').eq('id', match).maybeSingle();
+  const before = row ? (await getTournament(row.tournament_id, user))?.matches ?? null : null;
   const { error } = await call('tournament_match_save', { p_match: match, p_at: at, p_home: h, p_away: a, p_home_pens: ph, p_away_pens: pa });
-  return error ? refused(error) : saved();
+  if (error) return refused(error);
+  if (row && before) await tellTeams(row.tournament_id, user, before);
+  return saved();
 }
 
 // ───────────── Calendario: chiusure e prezzi ─────────────
