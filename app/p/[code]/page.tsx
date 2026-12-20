@@ -8,7 +8,7 @@ import { euro, fmtDay, fmtTime, inline } from '@/lib/format';
 import { lineup, missingText, seats, share, type Player } from '@/lib/pickup';
 import { getInvites, getPickup, inviteName, viewer } from '@/lib/pickupServer';
 import { telHref } from '@/lib/booking';
-import { Answer, AutoRefresh, Field, Invites, CancelCourt, Organizer, ShareButton } from './controls';
+import { Answer, AutoRefresh, Field, Invites, CancelCourt, Organizer, Score, ShareButton } from './controls';
 import { getT } from '@/lib/lang';
 import { LangSwitch } from '@/components/Lang';
 
@@ -80,9 +80,11 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
         {waitingAt > 0 && <p className="mt-2 font-semibold">{t('Sei il numero {n} in attesa: se qualcuno rinuncia entri tu.', { n: waitingAt })}</p>}
         {open && <Answer key={me?.name ?? ''} code={code} going={me ? me.going : null} invite={token} name={me?.name ?? invitedAs ?? who.username ?? ''} full={!l.missing} />}
         <div className="mt-4">{mine && open && l.missing > 0 ? <Field code={code} teams={teams} text={inviteText} /> : <Turf teams={teams} label={t('In campo')} />}</div>
-        <p className="mt-2 text-[17px] font-semibold">{t('{n} su {totale}', { n: l.playing.length, totale: p.size })}. {missingText(l.missing, t)}</p>
+        {p.score ? <p className="mt-2 font-cond text-[28px] font-bold tabular-nums">{t('Chiari')} {p.score[0]}–{p.score[1]} {t('Scuri')}</p>
+          : <p className="mt-2 text-[17px] font-semibold">{t('{n} su {totale}', { n: l.playing.length, totale: p.size })}. {missingText(l.missing, t)}</p>}
       </section>
 
+      {mine && started && !p.cancelled && <Score code={code} score={p.score ?? null} />}
       {mine && started && !p.cancelled && <Link href={`/partitella/nuova?rigioca=${code}`} className="btn-primary mt-4 w-full">{t('Rigioca la settimana prossima')}</Link>}
       {mine && open && cambiata && <p role="status" className="mt-4 text-[15px] font-semibold">{t('Partita cambiata. Manda di nuovo il link al gruppo: chi ha risposto senza account non riceve avvisi.')}</p>}
       {open && <ShareButton text={inviteText} main={mine && (l.missing > 0 || !!cambiata)} />}

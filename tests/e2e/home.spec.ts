@@ -81,7 +81,7 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   }
   await p.goto('/');
   await expect(p.getByRole('button', { name: 'Invita su WhatsApp' })).toHaveCount(1);
-  const calcetto = p.getByRole('region', { name: 'Calcetto' }), pronostici = p.getByRole('region', { name: 'Pronostici' });
+  const calcetto = p.getByRole('region', { name: 'Le mie partite' }), pronostici = p.getByRole('region', { name: 'Pronostici' });
   // le altre sono chiuse in una riga, e i pronostici che mancano si vedono lo stesso
   await expect(p.getByRole('link', { name: 'Calcetto con gli amici' })).toHaveCount(0);
   await expect(calcetto.getByText('Campo 3')).toBeHidden();

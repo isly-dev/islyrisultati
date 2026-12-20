@@ -278,7 +278,7 @@ test('toccando una partita si vede chi ha segnato, i rigori e i cartellini', asy
   expect((await request.get('/api/partite/1011', { maxRedirects: 0 })).status()).toBe(307);
   await page.goto('/login');
   await login(page, `dettagli-${Date.now()}@isly.test`);
-  await expect(page.getByRole('link', { name: /Partite e risultati/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Partite', exact: true })).toBeVisible();
   await page.goto('/partite?c=SA');
   await page.getByRole('button', { name: /Roma.*2–0.*Juventus/ }).click();
   for (const [who, what, when] of [['Paulo Dybala', 'Gol su rigore', "12'"], ['Dusan Vlahovic', 'Rigore sbagliato', "20'"], ['Weston McKennie', 'Ammonizione', "31'"], ['Kenan Yildiz', 'VAR: gol annullato', "25'"], ['Possesso palla', '58%', '42%'], ['Tiri in porta', '7', '3']]) {
@@ -309,7 +309,7 @@ test("dal browser si invita a scaricare l'app, e si può chiudere", async ({ pag
 test('le partite di un campionato: risultati, orari e turni, senza una lega', async ({ page }) => {
   await page.goto('/login');
   await login(page, `partite-${Date.now()}@isly.test`);
-  await page.getByRole('link', { name: /Partite e risultati/ }).click();
+  await page.getByRole('link', { name: 'Partite', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Partite' })).toBeVisible();
   await expect(page.getByRole('listitem').first()).toBeVisible();
   await expect(page.locator('#adesso')).toBeInViewport();

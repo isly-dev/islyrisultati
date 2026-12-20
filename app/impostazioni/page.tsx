@@ -43,7 +43,7 @@ export default async function Impostazioni() {
         ))}
       </form>
 
-      <Section>{t('Notifiche sul telefono')}</Section>
+      <div id="notifiche" className="scroll-mt-20"><Section>{t('Notifiche sul telefono')}</Section></div>
       <PushSettings initialPrefs={{ reminders: true, results: true, round: true, bonus: true, ...((profile?.push_prefs as object | null) ?? {}) }} />
 
       <Section>{t('Promemoria email')}</Section>

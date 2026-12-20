@@ -7,7 +7,7 @@ import { Share } from '@capacitor/share';
 import { Section } from '@/components/ui';
 import { Turf, type Spot } from '@/components/Turf';
 import type { Place } from '@/lib/pickup';
-import { addPlayer, answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, shuffleTeams, uninvite, type Result } from '@/app/partitella/actions';
+import { addPlayer, answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, setScore, shuffleTeams, uninvite, type Result } from '@/app/partitella/actions';
 import { useT } from '@/components/Lang';
 
 /** Esegue un'azione e tiene l'errore da mostrare. */
@@ -235,6 +235,33 @@ export function Organizer({ code, booked, manual, canShuffle, players }: { code:
           </div>
         ) : <button type="button" onClick={() => setAsking(true)} className="min-h-[44px] w-full text-[15px] font-semibold text-danger">{t('Annulla la partita')}</button>}
       </div>
+    </>
+  );
+}
+
+/** Chi organizza, dal fischio d'inizio: quanto è finita. Vuoto e salva per togliere il risultato. */
+export function Score({ code, score }: { code: string; score: [number, number] | null }) {
+  const t = useT();
+  const { pending, error, run } = useAction();
+  const [v, setV] = useState(score ? score.map(String) : ['', '']);
+  const num = (s: string) => (s.trim() === '' ? null : Number(s));
+  const box = 'score !w-16 text-center';
+  return (
+    <>
+      <Section>{t('Risultato')}</Section>
+      <form className="mt-3" onSubmit={(e) => { e.preventDefault(); run(() => setScore(code, num(v[0]), num(v[1]))); }}>
+        <div className="flex items-end justify-center gap-3">
+          {[t('Chiari'), t('Scuri')].map((label, i) => (
+            <label key={label} className="flex flex-col items-center gap-1 text-sm font-semibold">
+              {label}
+              <input type="number" inputMode="numeric" min={0} max={99} value={v[i]} className={box}
+                onChange={(e) => setV(i ? [v[0], e.target.value] : [e.target.value, v[1]])} />
+            </label>
+          ))}
+        </div>
+        <button type="submit" disabled={pending} className="btn-ghost mt-3 w-full">{pending ? t('Salvataggio…') : t('Salva il risultato')}</button>
+        <Err text={error} />
+      </form>
     </>
   );
 }

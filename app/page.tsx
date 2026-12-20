@@ -3,24 +3,27 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getUser } from '@/lib/group';
 import { PushSettings } from '@/components/PushSettings';
-import { BookBanner } from '@/components/BookBanner';
 import { LeagueCard, LeagueRow } from '@/components/LeagueCard';
 import { LiveRefresh } from '@/components/LiveRefresh';
 import { LiveStrip } from '@/components/LiveStrip';
 import { myLeagues } from '@/lib/homeServer';
-import { lastPickup, myPickups } from '@/lib/pickupServer';
-import { PickupCard, PickupLine, ReplayCard } from '@/components/PickupCard';
+import { getPitches, lastPickup, myPickups, pickupResults } from '@/lib/pickupServer';
+import { PickupCard, PickupLine, ReplayCard, ResultLine } from '@/components/PickupCard';
+import { PitchStrip } from '@/components/PitchStrip';
 import { JoinForm } from '@/components/JoinForm';
 import { Shortcuts } from '@/components/Shortcuts';
 import { myPitches } from '@/lib/bookingServer';
 import { Welcome } from '@/components/Welcome';
 import { getT } from '@/lib/lang';
 
-function Title({ id, text, href, add }: { id: string; text: string; href: string; add: string }) {
+/** Titolo di sezione col suo collegamento: add per iniziare qualcosa (+), more per vedere tutto (›). */
+function Title({ id, text, href, add, more }: { id: string; text: string; href: string; add?: string; more?: string }) {
   return (
-    <div className="mb-2.5 mt-8 flex items-center justify-between gap-3">
-      <h2 id={id} className="display text-[34px]">{text}</h2>
-      <Link href={href} className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-accent"><span aria-hidden className="text-xl leading-none">+</span>{add}</Link>
+    <div className="mb-2.5 mt-7 flex items-center justify-between gap-3">
+      <h2 id={id} className="display text-[30px]">{text}</h2>
+      <Link href={href} className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-accent">
+        {add && <span aria-hidden className="text-xl leading-none">+</span>}{add ?? more}{more && <span aria-hidden className="font-cond text-xl leading-none">›</span>}
+      </Link>
     </div>
   );
 }
@@ -44,7 +47,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const t = await getT();
   const user = await getUser();
   const supabase = await createClient();
-  const [{ leagues, live }, pickups, pitches, last] = await Promise.all([myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id), lastPickup(user.id)]);
+  const [{ leagues, live }, pickups, pitches, last, results, fields] = await Promise.all([
+    myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id), lastPickup(user.id), pickupResults(user.id), getPitches(),
+  ]);
+  // shortcut: si parte da Termoli (se no la prima città); quando ci saranno più città, i campi vicini con la posizione del telefono
+  const city = fields.find((p) => p.city === 'Termoli')?.city ?? fields[0]?.city;
+  const nearby = fields.filter((p) => p.city === city).sort((a, b) => Number(b.managed) - Number(a.managed));
   const empty = !pickups.length && !leagues.length && !last;
   const [pickup, ...pickupsAfter] = pickups;
   // prima le leghe con una partita in corso, poi quella che gioca prima
@@ -60,21 +68,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           {p.waiting > 0 ? <span className="font-cond text-[30px] leading-none text-accent">{p.waiting}</span> : <span className="font-cond text-2xl">›</span>}
         </Link>
       ))}
-      {!playing && <BookBanner />}
-      {!empty && <Shortcuts playing={playing} />}
+      <Shortcuts />
       {live.length > 0 && <LiveStrip matches={live} />}
-      {empty ? <><Welcome /><Shortcuts /></> : (
+      {empty ? <Welcome /> : (
         <>
           <h1 className="sr-only">{t('I tuoi giochi')}</h1>
           {playing && (
             <section aria-labelledby="calcetto">
-              <Title id="calcetto" text={t('Calcetto')} href="/partitella/nuova" add={t('Nuova partita')} />
+              <Title id="calcetto" text={t('Le mie partite')} href="/partitella" more={t('Vedi tutte')} />
               <div className="turf overflow-hidden shadow-lift [border-radius:14px]">
                 {pickup && <PickupCard p={pickup} userId={user.id} />}
                 <More tone="bg-black/25" label={t('Altre {n} partite', { n: pickupsAfter.length })}
                   rows={pickupsAfter.map((p) => <PickupLine key={p.code} p={p} userId={user.id} />)} />
                 {last && <ReplayCard p={last} />}
               </div>
+            </section>
+          )}
+          {results.length > 0 && (
+            <section aria-labelledby="risultati">
+              <Title id="risultati" text={t('Ultimi risultati')} href="/partitella" more={t('Vedi tutte')} />
+              <div className="card overflow-hidden !p-0">{results.map((p) => <ResultLine key={p.code} p={p} />)}</div>
             </section>
           )}
           <section aria-labelledby="pronostici">
@@ -92,6 +105,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             </div>
           </section>
         </>
+      )}
+      {nearby.length > 0 && (
+        <section aria-labelledby="campi">
+          <Title id="campi" text={t('Campi a {citta}', { citta: city! })} href="/campi" more={t('Vedi mappa')} />
+          <PitchStrip pitches={nearby} />
+        </section>
       )}
       <div className="card mt-6"><JoinForm error={errore} /></div>
       {/* anche senza leghe: riaprendo l'app il giorno dopo, "Stasera" va ricalcolato */}

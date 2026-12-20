@@ -14,10 +14,15 @@ export function Brand() {
       <div className="flex min-h-[56px] items-center justify-between gap-3">
         <Link href="/" aria-label={t('Isly Calcio, pagina iniziale')} className="flex min-h-[44px] items-center whitespace-pre font-cond text-[28px] font-extrabold uppercase leading-none">Isly <span className="text-accent">Calcio</span></Link>
         {path === '/' && (
-          <Link href="/impostazioni" className="lift flex min-h-[44px] items-center gap-2 border border-line bg-paper px-3 text-sm font-semibold shadow-key">
-            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
-            {t('Impostazioni')}
-          </Link>
+          <span className="flex gap-2">
+            {([['/cerca', t('Cerca'), 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4'],
+              ['/impostazioni#notifiche', t('Notifiche'), 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2ZM10 21h4'],
+              ['/impostazioni', t('Impostazioni'), 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 3.6-7 8-7s8 3 8 7']] as const).map(([href, label, d]) => (
+              <Link key={href} href={href} aria-label={label} className="lift grid h-11 w-11 place-items-center rounded-full border border-line bg-paper shadow-key">
+                <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+              </Link>
+            ))}
+          </span>
         )}
       </div>
     </div>

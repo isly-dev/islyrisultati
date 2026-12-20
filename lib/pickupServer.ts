@@ -48,6 +48,13 @@ export async function myPickups(userId: string): Promise<Pickup[]> {
   return (data ?? []) as Pickup[];
 }
 
+/** Le ultime partite giocate col risultato segnato (30 giorni, al massimo 5). */
+export async function pickupResults(userId: string): Promise<Pickup[]> {
+  const { data, error } = await createAdminClient().rpc('pickup_results', { p_user: userId });
+  if (error) { console.error('risultati non letti', error.message); return []; } // database non ancora aggiornato: la home resta in piedi
+  return (data ?? []) as Pickup[];
+}
+
 export type LastPickup = { code: string; kickoff: string; place: string | null };
 
 /** L'ultima partita organizzata e giocata da poco, finché non se ne crea un'altra: è quella da rigiocare. */

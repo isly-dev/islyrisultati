@@ -194,7 +194,7 @@ test('chi vuole solo prenotare: dal campo alla prenotazione, entrando a metà', 
   await expect(p).toHaveURL(/\/p\/[0-9a-f]{16}$/);
   await expect(p.getByText('Prenotato', { exact: true })).toBeVisible();
   await p.goto('/');
-  await expect(p.getByText(/Campo Solo · Prenotato/).first()).toBeVisible();
+  await expect(p.getByRole('link', { name: /Campo Solo.*Prenotato/ }).first()).toBeVisible();
   if (process.env.FOTO) await p.screenshot({ path: 'foto/solo.png' });
   await p.getByRole('link', { name: /Prenota un campo/ }).first().click();
   await expect(p).toHaveURL(/\/campi$/);
@@ -220,7 +220,13 @@ test('rigioca: la partita di prima, una settimana dopo', async ({ browser }) => 
 
   await p.goto(old);
   await expect(p.getByRole('link', { name: 'Rigioca la settimana prossima' })).toBeVisible();
+  // fischio finale: chi organizza segna il risultato, e lo ritrova in home
+  await p.getByLabel('Chiari').fill('4');
+  await p.getByLabel('Scuri').fill('2');
+  await p.getByRole('button', { name: 'Salva il risultato' }).click();
+  await expect(p.getByText('Chiari 4–2 Scuri')).toBeVisible();
   await p.goto('/');
+  await expect(p.getByRole('region', { name: 'Ultimi risultati' })).toContainText('4–2');
   if (process.env.FOTO) await p.screenshot({ path: 'foto/rigioca-home.png' });
   await p.getByRole('link', { name: 'Rigioca' }).click();
   await expect(p.getByRole('button', { name: '21:30' })).toHaveAttribute('aria-pressed', 'true');

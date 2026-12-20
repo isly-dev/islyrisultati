@@ -159,5 +159,25 @@ test('partitelle nel database', async (t) => {
       await assert.rejects(db.query("insert into pitches (name, city) values ('Finto', 'Termoli')"), /permission denied/);
     }
   });
+  await t.test('fischio finale: solo chi organizza, solo da quando è iniziata, e finisce negli ultimi risultati', async () => {
+    await db.exec('reset role'); await db.exec('set role service_role');
+    const code = await create(), late = await create(anna, day(1));
+    const score = (c: string, owner: string, a: number | null, b: number | null) => db.query('select pickup_score($1,$2,$3,$4)', [c, owner, a, b]);
+    await assert.rejects(score(code, anna, 4, 2), /non è ancora iniziata/);
+    await db.exec('reset role');
+    await db.query("update pickups set kickoff = now() - interval '2 hours' where code = $1", [code]);
+    await db.exec('set role service_role');
+    await assert.rejects(score(code, bruno, 4, 2), /Solo chi organizza/);
+    await score(code, anna, 4, 2);
+    assert.deepEqual((await get(code)).score, [4, 2]);
+    await assert.rejects(score(code, anna, 4, null), /check/);
+    const mine = (await db.query<{ r: Pickup[] }>('select pickup_results($1) r', [anna])).rows[0].r;
+    assert.deepEqual(mine.map((x) => x.code), [code]);
+    assert.equal((await db.query<{ r: Pickup[] }>('select pickup_results($1) r', [bruno])).rows[0].r.length, 0); // bruno non c'era
+    await score(code, anna, null, null);
+    assert.equal((await get(code)).score, null);
+    assert.equal((await get(late)).score, null);
+  });
+
   await db.close();
 });
