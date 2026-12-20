@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx tests/i18n.test.ts && tsx tests/getApp.test.ts && tsx tests/engine.test.ts && tsx tests/competitions.test.ts && tsx tests/reminders.test.ts && tsx tests/notifyText.test.ts && tsx tests/espn.test.ts && tsx tests/weeks.test.ts && tsx tests/pickup.test.ts && tsx tests/pickupDb.test.ts && tsx tests/bookingDb.test.ts && tsx tests/booking.test.ts && tsx tests/alive.test.ts && tsx tests/jinxDb.test.ts && tsx tests/predictionsDb.test.ts && tsx tests/board.test.ts && tsx tests/home.test.ts && tsx tests/geo.test.ts && tsx tests/campiDb.test.ts && tsx tests/tournament.test.ts && tsx tests/calendarioDb.test.ts && tsx tests/torneiDb.test.ts",
+    "test": "tsx tests/i18n.test.ts && tsx tests/getApp.test.ts && tsx tests/engine.test.ts && tsx tests/competitions.test.ts && tsx tests/reminders.test.ts && tsx tests/notifyText.test.ts && tsx tests/espn.test.ts && tsx tests/weeks.test.ts && tsx tests/pickup.test.ts && tsx tests/pickupDb.test.ts && tsx tests/bookingDb.test.ts && tsx tests/booking.test.ts && tsx tests/alive.test.ts && tsx tests/jinxDb.test.ts && tsx tests/predictionsDb.test.ts && tsx tests/board.test.ts && tsx tests/home.test.ts && tsx tests/geo.test.ts && tsx tests/campiDb.test.ts && tsx tests/tournament.test.ts && tsx tests/calendarioDb.test.ts && tsx tests/torneiDb.test.ts && tsx tests/votiDb.test.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "npx --yes supabase@3 db reset && playwright test",
     "apk": "scripts/apk.sh"

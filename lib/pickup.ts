@@ -95,3 +95,16 @@ export function spots(half: number) {
   });
   return { height, top, bottom, middle, edge, places: [place(0), place(1)] as const };
 }
+
+/** I voti di una partita come li dà il database: i propri sempre, le medie solo quando si possono vedere. */
+export type Votes = {
+  opens: string; closes: string; shown: boolean; me: string | null; voters: number; field: number;
+  mine: Record<string, number>; results: { player: string; avg: number; votes: number }[] | null;
+};
+export const VOTES = [4, 5, 6, 7, 8, 9, 10] as const;
+
+/** Migliore in campo: la media più alta, a pari media chi ha più voti. Anche più di uno, se sono pari in tutto. */
+export function best(results: { player: string; avg: number; votes: number }[]) {
+  const top = results.reduce<{ avg: number; votes: number } | null>((a, r) => (!a || r.avg > a.avg || (r.avg === a.avg && r.votes > a.votes) ? r : a), null);
+  return top ? results.filter((r) => r.avg === top.avg && r.votes === top.votes).map((r) => r.player) : [];
+}

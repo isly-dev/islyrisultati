@@ -6,9 +6,9 @@ import { Section } from '@/components/ui';
 import { Turf, type Spot } from '@/components/Turf';
 import { euro, fmtDay, fmtTime, inline } from '@/lib/format';
 import { lineup, missingText, seats, share, type Player } from '@/lib/pickup';
-import { getInvites, getPickup, inviteName, viewer } from '@/lib/pickupServer';
+import { getInvites, getPickup, getVotes, inviteName, viewer } from '@/lib/pickupServer';
 import { telHref } from '@/lib/booking';
-import { Answer, AutoRefresh, Field, Invites, CancelCourt, Organizer, Score, ShareButton } from './controls';
+import { Answer, AutoRefresh, Field, Invites, CancelCourt, Organizer, Score, ShareButton, Votes } from './controls';
 import { getT } from '@/lib/lang';
 import { LangSwitch } from '@/components/Lang';
 
@@ -46,6 +46,8 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
   const started = +new Date(p.kickoff) <= Date.now();
   const open = !started && !p.cancelled;
   const waitingAt = me ? l.waiting.indexOf(me) + 1 : 0;
+  // i voti si aprono un'ora dopo l'inizio
+  const votes = !p.cancelled && +new Date(p.kickoff) + 3600_000 <= Date.now() ? await getVotes(code, who.userId, who.guestId) : null;
 
   const asked = p.booking?.status === 'requested', confirmed = p.booking?.status === 'confirmed';
   const field = p.booked ? t('Prenotato') : asked ? t('In attesa del gestore') : t('Da prenotare');
@@ -86,6 +88,7 @@ export default async function PickupPage({ params, searchParams }: Props & { sea
 
       {mine && started && !p.cancelled && <Score code={code} score={p.score ?? null} />}
       {mine && started && !p.cancelled && <Link href={`/partitella/nuova?rigioca=${code}`} className="btn-primary mt-4 w-full">{t('Rigioca la settimana prossima')}</Link>}
+      {votes && <Votes code={code} v={votes} players={l.playing.map(({ id, name }) => ({ id, name }))} owner={mine} closes={`${inline(fmtDay(votes.closes, t.lang), t.lang)}, ${fmtTime(votes.closes)}`} />}
       {mine && open && cambiata && <p role="status" className="mt-4 text-[15px] font-semibold">{t('Partita cambiata. Manda di nuovo il link al gruppo: chi ha risposto senza account non riceve avvisi.')}</p>}
       {open && <ShareButton text={inviteText} main={mine && (l.missing > 0 || !!cambiata)} />}
 

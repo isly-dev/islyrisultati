@@ -72,3 +72,12 @@ test('rigioca: stesso giorno e stessa ora, anche se cambia l\'ora legale o è pa
   assert.deepEqual(nextWeek('2026-12-10T19:30:00Z', at('2026-12-17T10:00:00Z')), { day: '2026-12-17', time: '20:30' }); // oggi, più tardi
   assert.deepEqual(nextWeek('2026-12-10T19:30:00Z', at('2026-12-17T19:30:00Z')), { day: '2026-12-24', time: '20:30' });
 });
+
+import { best } from '../lib/pickup';
+
+test('migliore in campo', () => {
+  assert.deepEqual(best([]), []);
+  assert.deepEqual(best([{ player: 'a', avg: 7, votes: 3 }, { player: 'b', avg: 8, votes: 1 }]), ['b']);
+  assert.deepEqual(best([{ player: 'a', avg: 8, votes: 2 }, { player: 'b', avg: 8, votes: 3 }]), ['b']);
+  assert.deepEqual(best([{ player: 'a', avg: 8, votes: 3 }, { player: 'b', avg: 8, votes: 3 }, { player: 'c', avg: 6, votes: 3 }]), ['a', 'b']);
+});

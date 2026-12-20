@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Share } from '@capacitor/share';
 import { Section } from '@/components/ui';
 import { Turf, type Spot } from '@/components/Turf';
-import type { Place } from '@/lib/pickup';
-import { addPlayer, answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, setScore, shuffleTeams, uninvite, type Result } from '@/app/partitella/actions';
+import { best, VOTES, type Place, type Votes as VotesData } from '@/lib/pickup';
+import { addPlayer, answer, answerFor, cancelCourt, cancelPickup, inviteFriend, removePlayer, setBooked, setScore, showVotes, shuffleTeams, uninvite, vote, type Result } from '@/app/partitella/actions';
 import { useT } from '@/components/Lang';
 
 /** Esegue un'azione e tiene l'errore da mostrare. */
@@ -262,6 +262,69 @@ export function Score({ code, score }: { code: string; score: [number, number] |
         <button type="submit" disabled={pending} className="btn-ghost mt-3 w-full">{pending ? t('Salvataggio…') : t('Salva il risultato')}</button>
         <Err text={error} />
       </form>
+    </>
+  );
+}
+
+/** Voti dopo la partita: chi ha giocato vota gli altri; le medie si vedono quando hanno votato tutti, o dopo. */
+export function Votes({ code, v, players, owner, closes }: { code: string; v: VotesData; players: { id: string; name: string }[]; owner: boolean; closes: string }) {
+  const t = useT();
+  const { pending, error, run } = useAction();
+  const [pick, setPick] = useState<Record<string, number>>(v.mine);
+  const [saved, setSaved] = useState(false);
+  const name = new Map(players.map((x) => [x.id, x.name]));
+
+  if (v.results) {
+    const top = new Set(best(v.results));
+    const none = players.filter((x) => !v.results!.some((r) => r.player === x.id));
+    return (
+      <>
+        <Section>{t('Pagelle')}</Section>
+        <ol>
+          {v.results.map((r) => (
+            <li key={r.player} className="flex min-h-[52px] items-center gap-3 border-b border-line">
+              <span className="min-w-0 flex-1"><b className={`block truncate font-semibold ${r.player === v.me ? 'text-accent' : ''}`}>{name.get(r.player) ?? '?'}</b>
+                {top.has(r.player) && <small className="text-sm font-semibold text-accent">{t('Migliore in campo')}</small>}</span>
+              <small className="shrink-0 text-sm text-muted">{t(r.votes === 1 ? '1 voto' : '{n} voti', { n: r.votes })}</small>
+              <b className="w-12 shrink-0 text-right font-cond text-[28px] tabular-nums">{r.avg.toLocaleString(t.lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>
+            </li>
+          ))}
+          {none.map((x) => <li key={x.id} className="flex min-h-[44px] items-center justify-between border-b border-line text-muted"><span className="truncate">{x.name}</span><span>{t('Nessun voto')}</span></li>)}
+        </ol>
+      </>
+    );
+  }
+
+  const others = players.filter((x) => x.id !== v.me);
+  const chip = 'grid min-h-[44px] cursor-pointer place-items-center rounded-[10px] border border-line bg-tint font-cond text-lg font-bold has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-[rgb(var(--on))] has-[:focus-visible]:outline has-[:focus-visible]:outline-2';
+  return (
+    <>
+      <Section right={`${v.voters}/${v.field}`}>{t('Voti')}</Section>
+      <p className="text-[15px] text-muted">{t('Le medie si vedono quando votano tutti, o {quando}. I voti di ognuno restano segreti.', { quando: closes })}</p>
+      {v.me && (
+        <form className="mt-3" onSubmit={(e) => { e.preventDefault(); setSaved(false); run(() => vote(code, pick), () => setSaved(true)); }}>
+          {others.map((x) => (
+            <fieldset key={x.id} className="border-b border-line py-3">
+              <legend className="mb-2 font-semibold">{x.name}</legend>
+              <div className="grid grid-cols-7 gap-1.5">
+                {VOTES.map((n) => (
+                  <label key={n} className={chip}>
+                    <input type="radio" name={x.id} value={n} checked={pick[x.id] === n} onChange={() => { setPick({ ...pick, [x.id]: n }); setSaved(false); }} className="sr-only" />{n}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <button type="submit" disabled={pending || !Object.keys(pick).length} className="btn-primary mt-4 w-full">{pending ? t('Salvataggio…') : Object.keys(v.mine).length ? t('Cambia i voti') : t('Salva i voti')}</button>
+          {saved && <p role="status" className="mt-2 text-sm font-semibold text-accent">{t('Voti salvati.')}</p>}
+          <Err text={error} />
+        </form>
+      )}
+      {owner && (
+        <button type="button" disabled={pending} onClick={() => { if (confirm(t('Mostrare le medie adesso? Dopo non si vota più.'))) run(() => showVotes(code)); }} className="btn-ghost mt-3 w-full">
+          {t('Mostra i voti adesso')}</button>
+      )}
+      {!v.me && owner && <Err text={error} />}
     </>
   );
 }

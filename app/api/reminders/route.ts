@@ -19,6 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
  * - Notifica sul telefono 3 ore prima, sempre solo a chi ha pronostici mancanti.
  * - Notifica per le domande bonus che scadono entro 6 ore senza risposta.
  * - Tornei: notifica ai capitani nelle 3 ore prima della partita.
+ * - Partitelle: un'ora dopo l'inizio, a chi era in campo, si aprono i voti.
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -48,6 +49,20 @@ export async function GET(req: NextRequest) {
       userId: team.captain, kind: 'reminders', ref: `torneo:${m.id}:${m.starts_at}`,
       msg: (t) => ({ title: t('Tra poco giochi'), body: `${m.tournaments.name}: ${m.home_team.name} – ${m.away_team.name}, ${fmtKickoff(m.starts_at, t.lang)}` }),
       url: `${appUrl}/tornei/${m.tournament_id}`,
+    });
+  }
+
+  // partitelle: un'ora dopo l'inizio si aprono i voti; lo sa chi era in campo e ha l'account
+  const { data: played, error: playedError } = await db.from('pickups')
+    .select('id, code, size, place, pitches(name), pickup_players(user_id, going, answered_at)')
+    .eq('cancelled', false).gt('kickoff', new Date(now - 3 * 3600_000).toISOString()).lte('kickoff', new Date(now - 3600_000).toISOString())
+    .order('answered_at', { referencedTable: 'pickup_players' });
+  if (playedError) errors.push(`voti: ${playedError.message}`);
+  for (const g of (played ?? []) as any[]) {
+    const field = (g.pickup_players as { user_id: string | null; going: boolean }[]).filter((x) => x.going).slice(0, g.size);
+    for (const x of field) if (x.user_id) push.push({
+      userId: x.user_id, kind: 'reminders', ref: `voti:${g.id}`, url: `${appUrl}/p/${g.code}`,
+      msg: (t) => ({ title: t('Dai i voti ai compagni'), body: t('Com\'è andata? {posto}: dai un voto a chi ha giocato.', { posto: g.pitches?.name ?? g.place ?? t('Calcetto') }) }),
     });
   }
 
@@ -133,5 +148,5 @@ export async function GET(req: NextRequest) {
 
   let pushed = 0;
   try { pushed = (await sendPush(push)).sent; } catch (e) { errors.push(`push: ${String(e)}`); }
-  return NextResponse.json({ ok: errors.length === 0, emails, push: pushed, tournament: soon?.length ?? 0, errors, emailEnabled: emailOn });
+  return NextResponse.json({ ok: errors.length === 0, emails, push: pushed, tournament: soon?.length ?? 0, votes: played?.length ?? 0, errors, emailEnabled: emailOn });
 }

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { dayPart, romeDate } from '@/lib/format';
 import type { T } from '@/lib/i18n';
-import type { Invite, Pickup } from '@/lib/pickup';
+import type { Invite, Pickup, Votes } from '@/lib/pickup';
 import { BOOK_DAYS } from '@/lib/booking';
 
 export const GUEST_COOKIE = 'ospite';
@@ -20,6 +20,13 @@ export async function viewer() {
 }
 
 export const isCode = (code: string) => /^[0-9a-f]{16}$/.test(code);
+
+/** I voti come li vede chi guarda: i suoi, e le medie solo quando si possono vedere. */
+export async function getVotes(code: string, userId: string | null, guestId: string | null): Promise<Votes | null> {
+  const { data, error } = await createAdminClient().rpc('pickup_votes', { p_code: code, p_user: userId, p_guest: guestId });
+  if (error) throw new Error(`voti: ${error.message}`);
+  return data as Votes | null;
+}
 
 export async function getPickup(code: string): Promise<Pickup | null> {
   if (!isCode(code)) return null;
