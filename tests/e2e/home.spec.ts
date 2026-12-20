@@ -99,3 +99,25 @@ test('dalla pagina iniziale: pronostico, partita in diretta, calcetto e codice',
   await more.click();
   await expect(p.getByText('Campo 7')).toBeVisible();
 });
+
+test('campi vicini: con un tocco si usa la posizione, e la volta dopo non si chiede più', async ({ browser }) => {
+  const db = admin();
+  expect((await db.from('pitches').insert([
+    { name: 'Arena Lucera', city: 'Lucera', lat: 41.505, lng: 15.335 },
+    { name: 'Sporting Lucera', city: 'Lucera' },
+  ])).error).toBeNull();
+  const ctx = await browser.newContext({ geolocation: { latitude: 41.5, longitude: 15.33 }, permissions: ['geolocation'] });
+  const p = await ctx.newPage();
+  await p.goto('/');
+  await login(p, `vicini-${Date.now()}@isly.test`);
+  const campi = p.getByRole('region', { name: /^Campi a / });
+  await expect(campi).toBeVisible(); // senza posizione: la città di partenza
+  await campi.getByRole('button', { name: 'Usa la mia posizione' }).click();
+  const vicini = p.getByRole('region', { name: 'Campi vicini' });
+  await expect(vicini.getByRole('link', { name: /Arena Lucera/ })).toContainText('700 m');
+  await expect(vicini).not.toContainText('Sporting Lucera'); // senza posizione: non si sa dove sia
+  await noSideScroll(p);
+  await p.reload();
+  await expect(p.getByRole('region', { name: 'Campi vicini' })).toBeVisible();
+  await ctx.close();
+});

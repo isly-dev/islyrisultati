@@ -50,9 +50,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const [{ leagues, live }, pickups, pitches, last, results, fields] = await Promise.all([
     myLeagues(supabase, user.id, t), myPickups(user.id), myPitches(user.id), lastPickup(user.id), pickupResults(user.id), getPitches(),
   ]);
-  // shortcut: si parte da Termoli (se no la prima città); quando ci saranno più città, i campi vicini con la posizione del telefono
+  // senza posizione si parte da Termoli (se no la prima città); con la posizione, i più vicini (PitchStrip)
   const city = fields.find((p) => p.city === 'Termoli')?.city ?? fields[0]?.city;
-  const nearby = fields.filter((p) => p.city === city).sort((a, b) => Number(b.managed) - Number(a.managed));
   const empty = !pickups.length && !leagues.length && !last;
   const [pickup, ...pickupsAfter] = pickups;
   // prima le leghe con una partita in corso, poi quella che gioca prima
@@ -106,12 +105,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           </section>
         </>
       )}
-      {nearby.length > 0 && (
-        <section aria-labelledby="campi">
-          <Title id="campi" text={t('Campi a {citta}', { citta: city! })} href="/campi" more={t('Vedi mappa')} />
-          <PitchStrip pitches={nearby} />
-        </section>
-      )}
+      {city && <PitchStrip all={fields} city={city} />}
       <div className="card mt-6"><JoinForm error={errore} /></div>
       {/* anche senza leghe: riaprendo l'app il giorno dopo, "Stasera" va ricalcolato */}
       {!empty && <LiveRefresh competitions={[...new Set(leagues.flatMap((g) => g.competitions))].sort()} />}
