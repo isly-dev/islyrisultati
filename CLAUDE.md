@@ -2,12 +2,12 @@
 
 App per il telefono, in italiano e in inglese: pronostici sul calcio tra amici, calcetto e prenotazione dei campi. Next.js 15 (App Router, Server Actions), Supabase (Postgres, Auth, RLS), Tailwind 3, Capacitor per Android. Come funziona e come si configura: `README.md`. `docs/PROMPT_CLAUDE_CODE.md` è vecchio: non seguirlo.
 
-## A che punto siamo (16 dicembre 2026)
+## A che punto siamo (20 dicembre 2026)
 
-Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
+Pubblicato il 20 dicembre 2026 (migrazioni fino a `0018`, tutte applicate in produzione):
 
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
-- **Pagina iniziale** (`app/page.tsx`): in cima i riquadri colorati "Prenota un campo", "Calcetto con gli amici" e "Partite e risultati" (`components/Shortcuts.tsx`); chi ha già un calcetto vede solo il primo e l'ultimo, affiancati, poi due sezioni separate: Calcetto, in un riquadro verde, e Pronostici. In ognuna il primo gioco è in grande e gli altri dello stesso tipo stanno sotto, chiusi in una riga sola che si apre con un tocco (uno solo si vede subito). Le date vicine sono "Stasera", "Oggi" e "Domani" (`nearDay`), mai nei messaggi da mandare. Di ogni lega si vede la partita in corso o la prima da pronosticare, e si salva da lì (`lib/home.ts`, `lib/homeServer.ts`, `components/LeagueCard.tsx`). Ogni sezione ha il suo tasto per iniziare ("+ Nuova partita", "+ Nuovo gioco"); il codice invito sta sotto i giochi. Legge solo le partite dei prossimi 15 giorni: mai caricare la stagione intera qui.
+- **Pagina iniziale** (`app/page.tsx`): in cima i riquadri colorati "Prenota un campo", "Calcetto con gli amici" e "Partite e risultati" (`components/Shortcuts.tsx`); chi ha già un calcetto vede solo il primo e l'ultimo, affiancati, poi due sezioni separate: Calcetto, in un riquadro verde, e Pronostici. In ognuna il primo gioco è in grande e gli altri dello stesso tipo stanno sotto, chiusi in una riga sola che si apre con un tocco (uno solo si vede subito). Le date vicine sono "Stasera", "Oggi" e "Domani" (`nearDay`), mai nei messaggi da mandare. Di ogni lega si vede la partita in corso o la prima da pronosticare, e si salva da lì (`lib/home.ts`, `lib/homeServer.ts`, `components/LeagueCard.tsx`). Ogni sezione ha il suo tasto per iniziare ("+ Nuova partita", "+ Nuovo gioco"); il codice invito sta sotto i giochi. Legge solo le partite dei prossimi 15 giorni: mai caricare la stagione intera qui. Ogni partitella mostra una maglia per posto, anche quelle chiuse nella riga (`Shirts` in `components/PickupCard.tsx`).
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account. Si crea e si modifica con lo stesso modulo (`components/PickupForm.tsx`); se il campo è prenotato dall'app, per cambiare bisogna prima disdirlo. Il prezzo non si chiede: arriva dal campo. Se il campo si prenota dall'app, nel modulo ci sono i suoi orari liberi al posto dell'ora. Inviti per nome (`pickup_invites`, link `?per=`): chi organizza vede chi ha risposto anche con un altro nome, e chi è in sospeso; gli altri quei nomi non li vedono. Rigioca (`?rigioca=`) apre il modulo già compilato, una settimana dopo; in home compare un'ora dopo l'inizio, per 14 giorni, finché non si crea un'altra partita. Il campo si vede sempre, anche con un solo giocatore. Chi organizza tocca una maglia vuota e aggiunge qualcuno a mano o con un invito: resta in quel posto (`seats` in `lib/pickup.ts`, colonna `spot`), e Rifai squadre azzera i posti.
 - **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
 - **Partite** (`app/partite`): tutte le partite di una competizione; `g/[id]/partite` solo quelle della lega. L'elenco (`components/MatchList.tsx`) parte dalla diretta o dall'ultima finita: sopra le passate, sotto le future. Toccando una partita iniziata si aprono possesso palla, tiri in porta, gol, rigori, cartellini e VAR (`lib/matchDetails.ts`, letti da ESPN al momento, non salvati).
@@ -15,8 +15,16 @@ Pubblicato il 16 dicembre 2026 (migrazioni fino a `0014`):
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
 - **Lingue:** italiano e inglese. Vale la scelta in Impostazioni (cookie `lingua`), se no la lingua del telefono: italiano se è la prima, inglese per tutte le altre. Per notifiche ed email la lingua sta in `profiles.push_prefs.lang`.
 - **Stili:** solo tre, si scelgono in Impostazioni: Giorno, Notte (predefinito) e Tabellone. Stadio 3D e Schedina sono stati tolti.
+- **Velocità** (20 dicembre, `0018`): le schede della lega passano da circa 2,3 s a 25 ms.
+  - `getGroupData` (`lib/group.ts`) tiene in `unstable_cache` solo quello che è uguale per tutti i membri: lega, membri, partite, domande bonus, e i pronostici e le risposte già visibili a tutti (partita iniziata, domanda scaduta). I propri pronostici e risposte si leggono a parte, con la RLS: quelli coperti non entrano mai nella cache.
+  - La chiave è `group_stamp` (SQL): cambia da sola con partite, partite iniziate, domande scadute, lega, membri (nome e foto) e domande. Non ci sono tag da svuotare. Se `getGroupData` legge un dato nuovo, `group_stamp` deve cambiare quando cambia quel dato.
+  - Il trigger `matches_touch` aggiorna `updated_at` a ogni modifica di una partita, anche i gol in diretta: senza, la cache mostrerebbe punteggi vecchi.
+  - Più di 1000 righe: `readAll` (`lib/groupMatches.ts`), pagine in parallelo.
+  - RLS con `(select auth.uid())`; "vedi pronostici" usa `my_groups()`, calcolato una volta per query invece di `is_member()` per riga.
+  - `BottomNav` riprepara solo Pronostici e Classifica dopo un gol o un salvataggio; `LiveRefresh` fa al massimo un refresh ogni 3 s.
+  - Dove basta l'id si usa `getClaims()`, non `getUser()`: il progetto firma i token con ES256 e la verifica resta in locale.
 
-Provato con Supabase locale: `tests/e2e/giro.spec.ts` e `tests/e2e/partitella.spec.ts` (ospite, prenotazione, gestore) passano. In piedi e gufi solo con test di logica.
+Provato con Supabase locale: `npm run test:e2e`, 15 su 15 (fa `supabase db reset`: cancella il database locale). In piedi e gufi solo con test di logica. La privacy dei pronostici prima e dopo `0018` sta in `tests/predictionsDb.test.ts`.
 
 Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabase/campi_termoli.sql`); a Via Pertini e Via Asia manca il telefono.
 
@@ -51,3 +59,5 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - Le migrazioni già scritte non si modificano: se ne aggiunge una nuova.
 - Non usare `loading.tsx`: il motivo è in `components/BottomNav.tsx`.
 - Prima di ogni commit: `npm run typecheck && npm test && npm run build`. `npm test` usa un Postgres in memoria, senza Docker.
+- Pubblicare: prima le migrazioni (`npx supabase@3 db push --remote`, prova con `--dry-run`), poi il codice. Vercel non è collegato a GitHub: dopo il merge in `main` si pubblica a mano con `npx vercel@latest deploy --prod` (`.vercelignore` tiene fuori `.env*`).
+- Mai pronostici o risposte coperti in una cache condivisa fra utenti.
