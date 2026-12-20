@@ -101,8 +101,8 @@ export function schedule(f: Formula, teams: string[]): { matches: Planned[] } | 
 
 export type Row = { id: string; name: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; pts: number };
 
-/** Classifica: 3 punti a vittoria, 1 a pareggio; poi differenza reti, gol fatti, nome. */
-export function standings(teams: { id: string; name: string }[], matches: TMatch[]): Row[] {
+/** Punti, gol fatti e subiti di ognuno, contando solo le partite giocate tra le squadre date. */
+function tally(teams: { id: string; name: string }[], matches: TMatch[]) {
   const rows = new Map(teams.map((t) => [t.id, { id: t.id, name: t.name, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, pts: 0 }]));
   for (const m of matches) {
     const h = m.home && rows.get(m.home), a = m.away && rows.get(m.away);
@@ -112,7 +112,24 @@ export function standings(teams: { id: string; name: string }[], matches: TMatch
       if (gf > ga) { x.won++; x.pts += 3; } else if (gf === ga) { x.drawn++; x.pts += 1; } else x.lost++;
     }
   }
-  return [...rows.values()].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name));
+  return rows;
+}
+
+/**
+ * Classifica come in Serie A: punti; a pari punti gli scontri diretti tra le squadre pari (punti, poi differenza reti);
+ * poi differenza reti generale, gol fatti, nome.
+ */
+export function standings(teams: { id: string; name: string }[], matches: TMatch[]): Row[] {
+  const all = [...tally(teams, matches).values()];
+  const h2h = new Map<string, { pts: number; gd: number }>();
+  for (const pts of new Set(all.map((r) => r.pts))) {
+    const tied = all.filter((r) => r.pts === pts);
+    if (tied.length < 2) continue;
+    for (const r of tally(tied, matches).values()) h2h.set(r.id, { pts: r.pts, gd: r.gf - r.ga });
+  }
+  const hh = (r: Row) => h2h.get(r.id) ?? { pts: 0, gd: 0 };
+  return all.sort((x, y) => y.pts - x.pts || hh(y).pts - hh(x).pts || hh(y).gd - hh(x).gd
+    || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name));
 }
 
 /** Chi passa dai gironi: { A1: id, A2: id, B1: … }. null finché manca un risultato. */

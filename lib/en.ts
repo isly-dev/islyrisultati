@@ -23,6 +23,7 @@ export const EN = {
   'Campi a {citta}': 'Pitches in {citta}',
   '{prezzo} a partita': '{prezzo} per match',
   'Live': 'Live',
+  'A pari punti contano gli scontri diretti, poi la differenza reti.': 'On equal points, head-to-head counts first, then goal difference.',
   'Tra poco giochi': 'You play soon',
   'Il calendario è pronto': 'The schedule is ready',
   '{torneo}: guarda quando giochi': '{torneo}: see when you play',
