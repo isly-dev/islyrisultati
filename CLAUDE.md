@@ -30,7 +30,7 @@ Pubblicato il 20 dicembre 2026 (migrazioni fino a `0023`, tutte applicate in pro
   - `BottomNav` riprepara solo Pronostici e Classifica dopo un gol o un salvataggio; `LiveRefresh` fa al massimo un refresh ogni 3 s.
   - Dove basta l'id si usa `getClaims()`, non `getUser()`: il progetto firma i token con ES256 e la verifica resta in locale.
 
-Provato con Supabase locale: `npm run test:e2e`, 15 su 15 (fa `supabase db reset`: cancella il database locale). In piedi e gufi solo con test di logica. La privacy dei pronostici prima e dopo `0018` sta in `tests/predictionsDb.test.ts`.
+Provato con Supabase locale: `npm run test:e2e`, 20 su 20 (fa `supabase db reset`: cancella il database locale; i test durano circa 3 minuti). In piedi e gufi solo con test di logica. La privacy dei pronostici prima e dopo `0018` sta in `tests/predictionsDb.test.ts`.
 
 Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabase/campi_termoli.sql`); a Via Pertini e Via Asia manca il telefono.
 
@@ -49,6 +49,13 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 
 ## Da fare
 
+Ultimo lavoro (20 dicembre, PR #28-#34, tutto online): calendario del gestore, tornei con formula, calendario, risultati, notifiche, promemoria e scontri diretti, voti dopo la partitella. Da qui si riparte.
+
+- Controllare in Supabase (SQL Editor: `select jobname from cron.job;`) che ci sia `islyrisultati-reminders`. Senza, non partono i promemoria orari: pronostici, partite dei tornei, voti della partitella. Se manca, eseguire `supabase/cron_live.sql` con indirizzo e segreto veri.
+- Errore di React #418 (la pagina del server e quella del telefono non coincidono) visto una volta su circa 7 giri dell'e2e della partitella, mai riprodotto. Ora il test scrive in quale pagina nasce: se ricapita, aprire quella pagina con `next dev` per vedere il testo diverso.
+- Partitella finita: in alto resta "Si gioca… Mancano N giocatori". Andrebbe mostrato il risultato, o "Finita".
+- Squadre pari con le medie dei voti (vedi sotto).
+- Provare dal vivo, con account veri: calendario del gestore, un torneo intero con notifiche, i voti di una partitella.
 - Notifiche di In piedi, al massimo due a partita: "Sei fuori" e "Sei rimasto solo tu". Proposte, da confermare.
 - Fischio finale della partitella: risultato (`0019`) e voti (`0023`) ci sono, mancano le squadre pari (si possono fare con le medie dei voti). Oggi le squadre sono a caso.
 - Nome: dal 16 dicembre è "Isly Calcio". Indirizzo (`islyrisultati.vercel.app`) e ID Android (`dev.isly.risultati`) restano quelli. Il nome sotto l'icona cambia col prossimo APK.
