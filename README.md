@@ -89,6 +89,14 @@ Per attivarle:
 
 Le notifiche dei risultati partono dall'aggiornamento delle partite, quelle dei promemoria dal job orario `/api/reminders`. La stessa notifica non viene mai mandata due volte.
 
+## Campi iscritti dai proprietari
+
+Chi ha un campo lo iscrive da solo da `/gestore/nuovo` (anche da Campi e da Impostazioni). Il campo resta in attesa, e lo vede solo chi lo gestisce, finché un amministratore non lo approva da `/admin`.
+
+Chi è amministratore si decide su Vercel, con `ADMIN_EMAILS`: le email separate da virgole. Senza, `/admin` non si apre per nessuno. Gli amministratori ricevono una notifica per ogni campo nuovo, il gestore una quando il campo è approvato o rifiutato.
+
+Le foto dei campi stanno nel bucket pubblico `campi` di Supabase Storage (lo crea la migrazione `0020`).
+
 ## Promemoria email
 
 Il giorno prima di ogni turno, chi ha ancora pronostici mancanti riceve un'email con l'elenco delle partite e un pulsante per compilarle. Arriva una sola email per turno, e ognuno può disattivarle dalla pagina iniziale.

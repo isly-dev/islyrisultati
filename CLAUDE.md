@@ -4,7 +4,7 @@ App per il telefono, in italiano e in inglese: pronostici sul calcio tra amici, 
 
 ## A che punto siamo (20 dicembre 2026)
 
-Pubblicato il 20 dicembre 2026 (migrazioni fino a `0019`, tutte applicate in produzione):
+Pubblicato il 20 dicembre 2026 (migrazioni fino a `0020`, tutte applicate in produzione):
 
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
 - **Pagina iniziale** (`app/page.tsx`, ridisegnata il 20 dicembre sul modello fornito, con sigle e colori al posto degli stemmi e solo dati veri): in alto a destra Cerca (`app/cerca`), Notifiche e Impostazioni; due riquadri affiancati "Prenota un campo" e "Crea una partita" (`components/Shortcuts.tsx`); "Risultati in diretta" (`LiveStrip`); poi Le mie partite (riquadro verde), Ultimi risultati, Pronostici e i campi da scorrere di lato (`components/PitchStrip.tsx`): "Campi a Termoli", e con "Usa la mia posizione" i "Campi vicini" con la distanza (`lib/geo.ts`). La posizione resta sul telefono: in `localStorage` c'è solo il permesso, per non chiederla di nuovo.
@@ -12,6 +12,8 @@ Pubblicato il 20 dicembre 2026 (migrazioni fino a `0019`, tutte applicate in pro
 - **Fischio finale** (`0019`): chi organizza segna il risultato, Chiari contro Scuri, dopo l'inizio (`pickup_score`); in home gli ultimi 5 dei 30 giorni (`pickup_results`). In ognuna il primo gioco è in grande e gli altri dello stesso tipo stanno sotto, chiusi in una riga sola che si apre con un tocco (uno solo si vede subito). Le date vicine sono "Stasera", "Oggi" e "Domani" (`nearDay`), mai nei messaggi da mandare. Di ogni lega si vede la partita in corso o la prima da pronosticare, e si salva da lì (`lib/home.ts`, `lib/homeServer.ts`, `components/LeagueCard.tsx`). Ogni sezione ha il suo tasto per iniziare ("+ Nuova partita", "+ Nuovo gioco"); il codice invito sta sotto i giochi. Legge solo le partite dei prossimi 15 giorni: mai caricare la stagione intera qui. Ogni partitella mostra una maglia per posto, anche quelle chiuse nella riga (`Shirts` in `components/PickupCard.tsx`).
 - **Partitella** (`app/p`, `app/partitella`): chi riceve il link risponde senza account. Si crea e si modifica con lo stesso modulo (`components/PickupForm.tsx`); se il campo è prenotato dall'app, per cambiare bisogna prima disdirlo. Il prezzo non si chiede: arriva dal campo. Se il campo si prenota dall'app, nel modulo ci sono i suoi orari liberi al posto dell'ora. Inviti per nome (`pickup_invites`, link `?per=`): chi organizza vede chi ha risposto anche con un altro nome, e chi è in sospeso; gli altri quei nomi non li vedono. Rigioca (`?rigioca=`) apre il modulo già compilato, una settimana dopo; in home compare un'ora dopo l'inizio, per 14 giorni, finché non si crea un'altra partita. Il campo si vede sempre, anche con un solo giocatore. Chi organizza tocca una maglia vuota e aggiunge qualcuno a mano o con un invito: resta in quel posto (`seats` in `lib/pickup.ts`, colonna `spot`), e Rifai squadre azzera i posti.
 - **Campi** (`app/campi`, `app/gestore`): si sceglie la città e si vedono sulla mappa (Leaflet e OpenStreetMap); orari liberi per chi gioca, calendario per il gestore.
+- **Proprietari** (`0020`, stile Airbnb, stessa app per chi gioca e chi gestisce): chiunque iscrive un campo da `/gestore/nuovo` (nome, città, posizione sulla mappa, servizi, descrizione, primo campo col prezzo; diventa prenotabile con orari 17-24 da cambiare). Resta in attesa (`pitches.review`, `active = false`) finché un amministratore (`ADMIN_EMAILS`) non lo approva da `/admin`; rifiutato, si corregge e torna in attesa. Al massimo 3 in attesa per persona. Foto facoltative, fino a 5, rimpicciolite sul telefono, nel bucket pubblico `campi` (`components/Listing.tsx`).
+- **Tornei** (`app/tornei`, `app/gestore/tornei`): li crea il gestore per il suo campo (giorni, chiusura iscrizioni, giocatori, squadre, quota pagata al campo, premi). Le squadre si iscrivono con nome, capitano e telefono; il telefono lo vede solo il gestore. In home i primi 3. Niente calendario delle partite né risultati: per ora li organizza il campo.
 - **Partite** (`app/partite`): tutte le partite di una competizione; `g/[id]/partite` solo quelle della lega. L'elenco (`components/MatchList.tsx`) parte dalla diretta o dall'ultima finita: sopra le passate, sotto le future. Toccando una partita iniziata si aprono possesso palla, tiri in porta, gol, rigori, cartellini e VAR (`lib/matchDetails.ts`, letti da ESPN al momento, non salvati).
 - **In piedi** (`panoramica/[match]`, `panoramica/in-piedi`): ogni gol elimina chi non può più prendere l'esatto; chi è fuori può gufare.
 - **Panoramica** (`panoramica/Board.tsx`): partita in evidenza, classifica che si muove, schedine di tutti, conto di esatti, a punti e sbagliati.
@@ -34,7 +36,8 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 
 - **Grafica:** il ridisegno con le maglie (branch locale `ridisegno`) è stato provato e scartato il 16 dicembre 2026: non riproporlo.
 - **"Isly Calcio" sta in alto in ogni pagina** (`components/Brand.tsx`) e porta alla pagina iniziale. Un nuovo gioco si crea solo da lì.
-- **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota.
+- **Si parte solo da Termoli.** Lì i campi si prenotano ancora per telefono. Un campo senza gestore iscritto mostra Chiama, non Prenota. Al lancio vero il database si azzera: per questo i campi già in elenco non si possono reclamare.
+- **Un campo nuovo si vede solo dopo il sì di un amministratore.**
 - **Chi riceve un invito non deve scaricare niente** per rispondere.
 - **Dal browser si invita a scaricare l'app** (`components/GetApp.tsx`), con una striscia che si chiude per 7 giorni. Mai sulle pagine di invito.
 - **L'app si usa in qualsiasi modo:** una partitella non ha bisogno di una lega, e viceversa. Si può usare anche solo per prenotare un campo.
@@ -43,6 +46,8 @@ Da fare sui campi di Termoli: confermare telefoni e posizioni (fonti in `supabas
 - **I pronostici degli altri restano coperti** fino al fischio d'inizio. Lo garantisce il database, non solo l'interfaccia.
 
 ## Da fare
+
+- Tornei: calendario delle partite, risultati e classifica dentro l'app.
 
 - Notifiche di In piedi, al massimo due a partita: "Sei fuori" e "Sei rimasto solo tu". Proposte, da confermare.
 - Fischio finale della partitella: il risultato c'è (`0019`), mancano voti e squadre pari. Oggi le squadre sono a caso.

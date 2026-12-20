@@ -6,6 +6,7 @@ import { telHref } from '@/lib/booking';
 import { PitchMap, type Pin } from './PitchMap';
 import { getT } from '@/lib/lang';
 import { euro } from '@/lib/format';
+import { featureLabel, photoUrl } from '@/lib/booking';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -38,11 +39,14 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
       )}
       {pins.length > 0 && <PitchMap pins={pins} city={city} />}
       {pitches.map((p) => (
-        <article key={p.id} id={`campo-${p.id}`} className="card my-3.5 scroll-mt-[calc(72px+var(--top))] target:!border-accent">
+        <article key={p.id} id={`campo-${p.id}`} className="card my-3.5 scroll-mt-[calc(72px+var(--top))] overflow-hidden target:!border-accent">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {p.photos?.[0] && <img src={photoUrl(p.photos[0])} alt="" loading="lazy" className="-mx-4 -mt-4 mb-3 h-[150px] w-[calc(100%+2rem)] max-w-none object-cover" />}
           <div className="flex items-start justify-between gap-3">
             <div><h3 className="text-lg font-semibold">{p.name}</h3><p className="text-sm text-muted">{[p.kind && t.any(p.kind), p.address].filter(Boolean).join(', ')}</p></div>
             {p.price != null && <b className="font-cond text-2xl font-normal">{euro(p.price, t.lang)}</b>}
           </div>
+          {!!p.features?.length && <p className="mt-1 text-sm text-muted">{p.features.map((f) => { const l = featureLabel(f); return l && t(l); }).filter(Boolean).join(' · ')}</p>}
           {p.phone ? <p className="mt-1 text-[15px]">{p.phone}</p> : !p.managed && <p className="mt-1 text-[15px] text-muted">{t('Non abbiamo ancora il telefono.')}</p>}
           {p.managed ? <Link href={`/campi/${p.id}`} className="btn-primary mt-3 w-full">{t('Vedi gli orari liberi')}</Link>
             : p.phone && <a href={telHref(p.phone)} className="btn-primary mt-3 w-full">{t('Chiama per prenotare')}</a>}
@@ -53,6 +57,10 @@ export default async function Campi({ searchParams }: { searchParams: Promise<{ 
           </div>
         </article>
       ))}
+      <Link href="/gestore/nuovo" className="card lift mt-6 flex items-center justify-between gap-3">
+        <span><b className="block font-semibold">{t('Hai un campo da calcetto?')}</b><small className="text-sm text-muted">{t('Iscrivilo gratis: prenotazioni e tornei dall\'app.')}</small></span>
+        <span aria-hidden className="font-cond text-2xl text-accent">›</span>
+      </Link>
     </main>
   );
 }

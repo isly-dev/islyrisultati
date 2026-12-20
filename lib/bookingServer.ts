@@ -6,6 +6,7 @@ import { fmtKickoff } from '@/lib/format';
 import { getT } from '@/lib/lang';
 import { sendPush } from '@/lib/push';
 import type { Pickup } from '@/lib/pickup';
+import type { Tournament, TournamentRow } from '@/lib/tournament';
 
 /** Messaggi scritti nelle funzioni del database (P0001): sono per le persone, gli altri no. */
 export async function dbError(e: { code?: string; message?: string }) {
@@ -43,14 +44,14 @@ export async function managedPitch(wanted?: string) {
   if (!user) redirect('/login?next=%2Fgestore');
   const pitches = await myPitches(user);
   const pitch = pitches.find((p) => p.id === wanted) ?? pitches[0];
-  if (!pitch) redirect('/');
+  if (!pitch) redirect('/gestore/nuovo'); // nessun campo: si iscrive il primo
   return { user, pitches, pitch };
 }
 
-const appUrl = () => (process.env.APP_URL ?? '').replace(/\/$/, '');
+export const appUrl = () => (process.env.APP_URL ?? '').replace(/\/$/, '');
 
 /** Una notifica non arrivata non deve far fallire la prenotazione. */
-async function push(items: Parameters<typeof sendPush>[0]) {
+export async function push(items: Parameters<typeof sendPush>[0]) {
   try { await sendPush(items); } catch (e) { console.error('notifiche non inviate', e); }
 }
 
@@ -87,3 +88,21 @@ export async function tellMoved(p: Pickup | null) {
 }
 
 export const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
+
+// ───────────── Tornei e campi in attesa ─────────────
+/** Tornei non ancora finiti: di un campo, o di tutti. La home resta in piedi anche se il database non è aggiornato. */
+export async function listTournaments(pitch?: string): Promise<TournamentRow[]> {
+  const { data, error } = await createAdminClient().rpc('tournament_list', { p_pitch: pitch ?? null });
+  if (error) { console.error('tornei non letti', error.message); return []; }
+  return (data ?? []) as TournamentRow[];
+}
+export const getTournament = (id: string, user: string | null) => read<Tournament | null>('tournament_get', { p_id: id, p_user: user });
+export const myTournaments = (user: string, pitch: string) =>
+  read<{ id: string; name: string; starts_on: string; ends_on: string; cancelled: boolean; max_teams: number; teams: number }[]>('tournament_mine', { p_user: user, p_pitch: pitch });
+
+export type WaitingPitch = {
+  id: string; name: string; city: string; address: string | null; phone: string | null; lat: number | null; lng: number | null;
+  description: string | null; features: string[]; photos: string[]; created_at: string;
+  courts: { name: string; size: number; price: number }[]; managers: { name: string; email: string | null }[];
+};
+export const waitingPitches = () => read<WaitingPitch[]>('pitch_waiting', {});

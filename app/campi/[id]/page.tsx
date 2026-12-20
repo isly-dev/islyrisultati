@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { Header } from '@/components/ui';
 import { DayStrip, longDay } from '@/components/DayStrip';
 import { addDays, asDay, BOOK_DAYS, telHref } from '@/lib/booking';
-import { getDay, isId } from '@/lib/bookingServer';
+import { getDay, isId, listTournaments } from '@/lib/bookingServer';
+import { PitchInfo, TournamentList } from '@/components/PitchInfo';
+import { Section } from '@/components/ui';
 import { romeDate } from '@/lib/format';
 import { cleanName } from '@/lib/pickup';
 import { getPickup, getPitches, viewer } from '@/lib/pickupServer';
@@ -17,7 +19,7 @@ export default async function PitchPage({ params, searchParams }: { params: Prom
   const [{ id }, q] = await Promise.all([params, searchParams]);
   if (!isId(id)) notFound();
   const t = await getT();
-  const [pitches, who, pickup] = await Promise.all([getPitches(), viewer(), q.partita ? getPickup(q.partita) : null]);
+  const [pitches, who, pickup, cups] = await Promise.all([getPitches(), viewer(), q.partita ? getPickup(q.partita) : null, listTournaments(id)]);
   const pitch = pitches.find((p) => p.id === id);
   if (!pitch) notFound();
   const mine = pickup && who.userId && pickup.owner_id === who.userId ? pickup : null;
@@ -34,6 +36,7 @@ export default async function PitchPage({ params, searchParams }: { params: Prom
       {pitch.managed && <AutoRefresh />}
       <Header title={pitch.name} back={mine ? `/p/${mine.code}` : '/campi'} />
       <p className="mb-3 text-[15px] text-muted">{[pitch.address, pitch.city].filter(Boolean).join(', ')}</p>
+      {!mine && <PitchInfo photos={pitch.photos} features={pitch.features} description={pitch.description} />}
       {mine && <p className="mb-3 text-[15px]">{t('Scegli l\'orario per la tua partita. Chi ha già risposto resta dentro: se cambi giorno o ora, avvisa il gruppo.')}</p>}
       {pitch.managed ? (
         <>
@@ -45,6 +48,7 @@ export default async function PitchPage({ params, searchParams }: { params: Prom
       ) : <p className="my-5">{t('Questo campo non si prenota ancora dall\'app.')}</p>}
       {pitch.phone && <p className="mt-6 text-[15px] text-muted">{t('Hai bisogno d\'altro?')} <a className="font-semibold text-ink underline" href={telHref(pitch.phone)}>{t('Chiama il {numero}', { numero: pitch.phone })}</a></p>}
       {!pitch.managed && <Link href={`/partitella/nuova?campo=${id}`} className="btn-ghost mt-4 w-full">{t('Gioca qui')}</Link>}
+      {!mine && cups.length > 0 && <><Section>{t('Tornei')}</Section><TournamentList items={cups} showPitch={false} /></>}
     </main>
   );
 }

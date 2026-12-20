@@ -1,4 +1,5 @@
 // Prenotazione dei campi: tipi e piccole regole condivise tra chi gioca e chi gestisce. Logica pura.
+import type { Key } from '@/lib/i18n';
 
 export type Court = { id: string; name: string; size: number; price: number };
 export type Slot = { court: string; start: string; free: boolean };
@@ -10,7 +11,19 @@ export type Booking = {
 export type ManagedPitch = {
   id: string; name: string; phone: string | null; managed: boolean; opens: string; closes: string; slot_minutes: number;
   weekdays: number[]; auto_confirm: boolean; waiting: number; courts: Court[];
+  city: string; address: string | null; lat: number | null; lng: number | null;
+  review: 'attesa' | 'ok' | 'no'; review_note: string | null; description: string | null; features: string[]; photos: string[];
 };
+
+/** Servizi di un campo: chiave nel database (vedi 0020) e testo. */
+export const FEATURES = [
+  ['coperto', 'Coperto'], ['luci', 'Illuminato'], ['sintetico', 'Erba sintetica'], ['spogliatoi', 'Spogliatoi'],
+  ['docce', 'Docce'], ['bar', 'Bar'], ['parcheggio', 'Parcheggio'], ['scarpe', 'Noleggio scarpe'],
+] as const satisfies readonly (readonly [string, Key])[];
+export const featureLabel = (k: string) => FEATURES.find(([f]) => f === k)?.[1];
+
+/** Indirizzo pubblico di una foto nel bucket "campi". */
+export const photoUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/campi/${path}`;
 
 export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const BOOK_DAYS = 14; // quanti giorni mostra chi prenota

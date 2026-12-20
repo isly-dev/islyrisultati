@@ -13,6 +13,7 @@ const env = {
   APP_URL: 'http://localhost:3000',
   RESEND_API_KEY: '',
   VAPID_PRIVATE_KEY: '',
+  ADMIN_EMAILS: 'admin@isly.test',
 };
 Object.assign(process.env, env);
 

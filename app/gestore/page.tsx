@@ -31,6 +31,19 @@ export default async function ManagerPage({ searchParams }: { searchParams: Prom
           {pitches.map((p) => <Link key={p.id} href={`/gestore?campo=${p.id}`} aria-current={p.id === pitch.id} className={`chip inline-flex min-h-[44px] items-center ${p.id === pitch.id ? '!border-accent' : ''}`}>{p.name}</Link>)}
         </nav>
       )}
+      {pitch.review === 'attesa' && (
+        <div className="card mb-4 !border-accent">
+          <p className="font-semibold">{t('Stiamo controllando il tuo campo.')}</p>
+          <p className="mt-1 text-sm text-muted">{t('Ti avvisiamo quando è online. Intanto prepara campi, orari, foto e tornei.')}</p>
+        </div>
+      )}
+      {pitch.review === 'no' && (
+        <div className="card mb-4 !border-danger">
+          <p className="font-semibold">{t('Il campo non è stato approvato.')}</p>
+          {pitch.review_note && <p className="mt-1 text-[15px]">{pitch.review_note}</p>}
+          <Link href={`/gestore/annuncio?campo=${pitch.id}`} className="btn-primary mt-3 w-full">{t('Correggi e rimanda')}</Link>
+        </div>
+      )}
       {!pitch.managed && (
         <div className="card mb-4">
           <p className="mb-3 font-semibold">{t('Il tuo campo non è ancora prenotabile dall\'app.')}</p>
@@ -44,6 +57,9 @@ export default async function ManagerPage({ searchParams }: { searchParams: Prom
       <Calendar key={day} courts={pitch.courts} slots={slots} bookings={todays} now={Date.now()} />
       <div className="mt-7 space-y-3">
         <Link href={`/gestore/impostazioni?campo=${pitch.id}`} className="btn-ghost w-full">{t('Campi e orari')}</Link>
+        <Link href={`/gestore/annuncio?campo=${pitch.id}`} className="btn-ghost w-full">{t('Annuncio e foto')}</Link>
+        <Link href={`/gestore/tornei?campo=${pitch.id}`} className="btn-ghost w-full">{t('Tornei')}</Link>
+        <Link href="/gestore/nuovo" className="btn-ghost w-full">{t('Iscrivi un altro campo')}</Link>
         <PushSettings compact />
       </div>
     </main>

@@ -7,14 +7,14 @@ import { useT } from '@/components/Lang';
 import type { Key } from '@/lib/i18n';
 
 /** Invia il modulo senza svuotarlo: se c'è un errore quello che hai scritto resta. */
-function useForm(action: (f: FormData) => Promise<Result>) {
+export function useForm(action: (f: FormData) => Promise<Result>) {
   const t = useT();
   const [pending, start] = useTransition();
   const [result, setResult] = useState<Result | null>(null);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
-    start(async () => { try { setResult(await action(f)); } catch { setResult({ ok: false, error: t('Non c\'è connessione. Riprova.') }); } });
+    start(async () => { try { setResult((await action(f)) ?? null); } catch { setResult({ ok: false, error: t('Non c\'è connessione. Riprova.') }); } });
   };
   const note = result && <p role={result.ok ? 'status' : 'alert'} className={`mt-2 text-sm font-semibold ${result.ok ? 'text-up' : 'text-danger'}`}>{result.ok ? result.info : result.error}</p>;
   return { pending, onSubmit, note };
