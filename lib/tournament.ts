@@ -136,3 +136,17 @@ export const winner = (m: TMatch) => m.home_goals == null || m.away_goals == nul
 export function roundName(matches: number): Key {
   return ({ 1: 'Finale', 2: 'Semifinali', 4: 'Quarti di finale', 8: 'Ottavi di finale', 16: 'Sedicesimi di finale' } as Record<number, Key>)[matches] ?? 'Primo turno';
 }
+
+export type MatchNews = { match: TMatch; what: 'fissata' | 'spostata' | 'avversario' };
+
+/** Cosa dire alle squadre dopo una modifica: partita con giorno nuovo o spostata, o avversario appena deciso. Le partite giocate no. */
+export function matchNews(before: TMatch[], after: TMatch[]): MatchNews[] {
+  const old = new Map(before.map((m) => [m.id, m]));
+  return after.flatMap((m): MatchNews[] => {
+    const b = old.get(m.id);
+    if (!m.home || !m.away || m.home_goals != null) return [];
+    if (!b || b.home !== m.home || b.away !== m.away) return [{ match: m, what: 'avversario' }];
+    if (m.starts_at && b.starts_at !== m.starts_at) return [{ match: m, what: b.starts_at ? 'spostata' : 'fissata' }];
+    return [];
+  });
+}

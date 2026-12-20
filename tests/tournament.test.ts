@@ -69,3 +69,16 @@ test('classifica, chi passa e chi vince ai rigori', () => {
   assert.equal(winner(m('t1', 't2', 2, 2, { home_pens: 4, away_pens: 5 })), 't2');
   assert.equal(winner(m('t1', 't2', null, null)), null);
 });
+
+import { matchNews } from '../lib/tournament';
+
+test('notifiche alle squadre: solo quello che è cambiato', () => {
+  const base: TMatch = { id: 'm', stage: 'finale', grp: null, round: 2, slot: 0, home: 't1', away: null, home_seed: null, away_seed: null, home_goals: null, away_goals: null, home_pens: null, away_pens: null, starts_at: null };
+  const what = (b: Partial<TMatch>, a: Partial<TMatch>) => matchNews([{ ...base, ...b }], [{ ...base, ...a }]).map((n) => n.what);
+  assert.deepEqual(what({}, {}), []);
+  assert.deepEqual(what({}, { away: 't2' }), ['avversario']); // chi ha vinto il turno prima
+  assert.deepEqual(what({ away: 't2' }, { away: 't2', starts_at: '2026-12-30T17:00:00Z' }), ['fissata']);
+  assert.deepEqual(what({ away: 't2', starts_at: '2026-12-30T17:00:00Z' }, { away: 't2', starts_at: '2026-12-30T18:00:00Z' }), ['spostata']);
+  assert.deepEqual(what({ away: 't2', starts_at: '2026-12-30T17:00:00Z' }, { away: 't2', starts_at: '2026-12-30T17:00:00Z', home_goals: 1, away_goals: 0 }), []);
+  assert.deepEqual(what({ away: 't2' }, { away: 't3' }), ['avversario']);
+});
