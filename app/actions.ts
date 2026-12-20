@@ -11,6 +11,7 @@ import { getGroupData } from '@/lib/group';
 import { langOf, type Lang } from '@/lib/i18n';
 import { getT } from '@/lib/lang';
 import { isLocked, largestPowerOfTwo, standingsUpTo } from '@/lib/engine';
+import { scoped, type GroupScope } from '@/lib/groupMatches';
 
 async function authed() {
   const supabase = await createClient();
@@ -189,14 +190,33 @@ export async function savePrediction(groupId: string, matchId: number, home: num
   const { error } = await supabase.from('predictions')
     .upsert({ group_id: groupId, user_id: user.id, match_id: matchId, matchday: 0, home, away }); // matchday: lo mette il trigger
   if (error) return { ok: false, error: await msg(error) };
-  revalidatePath('/', 'layout');
+  revalidatePath('/');
+  revalidatePath(`/g/${groupId}`, 'layout');
   return { ok: true };
+}
+
+/**
+ * Solo le partite inviate che sono della lega (competizioni, stagione, filtro squadre), col turno come lo conta
+ * la lega: settimana nelle leghe settimanali, come predictions.matchday. Vuoto se non sei della lega (RLS).
+ */
+async function sentMatches(supabase: Awaited<ReturnType<typeof createClient>>, groupId: string, ids: number[]) {
+  const { data: g, error } = await supabase.from('groups').select('competitions, season, weekly, only_teams_of').eq('id', groupId).maybeSingle();
+  if (error) throw error;
+  if (!g || !ids.length) return new Map<number, { id: number; kickoff: string; matchday: number }>();
+  const [rows, ref] = await Promise.all([
+    supabase.from('matches').select('id, kickoff, matchday, round_name, competition, home_team_id, away_team_id')
+      .in('id', ids).in('competition', g.competitions).eq('season', g.season),
+    g.only_teams_of ? supabase.from('competitions').select('team_ids').eq('code', g.only_teams_of).maybeSingle() : null,
+  ]);
+  if (rows.error) throw rows.error;
+  const teams = new Set((ref?.data?.team_ids as number[] | null) ?? []);
+  return new Map(scoped(rows.data as (Parameters<typeof scoped>[0][number] & { id: number })[], g as GroupScope, teams).map((m) => [m.id, m]));
 }
 
 export async function savePredictions(groupId: string, entries: PredictionInput[], jokerMatchId: number | null) {
   const { supabase, user } = await authed();
-  const { matches } = await getGroupData(groupId);
-  const byId = new Map(matches.map((m) => [m.id, m]));
+  // il trigger guard_prediction blocca comunque le partite iniziate: qui si scartano prima, senza errore
+  const byId = await sentMatches(supabase, groupId, entries.map((e) => Number(e.matchId)).filter(Number.isInteger));
 
   const open = entries.filter((e) => {
     const m = byId.get(e.matchId);
@@ -213,6 +233,7 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
     if (error) return { ok: false, error: await msg(error) };
   }
   if (!open.length) {
+    revalidatePath('/');
     revalidatePath(`/g/${groupId}`, 'layout');
     return { ok: true, saved: 0 };
   }
@@ -222,10 +243,10 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
     // se il Jolly attuale è su una partita già iniziata non si può spostare
     const md = byId.get(jokerMatchId!)!.matchday;
     const { data: current } = await supabase
-      .from('predictions').select('match_id')
+      .from('predictions').select('match_id, matches(kickoff)')
       .eq('group_id', groupId).eq('user_id', user.id).eq('matchday', md).eq('is_joker', true).maybeSingle();
     if (current && current.match_id !== jokerMatchId) {
-      const cm = byId.get(current.match_id);
+      const cm = current.matches as unknown as { kickoff: string } | null;
       if (cm && isLocked(cm)) return { ok: false, error: (await getT())('Il Jolly è già su una partita iniziata') };
       const { error } = await supabase.from('predictions').update({ is_joker: false })
         .eq('group_id', groupId).eq('user_id', user.id).eq('match_id', current.match_id);
@@ -251,6 +272,7 @@ export async function savePredictions(groupId: string, entries: PredictionInput[
     const r2 = await supabase.from('predictions').upsert(j);
     if (r2.error) return { ok: false, error: await msg(r2.error) };
   }
+  revalidatePath('/');
   revalidatePath(`/g/${groupId}`, 'layout');
   return { ok: true, saved: rows.length };
 }

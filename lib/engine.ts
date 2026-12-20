@@ -71,7 +71,7 @@ export const isFinished = (m: MatchLite) => m.status === 'FINISHED';
 export const isLive = (m: MatchLite) => LIVE.has(m.status);
 export const hasScore = (m: MatchLite) =>
   m.home_score != null && m.away_score != null && (isFinished(m) || isLive(m));
-export const isLocked = (m: MatchLite, now = Date.now()) => new Date(m.kickoff).getTime() <= now;
+export const isLocked = (m: Pick<MatchLite, 'kickoff'>, now = Date.now()) => new Date(m.kickoff).getTime() <= now;
 
 export const sign = (n: number) => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
