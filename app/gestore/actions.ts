@@ -95,20 +95,24 @@ const checkListing = (l: ReturnType<typeof listing>) =>
 
 /** Iscrive un campo nuovo: resta in attesa finché un amministratore non lo approva. */
 export async function submitPitch(formData: FormData): Promise<Result> {
-  const l = listing(formData), size = Number(formData.get('giocatori')), price = Number(formData.get('prezzo'));
+  const l = listing(formData), t = await getT();
+  // i campi del centro, uno per riga del modulo (fino a 8, come in Campi e orari)
+  const sizes = formData.getAll('giocatori').map(Number), prices = formData.getAll('prezzo');
+  const courts = sizes.slice(0, 8).map((size, i) => ({ name: line(formData.getAll('campo')[i], 30) || t('Campo {n}', { n: i + 1 }), size, price: prices[i] === '' ? NaN : Number(prices[i]) }));
   const rawPhone = String(formData.get('telefono') ?? '').trim(), phone = cleanPhone(rawPhone);
   const wrong = checkListing(l);
   if (wrong) return bad(wrong);
   if (!phone) return bad('Il numero di telefono non è valido');
-  if (![10, 14, 16, 22].includes(size)) return bad('Scegli quanti giocatori');
-  if (!Number.isInteger(price) || price < 0 || price > 1000 || formData.get('prezzo') === '') return bad('Il prezzo va in euro interi');
+  if (!courts.length) return bad('Aggiungi prima almeno un campo');
+  if (courts.some((c) => ![10, 14, 16, 22].includes(c.size))) return bad('Scegli quanti giocatori');
+  if (courts.some((c) => !Number.isInteger(c.price) || c.price < 0 || c.price > 1000)) return bad('Il prezzo va in euro interi');
   const { data: pitch, error } = await call('pitch_submit', { ...l, p_phone: phone });
   if (error) return refused(error);
-  const t = await getT();
-  const court = await call('manager_court', { p_pitch: pitch, p_court: null, p_name: t('Campo {n}', { n: 1 }), p_size: size, p_price: price, p_active: true });
+  let court: { error: { message: string } | null } = { error: null };
+  for (const c of courts) if (!court.error) court = await call('manager_court', { p_pitch: pitch, p_court: null, p_name: c.name, p_size: c.size, p_price: c.price, p_active: true });
   // prenotabile da subito (si vede solo dopo il controllo), con orari che il gestore cambia da Campi e orari
   const hours = court.error ? court : await call('manager_settings', { p_pitch: pitch, p_phone: phone, p_opens: '17:00', p_closes: '24:00', p_slot: 60, p_weekdays: [1, 2, 3, 4, 5, 6, 7], p_auto: false, p_managed: true });
-  if (hours.error) console.error('primo campo o orari non salvati', hours.error.message); // il campo c'è: il resto si sistema da Campi e orari
+  if (hours.error) console.error('campi o orari non salvati', hours.error.message); // il campo c'è: il resto si sistema da Campi e orari
   await push((await adminIds()).map((userId) => ({
     userId, kind: 'booking' as const, ref: `campo:${pitch}`,
     msg: (t) => ({ title: t('Nuovo campo da controllare'), body: `${l.p_name}, ${l.p_city}` }), url: `${appUrl()}/admin`,

@@ -52,6 +52,33 @@ function LocationPicker({ initial }: { initial: At }) {
   );
 }
 
+/** I campi del centro all'iscrizione: uno per riga, fino a 8. Dopo si cambiano da Campi e orari. */
+function Courts() {
+  const t = useT();
+  const [rows, setRows] = useState([1]);
+  return (
+    <fieldset>
+      <legend className="label">{t('I tuoi campi')}</legend>
+      <p className="mb-2 text-sm text-muted">{t('Uno per ogni campo che si prenota a parte.')}</p>
+      {rows.map((n, i) => (
+        <div key={n} className="card mb-2.5 !p-3">
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1"><label className="label" htmlFor={`campo-${n}`}>{t('Nome')}</label>
+              <input id={`campo-${n}`} name="campo" className="input" maxLength={30} defaultValue={t('Campo {n}', { n: i + 1 })} required /></div>
+            {rows.length > 1 && <button type="button" onClick={() => setRows(rows.filter((x) => x !== n))} className="btn-ghost !px-3 !text-danger" aria-label={t('Togli {nome}', { nome: t('Campo {n}', { n: i + 1 }) })}>{t('Togli')}</button>}
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2.5">
+            <div><label className="label" htmlFor={`giocatori-${n}`}>{t('Giocatori')}</label>
+              <select id={`giocatori-${n}`} name="giocatori" className="input" defaultValue={10}>{[5, 7, 8, 11].map((k) => <option key={k} value={k * 2}>{t('{n} contro {n}', { n: k })}</option>)}</select></div>
+            <div><label className="label" htmlFor={`prezzo-${n}`}>{t('Prezzo, €')}</label><input id={`prezzo-${n}`} name="prezzo" type="number" inputMode="numeric" min={0} max={1000} step={1} className="input" required /></div>
+          </div>
+        </div>
+      ))}
+      {rows.length < 8 && <button type="button" onClick={() => setRows([...rows, Math.max(...rows) + 1])} className="btn-ghost w-full">{t('+ Aggiungi un campo')}</button>}
+    </fieldset>
+  );
+}
+
 /** Iscrizione di un campo nuovo (senza pitch) o modifica dell'annuncio. */
 export function ListingForm({ pitch }: { pitch?: ManagedPitch }) {
   const t = useT();
@@ -60,7 +87,7 @@ export function ListingForm({ pitch }: { pitch?: ManagedPitch }) {
   const [initial] = useState<At>(pitch?.lat != null && pitch.lng != null ? { lat: pitch.lat, lng: pitch.lng } : null);
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <div><label className="label" htmlFor="nome">{t('Nome del campo')}</label>
+      <div><label className="label" htmlFor="nome">{t('Nome del centro sportivo')}</label>
         <input id="nome" name="nome" className="input" minLength={2} maxLength={60} required defaultValue={pitch?.name} readOnly={fixed} placeholder={t('Per esempio Centro Sportivo Rossi')} /></div>
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2.5">
         <div><label className="label" htmlFor="citta">{t('Città')}</label><input id="citta" name="citta" className="input" minLength={2} maxLength={40} required defaultValue={pitch?.city} readOnly={fixed} /></div>
@@ -83,14 +110,8 @@ export function ListingForm({ pitch }: { pitch?: ManagedPitch }) {
       </fieldset>
       <div><label className="label" htmlFor="descrizione">{t('Descrizione')} <span className="font-normal normal-case text-muted">{t('(se vuoi)')}</span></label>
         <textarea id="descrizione" name="descrizione" rows={4} maxLength={600} className="input !h-auto py-3" defaultValue={pitch?.description ?? ''} placeholder={t('Che campi sono, come si arriva, cosa portare.')} /></div>
-      {!pitch && (
-        <div className="grid grid-cols-2 gap-2.5">
-          <div><label className="label" htmlFor="giocatori">{t('Il primo campo')}</label>
-            <select id="giocatori" name="giocatori" className="input" defaultValue={10}>{[5, 7, 8, 11].map((n) => <option key={n} value={n * 2}>{t('{n} contro {n}', { n })}</option>)}</select></div>
-          <div><label className="label" htmlFor="prezzo">{t('Prezzo, €')}</label><input id="prezzo" name="prezzo" type="number" inputMode="numeric" min={0} max={1000} step={1} className="input" required /></div>
-        </div>
-      )}
-      {!pitch && <p className="text-sm text-muted">{t('Lo controlliamo prima di mostrarlo a chi gioca: ti avvisiamo. Intanto puoi preparare orari, altri campi e foto.')}</p>}
+      {!pitch && <Courts />}
+      {!pitch && <p className="text-sm text-muted">{t('Lo controlliamo prima di mostrarlo a chi gioca: ti avvisiamo. Intanto puoi preparare orari e foto.')}</p>}
       <div><button disabled={pending} className="btn-primary w-full">{pending ? t('Un attimo…') : pitch ? t('Salva') : t('Iscrivi il campo')}</button>{note}</div>
     </form>
   );
