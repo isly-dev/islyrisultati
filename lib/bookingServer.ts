@@ -1,7 +1,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import { UUID, type Booking, type Day, type ManagedPitch, type Slot } from '@/lib/booking';
+import { UUID, type Booking, type Day, type ManagedPitch, type MonthDay, type Rule, type Slot } from '@/lib/booking';
 import { fmtKickoff } from '@/lib/format';
 import { getT } from '@/lib/lang';
 import { sendPush } from '@/lib/push';
@@ -30,6 +30,10 @@ async function read<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 export const getDay = (pitch: string, day: string) => read<Day>('booking_day', { p_pitch: pitch, p_day: day });
 export const getManagerDay = (user: string, pitch: string, day: string) =>
   read<{ slots: Slot[]; bookings: Booking[] }>('manager_day', { p_user: user, p_pitch: pitch, p_day: day });
+
+export const getMonth = (user: string, pitch: string, month: string) => read<MonthDay[]>('manager_month', { p_user: user, p_pitch: pitch, p_month: `${month}-01` });
+export const getUpcoming = (user: string, pitch: string) => read<Booking[]>('manager_upcoming', { p_user: user, p_pitch: pitch });
+export const getRules = (user: string, pitch: string) => read<Rule[]>('manager_rules', { p_user: user, p_pitch: pitch });
 
 /** I centri che gestisci. Se il database non è ancora aggiornato la home resta in piedi. */
 export async function myPitches(user: string): Promise<ManagedPitch[]> {

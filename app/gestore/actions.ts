@@ -181,3 +181,53 @@ export async function removeTeam(team: string): Promise<Result> {
   const { error } = await call('tournament_leave', { p_team: team });
   return error ? refused(error) : { ok: true };
 }
+
+// ───────────── Calendario: chiusure e prezzi ─────────────
+const hhmm = (v: unknown) => { const x = String(v ?? ''); return /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/.test(x) ? x : null; };
+const rome = (iso: string) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+};
+const plusMinute = (t: string) => { const [h, m] = t.split(':').map(Number), n = h * 60 + m + 1; return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; };
+async function rule(pitch: string, a: { court: string | null; kind: 'chiuso' | 'aperto' | 'prezzo'; price: number | null; from: string; to: string; weekdays: number[] | null; timeFrom: string | null; timeTo: string | null }) {
+  return call('manager_rule', { p_pitch: pitch, p_court: a.court, p_kind: a.kind, p_price: a.price, p_from: a.from, p_to: a.to, p_weekdays: a.weekdays, p_time_from: a.timeFrom, p_time_to: a.timeTo });
+}
+
+/** Un orario solo: chiudi, riapri o cambia il prezzo. */
+export async function slotAction(pitch: string, input: { court: string; start: string; kind: 'chiuso' | 'aperto' | 'prezzo'; price?: number }): Promise<Result> {
+  if (!isId(pitch) || !isId(input?.court) || Number.isNaN(+new Date(input?.start)) || !['chiuso', 'aperto', 'prezzo'].includes(input?.kind)) return bad('Scegli un orario');
+  const price = input.kind === 'prezzo' ? Number(input.price) : null;
+  if (price != null && (!Number.isInteger(price) || price < 0 || price > 1000)) return bad('Il prezzo va in euro interi');
+  const { day, time } = rome(input.start);
+  const { error } = await rule(pitch, { court: input.court, kind: input.kind, price, from: day, to: day, weekdays: null, timeFrom: time, timeTo: plusMinute(time) });
+  return error ? refused(error) : { ok: true };
+}
+
+/** Un giorno intero, per tutti i campi: chiudi o riapri. */
+export async function dayAction(pitch: string, day: string, kind: 'chiuso' | 'aperto'): Promise<Result> {
+  if (!isId(pitch) || !date(day) || !['chiuso', 'aperto'].includes(kind)) return bad('Scegli un giorno');
+  const { error } = await rule(pitch, { court: null, kind, price: null, from: day, to: day, weekdays: null, timeFrom: null, timeTo: null });
+  return error ? refused(error) : { ok: true };
+}
+
+/** Regola su più giorni: per esempio "ogni sabato di gennaio dalle 18 alle 21, 80 €", o "chiuso dal 10 al 20 agosto". */
+export async function saveRule(pitch: string, formData: FormData): Promise<Result> {
+  const kind = String(formData.get('tipo')), court = String(formData.get('campo') ?? '');
+  const from = date(formData.get('dal')), to = date(formData.get('al')) ?? from;
+  const weekdays = formData.getAll('giorni').map(Number).filter((n) => n >= 1 && n <= 7);
+  const allDay = formData.get('orario') !== 'fasce', timeFrom = allDay ? null : hhmm(formData.get('dalle')), timeTo = allDay ? null : hhmm(formData.get('alle'));
+  const price = kind === 'prezzo' ? Number(formData.get('prezzo')) : null;
+  if (!isId(pitch) || !['chiuso', 'prezzo'].includes(kind) || (court && !isId(court))) return bad('Controlla i dati');
+  if (!from || !to) return bad('Scegli le date');
+  if (!allDay && (!timeFrom || !timeTo)) return bad('Controlla gli orari');
+  if (price != null && (!Number.isInteger(price) || price < 0 || price > 1000 || formData.get('prezzo') === '')) return bad('Il prezzo va in euro interi');
+  const { error } = await rule(pitch, { court: court || null, kind: kind as 'chiuso' | 'prezzo', price, from, to, weekdays: weekdays.length && weekdays.length < 7 ? weekdays : null, timeFrom, timeTo });
+  return error ? refused(error) : saved();
+}
+
+export async function deleteRule(id: string): Promise<Result> {
+  if (!isId(id)) return bad('Regola non trovata');
+  const { error } = await call('manager_rule_delete', { p_rule: id });
+  return error ? refused(error) : { ok: true };
+}
