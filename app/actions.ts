@@ -15,9 +15,10 @@ import { scoped, type GroupScope } from '@/lib/groupMatches';
 
 async function authed() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
-  return { supabase, user };
+  // solo la firma del token, come il middleware: niente chiamata ad Auth (con chiavi asimmetriche)
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect('/login');
+  return { supabase, user: { id: data.claims.sub } };
 }
 
 const msg = async (e: { message?: string } | null) => {
@@ -156,8 +157,8 @@ async function rememberLang(userId: string, lang: Lang) {
 export async function setLang(formData: FormData) {
   const lang = langOf(String(formData.get('lingua')), null);
   (await cookies()).set('lingua', lang, { path: '/', maxAge: 60 * 60 * 24 * 400, sameSite: 'lax' });
-  const { data: { user } } = await (await createClient()).auth.getUser();
-  if (user) await rememberLang(user.id, lang);
+  const { data } = await (await createClient()).auth.getClaims();
+  if (data?.claims) await rememberLang(data.claims.sub, lang);
   revalidatePath('/', 'layout');
 }
 

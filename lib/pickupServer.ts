@@ -12,10 +12,11 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Chi sta guardando: con account, come ospite (cookie) o nessuno dei due. */
 export async function viewer() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims(); // solo la firma del token, come il middleware
+  const userId = data?.claims?.sub ?? null;
   const guest = (await cookies()).get(GUEST_COOKIE)?.value ?? null;
-  const { data: profile } = user ? await supabase.from('profiles').select('username').eq('id', user.id).maybeSingle() : { data: null };
-  return { userId: user?.id ?? null, guestId: guest && UUID.test(guest) ? guest : null, username: (profile?.username as string | undefined) ?? null };
+  const { data: profile } = userId ? await supabase.from('profiles').select('username').eq('id', userId).maybeSingle() : { data: null };
+  return { userId, guestId: guest && UUID.test(guest) ? guest : null, username: (profile?.username as string | undefined) ?? null };
 }
 
 export const isCode = (code: string) => /^[0-9a-f]{16}$/.test(code);

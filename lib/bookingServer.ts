@@ -16,8 +16,8 @@ export async function dbError(e: { code?: string; message?: string }) {
 }
 
 export async function sessionUser() {
-  const { data: { user } } = await (await createClient()).auth.getUser();
-  return user?.id ?? null;
+  const { data } = await (await createClient()).auth.getClaims(); // solo la firma del token, come il middleware
+  return data?.claims?.sub ?? null;
 }
 
 async function read<T>(fn: string, args: Record<string, unknown>): Promise<T> {
