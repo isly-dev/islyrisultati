@@ -18,6 +18,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
  * - Email il giorno prima (24 ore) a chi ha pronostici mancanti nel turno.
  * - Notifica sul telefono 3 ore prima, sempre solo a chi ha pronostici mancanti.
  * - Notifica per le domande bonus che scadono entro 6 ore senza risposta.
+ * - Tornei: notifica ai capitani nelle 3 ore prima della partita.
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -31,14 +32,28 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
   const appUrl = (process.env.APP_URL ?? req.nextUrl.origin).replace(/\/$/, '');
 
-  const { data: groups } = await db.from('groups').select('id, name, competitions, season, weekly, only_teams_of');
-  if (!groups?.length) return NextResponse.json({ ok: true, emails: 0, push: 0 });
-
   let emails = 0;
   const errors: string[] = [];
   const push: PushItem[] = [];
 
-  for (const g of groups) {
+  // tornei: ai capitani, nelle 3 ore prima della partita (una volta sola: la deduplica la fa sendPush)
+  const { data: soon, error: soonError } = await db.from('tournament_matches')
+    .select('id, tournament_id, starts_at, home_team:tournament_teams!tournament_matches_home_fkey(name, captain), away_team:tournament_teams!tournament_matches_away_fkey(name, captain), tournaments!inner(name, cancelled)')
+    .gt('starts_at', new Date(now).toISOString()).lt('starts_at', new Date(now + 3 * 3600_000).toISOString())
+    .is('home_goals', null).eq('tournaments.cancelled', false);
+  if (soonError) errors.push(`tornei: ${soonError.message}`);
+  for (const m of (soon ?? []) as any[]) {
+    if (!m.home_team || !m.away_team) continue;
+    for (const team of [m.home_team, m.away_team]) push.push({
+      userId: team.captain, kind: 'reminders', ref: `torneo:${m.id}:${m.starts_at}`,
+      msg: (t) => ({ title: t('Tra poco giochi'), body: `${m.tournaments.name}: ${m.home_team.name} – ${m.away_team.name}, ${fmtKickoff(m.starts_at, t.lang)}` }),
+      url: `${appUrl}/tornei/${m.tournament_id}`,
+    });
+  }
+
+  const { data: groups } = await db.from('groups').select('id, name, competitions, season, weekly, only_teams_of');
+
+  for (const g of groups ?? []) {
     const [{ data: members }, { data: questions }] = await Promise.all([
       db.from('group_members').select('user_id, profiles(username, email_reminders, push_prefs)').eq('group_id', g.id),
       db.from('bonus_questions').select('id, question, points, deadline').eq('group_id', g.id)
@@ -118,5 +133,5 @@ export async function GET(req: NextRequest) {
 
   let pushed = 0;
   try { pushed = (await sendPush(push)).sent; } catch (e) { errors.push(`push: ${String(e)}`); }
-  return NextResponse.json({ ok: errors.length === 0, emails, push: pushed, errors, emailEnabled: emailOn });
+  return NextResponse.json({ ok: errors.length === 0, emails, push: pushed, tournament: soon?.length ?? 0, errors, emailEnabled: emailOn });
 }

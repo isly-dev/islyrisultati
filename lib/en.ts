@@ -23,6 +23,7 @@ export const EN = {
   'Campi a {citta}': 'Pitches in {citta}',
   '{prezzo} a partita': '{prezzo} per match',
   'Live': 'Live',
+  'Tra poco giochi': 'You play soon',
   'Il calendario è pronto': 'The schedule is ready',
   '{torneo}: guarda quando giochi': '{torneo}: see when you play',
   'Partita fissata': 'Match scheduled',
