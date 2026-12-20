@@ -38,6 +38,13 @@ test('torneo a gironi: sorteggio, risultati, fase finale ai rigori', async ({ br
   await expect(g.getByRole('button', { name: '1ª girone A – 1ª girone B: modifica' })).toBeVisible();
   await expect(g.getByRole('button', { name: 'Togli' })).toHaveCount(0); // con il calendario le squadre non cambiano
 
+  // il promemoria del giro orario trova la partita che inizia tra un'ora
+  const soon = (await db.from('tournament_matches').select('id').eq('tournament_id', id).eq('stage', 'girone').limit(1)).data![0].id;
+  await db.from('tournament_matches').update({ starts_at: new Date(Date.now() + 3600_000).toISOString() }).eq('id', soon);
+  const job = await (await g.request.get('/api/reminders', { headers: { Authorization: 'Bearer e2e' } })).json();
+  expect(job).toMatchObject({ ok: true, tournament: 1 });
+  await db.from('tournament_matches').update({ starts_at: null }).eq('id', soon);
+
   // i gironi: vince chi gioca in casa
   const dialog = g.getByRole('dialog');
   for (let i = 0; i < 2; i++) {
