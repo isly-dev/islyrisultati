@@ -93,6 +93,7 @@ export function Schedule({ x }: Props) {
           </section>
         );
       })}
+      {groups.length > 0 && <p className="mt-3 text-sm text-muted">{t('A pari punti contano gli scontri diretti, poi la differenza reti.')}</p>}
       {seeds && !finalOn && (
         <div className="card mt-5">
           <p className="font-semibold">{seeded ? t('Classifiche cambiate? Rifai la fase finale.') : t('I gironi sono finiti.')}</p>

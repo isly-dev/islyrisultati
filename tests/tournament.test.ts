@@ -82,3 +82,16 @@ test('notifiche alle squadre: solo quello che è cambiato', () => {
   assert.deepEqual(what({ away: 't2', starts_at: '2026-12-30T17:00:00Z' }, { away: 't2', starts_at: '2026-12-30T17:00:00Z', home_goals: 1, away_goals: 0 }), []);
   assert.deepEqual(what({ away: 't2' }, { away: 't3' }), ['avversario']);
 });
+
+test('a pari punti contano gli scontri diretti, prima della differenza reti', () => {
+  const teams = ids(3).map((id) => ({ id, name: id }));
+  const m = (home: string, away: string, hg: number, ag: number): TMatch =>
+    ({ id: home + away, stage: 'girone', grp: 0, round: 1, slot: 0, home, away, home_seed: null, away_seed: null, home_goals: hg, away_goals: ag, home_pens: null, away_pens: null, starts_at: null });
+  // t1 e t2 a 3 punti; t1 ha battuto t2, anche se t2 ha una differenza reti migliore
+  const games = [m('t1', 't2', 1, 0), m('t2', 't3', 5, 0), m('t3', 't1', 1, 0)];
+  // t1 3 punti (dr 0), t2 3 punti (dr +4), t3 3 punti (dr -4): tutti pari, scontri diretti tutti 3 punti → differenza reti negli scontri = generale
+  assert.deepEqual(standings(teams, games).map((r) => r.id), ['t2', 't1', 't3']);
+  const two = [m('t1', 't2', 1, 0), m('t2', 't3', 5, 0), m('t1', 't3', 0, 0), m('t3', 't2', 0, 0)];
+  // t1: 4 punti, dr +1; t2: 4 punti, dr +4; ma t1 ha vinto lo scontro diretto
+  assert.deepEqual(standings(teams, two).map((r) => [r.id, r.pts]), [['t1', 4], ['t2', 4], ['t3', 2]]);
+});
