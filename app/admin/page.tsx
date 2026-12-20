@@ -1,7 +1,6 @@
-import { notFound } from 'next/navigation';
 import { Header } from '@/components/ui';
 import { PitchInfo } from '@/components/PitchInfo';
-import { isAdmin } from '@/lib/admin';
+import { whoAdmin } from '@/lib/admin';
 import { telHref } from '@/lib/booking';
 import { waitingPitches } from '@/lib/bookingServer';
 import { euro, fmtKickoff } from '@/lib/format';
@@ -12,8 +11,16 @@ export const generateMetadata = pageTitle('Campi da controllare');
 
 /** Solo per gli amministratori (ADMIN_EMAILS): i campi iscritti che aspettano il sì. */
 export default async function Admin() {
-  if (!(await isAdmin())) notFound();
-  const [t, list] = await Promise.all([getT(), waitingPitches()]);
+  const [t, me] = await Promise.all([getT(), whoAdmin()]);
+  if (!me.admin) return (
+    <main>
+      <Header title={t('Campi da controllare')} back="/" />
+      <p className="mt-4">{t('Questa pagina è solo per chi amministra Isly Calcio.')}</p>
+      {/* la tua email la vedi solo tu: serve a capire perché non entri */}
+      <p className="mt-2 text-[15px] text-muted">{me.email ? t('Sei entrato come {email}.', { email: me.email }) : t('Non abbiamo la tua email.')} {!me.configured && t('Nessun amministratore impostato sul server.')}</p>
+    </main>
+  );
+  const list = await waitingPitches();
   return (
     <main>
       <Header title={t('Campi da controllare')} back="/" />
