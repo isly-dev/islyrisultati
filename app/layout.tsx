@@ -7,6 +7,8 @@ import { Brand } from '@/components/Brand';
 import { LangProvider } from '@/components/Lang';
 import { GetApp } from '@/components/GetApp';
 import { DeepLinks } from '@/components/DeepLinks';
+import { AppNav } from '@/components/AppNav';
+import { createClient } from '@/lib/supabase/server';
 import { getT } from '@/lib/lang';
 
 // Giorno e Notte si caricano subito, gli altri font solo quando servono
@@ -39,11 +41,12 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [style, { lang }] = await Promise.all([currentStyle(), getT()]);
+  // la barra in basso solo per chi è entrato: chi apre un campo da un link non deve finire al login
+  const [style, { lang }, { data: auth }] = await Promise.all([currentStyle(), getT(), (await createClient()).auth.getClaims()]);
   return (
     <html lang={lang} data-theme={style} className={fonts}>
       <body className="font-sans text-ink antialiased">
-        <LangProvider lang={lang}><div className="sheet"><Brand /><GetApp />{children}</div></LangProvider>
+        <LangProvider lang={lang}><div className="sheet"><Brand /><GetApp />{children}</div>{auth?.claims && <AppNav />}</LangProvider>
         <DeepLinks style={style} />
       </body>
     </html>

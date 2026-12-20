@@ -136,6 +136,13 @@ export async function removePlayer(code: string, playerId: string): Promise<Resu
   return call('pickup_remove', { p_owner: await owner(), p_player: playerId }, code);
 }
 
+/** Fischio finale: il risultato, chiari e scuri. Tutti e due vuoti lo tolgono. */
+export async function setScore(code: string, light: number | null, dark: number | null): Promise<Result> {
+  const ok = (n: number | null) => n === null || (Number.isInteger(n) && n >= 0 && n <= 99);
+  if (!ok(light) || !ok(dark) || (light === null) !== (dark === null)) return fail('Scrivi i gol di tutte e due le squadre');
+  return call('pickup_score', { p_owner: await owner(), p_light: light, p_dark: dark }, code);
+}
+
 export async function setBooked(code: string, booked: boolean): Promise<Result> {
   return call('pickup_set', { p_owner: await owner(), p_booked: booked, p_cancelled: null }, code);
 }

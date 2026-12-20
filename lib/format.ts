@@ -19,6 +19,13 @@ export function nearDay(iso: string, t: T, now = new Date().toISOString()) {
   return days === 0 ? t(fmtTime(iso) >= '18' ? 'Stasera' : 'Oggi') : days === 1 ? t('Domani') : fmtDay(iso, t.lang);
 }
 
+/** Per un riquadro stretto: "Stasera", "Oggi", "Domani", se no "Mar 22 dic". */
+export function shortDay(iso: string, t: T, now = new Date().toISOString()) {
+  const near = nearDay(iso, t, now);
+  return near !== fmtDay(iso, t.lang) ? near
+    : new Intl.DateTimeFormat(LOCALE[t.lang], { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(iso)).replace(/^./, (c) => c.toUpperCase()).replace(/\.|,/g, '');
+}
+
 export const fmtTime = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
 

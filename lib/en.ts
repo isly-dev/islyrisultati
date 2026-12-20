@@ -1,6 +1,33 @@
 // Inglese. A sinistra il testo italiano com'è scritto nell'app, a destra la traduzione.
 // I {segnaposto} devono essere gli stessi nelle due lingue: lo controlla tests/i18n.test.ts.
 export const EN = {
+  // ───────────── Fischio finale e home nuova ─────────────
+  'Risultato': 'Score',
+  'Chiari': 'Lights',
+  'Scuri': 'Darks',
+  'Salva il risultato': 'Save the score',
+  'Scrivi i gol di tutte e due le squadre': 'Enter the goals of both teams',
+  'La partita non è ancora iniziata': 'The match hasn\'t started yet',
+  'Crea una partita': 'Start a match',
+  'Invita gli amici e gioca': 'Invite friends and play',
+  'Le mie partite': 'My matches',
+  'Ultimi risultati': 'Latest results',
+  'Vedi tutte': 'See all',
+  'Vedi tutti': 'See all',
+  'Vedi mappa': 'See map',
+  'Campi a {citta}': 'Pitches in {citta}',
+  '{prezzo} a partita': '{prezzo} per match',
+  'Live': 'Live',
+  'Menu': 'Menu',
+  'Cerca': 'Search',
+  'Notifiche': 'Notifications',
+  'Squadra, lega o campo': 'Team, league or pitch',
+  'Scrivi almeno due lettere.': 'Type at least two letters.',
+  'Nessun risultato per «{testo}».': 'No results for “{testo}”.',
+  'Le tue leghe': 'Your leagues',
+  'Profilo': 'Profile',
+  'Campi': 'Pitches',
+  'Risultati in diretta': 'Live scores',
   // ───────────── Parole comuni ─────────────
   'Errore': 'Error',
   'Indietro': 'Back',

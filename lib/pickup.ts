@@ -12,6 +12,7 @@ export type Pickup = {
   place: string | null; address: string | null; city: string | null; phone: string | null;
   pitch_id: string | null; managed: boolean; // managed: si prenota dall'app
   booking: { status: 'requested' | 'confirmed' | 'declined' | 'cancelled'; court: string } | null;
+  score?: [number, number] | null; // chiari, scuri: lo segna chi organizza dopo il fischio d'inizio
   players: Player[]; // in ordine di risposta
 };
 
