@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { admin, login, noSideScroll, phone } from './aiuti';
 
-const noErrors = (p: Page, log: string[]) => p.on('pageerror', (e) => log.push(String(e)));
+const noErrors = (p: Page, log: string[]) => p.on('pageerror', (e) => log.push(`${new URL(p.url()).pathname}: ${e}`));
 
 test('si sceglie la città e si vedono i campi sulla mappa, anche senza account', async ({ browser }) => {
   await admin().from('pitches').insert([
