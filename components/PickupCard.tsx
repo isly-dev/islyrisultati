@@ -13,14 +13,14 @@ function myStatus(p: Pickup, userId: string, t: T) {
   return me && !me.going ? t('Hai detto che non vieni') : me && lineup(p).waiting.includes(me) ? t('Sei in lista d\'attesa') : null;
 }
 
-/** Una maglia per posto: la tua accesa, vuote quelle che mancano. */
-function Shirts({ p, userId }: { p: Pickup; userId: string }) {
+/** Una maglia per posto: la tua accesa, vuote quelle che mancano. small: in fila, per le righe delle altre partite. */
+function Shirts({ p, userId, small }: { p: Pickup; userId: string; small?: boolean }) {
   const l = lineup(p);
   return (
-    <div className="mx-auto flex max-w-[360px] flex-wrap justify-center gap-y-1" aria-hidden>
+    <div className={small ? 'mt-1 flex flex-wrap gap-0.5' : 'mx-auto flex max-w-[360px] flex-wrap justify-center gap-y-1'} aria-hidden>
       {Array.from({ length: p.size }, (_, i) => {
         const x = l.playing[i];
-        return <span key={i} className={p.size === 10 ? 'w-[10%]' : 'w-[12.5%]'}><Shirt look={!x ? 'vuoto' : x.user_id === userId ? 'tu' : l.teams[0].includes(x) ? 'chiari' : 'scuri'} /></span>;
+        return <span key={i} className={small ? '' : p.size === 10 ? 'w-[10%]' : 'w-[12.5%]'}><Shirt width={small ? 14 : undefined} look={!x ? 'vuoto' : x.user_id === userId ? 'tu' : l.teams[0].includes(x) ? 'chiari' : 'scuri'} /></span>;
       })}
     </div>
   );
@@ -88,6 +88,7 @@ export async function PickupLine({ p, userId }: { p: Pickup; userId: string }) {
       <span className="min-w-0">
         <b className="block font-semibold">{nearDay(p.kickoff, t)}, {fmtTime(p.kickoff)}</b>
         <small className="block text-sm opacity-85">{[p.place ?? t('Campo da decidere'), myStatus(p, userId, t)].filter(Boolean).join(' · ')}</small>
+        <Shirts p={p} userId={userId} small />
       </span>
       <span className="font-cond text-2xl tabular-nums">{lineup(p).playing.length}/{p.size}</span>
     </Link>
