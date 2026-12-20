@@ -4,7 +4,7 @@ App per il telefono, in italiano e in inglese: pronostici sul calcio tra amici, 
 
 ## A che punto siamo (20 dicembre 2026)
 
-Pubblicato il 20 dicembre 2026 (migrazioni fino a `0018` applicate in produzione; `0019` solo nel branch `design-home`):
+Pubblicato il 20 dicembre 2026 (migrazioni fino a `0019`, tutte applicate in produzione):
 
 - **Scelta iniziale:** risultati o calcetto. Si può fare solo uno dei due, o entrambi.
 - **Pagina iniziale** (`app/page.tsx`, ridisegnata il 20 dicembre sul modello fornito, con sigle e colori al posto degli stemmi e solo dati veri): in alto a destra Cerca (`app/cerca`), Notifiche e Impostazioni; due riquadri affiancati "Prenota un campo" e "Crea una partita" (`components/Shortcuts.tsx`); "Risultati in diretta" (`LiveStrip`); poi Le mie partite (riquadro verde), Ultimi risultati, Pronostici e "Campi a Termoli" da scorrere di lato (`components/PitchStrip.tsx`, per ora la città è Termoli).
