@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
-import { cleanName, lineup, seats, shuffleSides, SIZES, type Place } from '@/lib/pickup';
+import { cleanName, lineup, seats, shuffleSides, SIZES, VOTES, type Place } from '@/lib/pickup';
 import { getPickup, getPitches, GUEST_COOKIE, isCode, viewer } from '@/lib/pickupServer';
 import { romeToISO } from '@/lib/format';
 import { asDay, cleanPhone, type Day } from '@/lib/booking';
@@ -141,6 +141,20 @@ export async function setScore(code: string, light: number | null, dark: number 
   const ok = (n: number | null) => n === null || (Number.isInteger(n) && n >= 0 && n <= 99);
   if (!ok(light) || !ok(dark) || (light === null) !== (dark === null)) return fail('Scrivi i gol di tutte e due le squadre');
   return call('pickup_score', { p_owner: await owner(), p_light: light, p_dark: dark }, code);
+}
+
+/** I voti di chi ha giocato: { id del giocatore: voto }. */
+export async function vote(code: string, votes: Record<string, number>): Promise<Result> {
+  const ok = votes && typeof votes === 'object' && Object.entries(votes).every(([id, v]) => isId(id) && (VOTES as readonly number[]).includes(v));
+  if (!ok || !Object.keys(votes).length) return fail('Dai almeno un voto');
+  const { userId, guestId } = await viewer();
+  if (!userId && !guestId) return fail('Vota solo chi ha giocato');
+  return call('pickup_vote', { p_user: userId, p_guest: guestId, p_votes: votes }, code);
+}
+
+/** Chi organizza mostra le medie prima che votino tutti. */
+export async function showVotes(code: string): Promise<Result> {
+  return call('pickup_votes_show', { p_owner: await owner() }, code);
 }
 
 export async function setBooked(code: string, booked: boolean): Promise<Result> {
