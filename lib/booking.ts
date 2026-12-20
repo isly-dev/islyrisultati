@@ -2,7 +2,14 @@
 import type { Key } from '@/lib/i18n';
 
 export type Court = { id: string; name: string; size: number; price: number };
-export type Slot = { court: string; start: string; free: boolean };
+export type Slot = { court: string; start: string; free: boolean; price?: number; closed?: boolean; special?: boolean };
+/** Un giorno nella vista del mese del gestore. */
+export type MonthDay = { day: string; slots: number; taken: number; closed: number; special: number; requests: number; booked: number; revenue: number };
+/** Una regola del calendario: chiusura, riapertura o prezzo, su date, giorni della settimana e orari. */
+export type Rule = {
+  id: string; court: string | null; court_name: string | null; kind: 'chiuso' | 'aperto' | 'prezzo'; price: number | null;
+  from: string; to: string; weekdays: number[] | null; time_from: string | null; time_to: string | null;
+};
 export type Day = { courts: Court[]; slots: Slot[] };
 export type Booking = {
   id: string; court: string; court_name: string; start: string; status: 'requested' | 'confirmed'; source: 'app' | 'phone';
@@ -45,3 +52,21 @@ export function cleanPhone(v: unknown) {
 }
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+
+/** Le settimane di un mese, da lunedì: null per i giorni del mese prima o dopo. month = "2026-12". */
+export function monthGrid(month: string): (string | null)[][] {
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells: (string | null)[] = [...Array((first.getUTCDay() + 6) % 7).fill(null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+/** Il mese prima o dopo: "2026-12", +1 = "2027-01". */
+export function addMonths(month: string, n: number) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+export const asMonth = (v: unknown) => (typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : null);

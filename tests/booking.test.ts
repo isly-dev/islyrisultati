@@ -14,3 +14,14 @@ test('telefono', () => {
   assert.equal(cleanPhone('123'), null);
   assert.equal(telHref('+39 333 1'), 'tel:+393331');
 });
+
+test('griglia del mese, da lunedì', async () => {
+  const { monthGrid, addMonths, asMonth } = await import('../lib/booking');
+  const dec = monthGrid('2026-12'); // il 1° dicembre 2026 è martedì
+  assert.deepEqual(dec[0], [null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+  assert.equal(dec.at(-1)!.filter(Boolean).at(-1), '2026-12-31');
+  assert.ok(dec.every((w) => w.length === 7));
+  assert.equal(monthGrid('2027-02').flat().filter(Boolean).length, 28);
+  assert.deepEqual([addMonths('2026-12', 1), addMonths('2026-01', -1)], ['2027-01', '2025-12']);
+  assert.deepEqual([asMonth('2026-13'), asMonth('2026-02')], [null, '2026-02']);
+});
